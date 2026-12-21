@@ -1,13 +1,17 @@
-from datetime import date
+from datetime import date, datetime, timedelta
+from datetime import timezone as dt_timezone
 from io import BytesIO
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
 
 from documents.models import ImportBatch, ImportSheet, Shipment, ShipmentLine
+from documents.services.shipment_import import parse_shipment_workbook
 from documents.services.shipment_statement import (
+    WAREHOUSE_LONG_AN,
+    WAREHOUSE_THU_DUC,
     ShipmentStatement,
     StatementRow,
     StatementTotals,
@@ -17,8 +21,10 @@ from documents.services.shipment_statement_export import (
     _unique_sheet_title,
     build_statement_workbook,
     build_statement_workbook_for_sheets,
-    export_date_for,
+    export_sheet_title,
+    file_date_for,
 )
+from documents.services.shipment_store import store_shipment_import
 from documents.statement_views import _statement_export_filename
 
 
@@ -44,17 +50,33 @@ def make_statement(row_count=1):
 class ShipmentStatementWorkbookTests(TestCase):
     statement_date = date(2026, 5, 10)
 
-    def test_export_date_moves_only_saturday_to_monday(self):
+    def test_file_date_adds_one_day_to_statement_date(self):
         cases = (
-            (date(2026, 12, 12), date(2026, 12, 14)),
-            (date(2026, 12, 13), date(2026, 12, 13)),
-            (date(2026, 12, 14), date(2026, 12, 14)),
-            (date(2026, 12, 11), date(2026, 12, 11)),
+            (date(2026, 12, 20), date(2026, 12, 21)),
+            (date(2026, 12, 31), date(2027, 1, 1)),
+            (date(2026, 5, 10), date(2026, 5, 11)),
         )
 
-        for selected_date, expected_export_date in cases:
-            with self.subTest(selected_date=selected_date):
-                self.assertEqual(export_date_for(selected_date), expected_export_date)
+        for statement_date, expected_file_date in cases:
+            with self.subTest(statement_date=statement_date):
+                self.assertEqual(file_date_for(statement_date), expected_file_date)
+
+    def test_export_sheet_title_maps_hcm_and_mk_case_insensitively(self):
+        export_date = date(2026, 12, 20)
+        cases = (
+            ("HCM", "20.12"),
+            ("hcm", "20.12"),
+            ("Sheet hcm 1", "20.12"),
+            ("MK", "20.12MK"),
+            ("mk", "20.12MK"),
+            ("Don MK", "20.12MK"),
+            ("HCM MK", "20.12"),
+            ("Other", "Other"),
+        )
+
+        for source_name, expected_title in cases:
+            with self.subTest(source_name=source_name):
+                self.assertEqual(export_sheet_title(source_name, export_date), expected_title)
 
     def load_export(self, row_count=1):
         workbook_bytes = build_statement_workbook(make_statement(row_count), self.statement_date)
@@ -176,6 +198,7 @@ class ShipmentStatementWorkbookTests(TestCase):
                         ("Second:Sheet/Name", make_statement()),
                     ],
                     self.statement_date,
+                    file_date_for(self.statement_date),
                 )
             )
         )
@@ -187,6 +210,61 @@ class ShipmentStatementWorkbookTests(TestCase):
         self.assertEqual(workbook["Fake Sheet"]["B1"].value, "BẢNG KÊ NGÀY")
         self.assertEqual(workbook["Second_Sheet_Name"]["E3"].value, "NGÀY: 10/05/2026")
         self.assertEqual(_unique_sheet_title("x" * 40, set()), "x" * 31)
+
+    def test_warehouse_label_written_in_column_b_only_for_thu_duc_first_row(self):
+        statement = ShipmentStatement(
+            rows=(
+                StatementRow(
+                    truck_code="51C-12345",
+                    shipment_no=91001,
+                    invoice_count=1,
+                    crate_count=None,
+                    pallet_count=None,
+                    co2_count=None,
+                    customer_names="Demo A",
+                    warehouse=WAREHOUSE_LONG_AN,
+                ),
+                StatementRow(
+                    truck_code="51C-12345",
+                    shipment_no=91002,
+                    invoice_count=1,
+                    crate_count=None,
+                    pallet_count=None,
+                    co2_count=None,
+                    customer_names="Demo B",
+                    warehouse=WAREHOUSE_THU_DUC,
+                ),
+                StatementRow(
+                    truck_code="",
+                    shipment_no=91003,
+                    invoice_count=1,
+                    crate_count=None,
+                    pallet_count=None,
+                    co2_count=None,
+                    customer_names="Demo C",
+                    warehouse=WAREHOUSE_THU_DUC,
+                ),
+            ),
+            totals=StatementTotals(
+                invoice_count=3, crate_count=None, pallet_count=None, co2_count=None
+            ),
+        )
+
+        sheet = load_workbook(
+            BytesIO(build_statement_workbook(statement, self.statement_date)), data_only=False
+        )["BẢNG KÊ"]
+
+        self.assertEqual(sheet["A6"].value, "51C-12345")
+        self.assertFalse(sheet["B6"].value)
+        self.assertEqual(sheet["A7"].value, "51C-12345")
+        self.assertEqual(sheet["B7"].value, "Thủ Đức")
+        self.assertEqual(sheet["B7"].data_type, "s")
+        self.assertEqual(sheet["B7"].alignment.horizontal, "left")
+        self.assertEqual(sheet["B7"].font.name, "Times New Roman")
+        self.assertEqual(sheet["B7"].font.sz, 15)
+        self.assertTrue(sheet["B7"].font.bold)
+        self.assertFalse(sheet["A8"].value)
+        self.assertFalse(sheet["B8"].value)
 
     def test_user_text_that_looks_like_a_formula_remains_literal(self):
         statement = make_statement()
@@ -212,6 +290,7 @@ class ShipmentStatementWorkbookTests(TestCase):
 
 class ShipmentStatementExportViewTests(TestCase):
     statement_date = date(2026, 5, 10)
+    default_imported_at = datetime(2026, 5, 9, 10, 0, tzinfo=dt_timezone(timedelta(hours=7)))
 
     def setUp(self):
         self.user = get_user_model().objects.create_user(username="statement-export-test-user")
@@ -219,7 +298,14 @@ class ShipmentStatementExportViewTests(TestCase):
         self.statement_url = reverse("documents:shipment_statement")
         self.client.force_login(self.user)
 
-    def create_batch(self, *, active=True, statement_date=None):
+    def create_batch(
+        self,
+        *,
+        active=True,
+        statement_date=None,
+        imported_at=None,
+        sheet_name="Fake Sheet",
+    ):
         batch = ImportBatch.objects.create(
             statement_date=statement_date or self.statement_date,
             source_filename="fake-workbook.xlsx",
@@ -230,8 +316,12 @@ class ShipmentStatementExportViewTests(TestCase):
             line_count=1,
             shipment_count=1,
         )
+        ImportBatch.objects.filter(pk=batch.pk).update(
+            imported_at=imported_at or self.default_imported_at
+        )
+        batch.refresh_from_db()
         ImportSheet.objects.create(
-            batch=batch, name="Fake Sheet", position=0, line_count=1, shipment_count=1
+            batch=batch, name=sheet_name, position=0, line_count=1, shipment_count=1
         )
         return batch
 
@@ -278,39 +368,27 @@ class ShipmentStatementExportViewTests(TestCase):
         )
         self.assertEqual(
             response["Content-Disposition"],
-            'attachment; filename="BANG_KE_10.05.xlsx"',
+            'attachment; filename="BANG_KE_11.05.xlsx"',
         )
         workbook = load_workbook(BytesIO(response.content), data_only=False)
         self.assertEqual(workbook.sheetnames, ["Fake Sheet"])
         sheet = workbook["Fake Sheet"]
         self.assertEqual([sheet["C6"].value, sheet["C7"].value], [92002, 92001])
 
-    def test_saturday_export_uses_monday_date_in_filename_and_workbook(self):
-        saturday = date(2026, 12, 12)
-        batch = self.create_batch(statement_date=saturday)
-        self.add_shipment(batch, 92002)
-
-        response = self.client.get(self.export_url, {"date": saturday.isoformat()})
-
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response["Content-Disposition"],
-            'attachment; filename="BANG_KE_14.12.xlsx"',
+    def test_export_uses_statement_date_for_e3_and_plus_one_for_names(self):
+        vn_tz = dt_timezone(timedelta(hours=7))
+        # Deliberately different from statement_date to confirm imported_at is ignored.
+        imported_at = datetime(2026, 12, 18, 10, 0, tzinfo=vn_tz)
+        batch_date = date(2026, 12, 20)
+        batch = self.create_batch(
+            statement_date=batch_date, imported_at=imported_at, sheet_name="hcm"
         )
-        workbook = load_workbook(BytesIO(response.content), data_only=False)
-        self.assertEqual(workbook.sheetnames, ["Fake Sheet"])
-        sheet = workbook["Fake Sheet"]
-        self.assertEqual(sheet["E3"].value, "NGÀY: 14/12/2026")
-
-    def test_default_export_contains_every_sheet_in_source_order_and_uses_monday(self):
-        saturday = date(2026, 12, 12)
-        batch = self.create_batch(statement_date=saturday)
-        second_sheet = ImportSheet.objects.create(
-            batch=batch, name="Second Sheet", position=1, line_count=2, shipment_count=2
+        ImportSheet.objects.create(
+            batch=batch, name="MK", position=1, line_count=2, shipment_count=2
         )
         sheet_numbers = {
-            "Fake Sheet": (92001, 92002),
-            second_sheet.name: (92003, 92004),
+            "hcm": (92001, 92002),
+            "MK": (92003, 92004),
         }
         for source_sheet, numbers in sheet_numbers.items():
             self.add_shipment(batch, numbers[0], source_sheet=source_sheet)
@@ -318,24 +396,42 @@ class ShipmentStatementExportViewTests(TestCase):
 
         response = self.client.get(
             self.export_url,
-            {"date": saturday.isoformat(), "sort": "desc", "batch": batch.pk},
+            {"date": batch_date.isoformat(), "sort": "desc", "batch": batch.pk},
         )
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response["Content-Disposition"],
-            'attachment; filename="BANG_KE_14.12.xlsx"',
+            'attachment; filename="BANG_KE_21.12.xlsx"',
         )
         workbook = load_workbook(BytesIO(response.content), data_only=False)
-        self.assertEqual(workbook.sheetnames, ["Fake Sheet", "Second Sheet"])
-        for sheet_name, numbers in sheet_numbers.items():
-            sheet = workbook[sheet_name]
-            self.assertEqual(sheet["E3"].value, "NGÀY: 14/12/2026")
+        self.assertEqual(workbook.sheetnames, ["21.12", "21.12MK"])
+        for exported_name, numbers in zip(
+            ("21.12", "21.12MK"), sheet_numbers.values(), strict=True
+        ):
+            sheet = workbook[exported_name]
+            self.assertEqual(sheet["E3"].value, "NGÀY: 20/12/2026")
             self.assertEqual([sheet["C6"].value, sheet["C7"].value], list(reversed(numbers)))
 
-    def test_explicit_sheet_parameter_keeps_single_sheet_export(self):
-        batch = self.create_batch()
-        self.add_shipment(batch, 92001)
+    def test_year_rollover_filename_uses_jan_first_and_e3_keeps_statement_date(self):
+        dec_31 = date(2026, 12, 31)
+        batch = self.create_batch(statement_date=dec_31, sheet_name="hcm")
+        self.add_shipment(batch, 92010, source_sheet="hcm")
+
+        response = self.client.get(self.export_url, {"date": dec_31.isoformat(), "batch": batch.pk})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response["Content-Disposition"],
+            'attachment; filename="BANG_KE_01.01.xlsx"',
+        )
+        workbook = load_workbook(BytesIO(response.content), data_only=False)
+        self.assertEqual(workbook.sheetnames, ["01.01"])
+        self.assertEqual(workbook["01.01"]["E3"].value, "NGÀY: 31/12/2026")
+
+    def test_explicit_sheet_parameter_keeps_single_sheet_export_with_mapped_title(self):
+        batch = self.create_batch(statement_date=date(2026, 12, 20), sheet_name="hcm")
+        self.add_shipment(batch, 92001, source_sheet="hcm")
 
         response = self.client.get(
             self.export_url,
@@ -345,31 +441,22 @@ class ShipmentStatementExportViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(
             response["Content-Disposition"],
-            'attachment; filename="BANG_KE_10.05.xlsx"',
+            'attachment; filename="BANG_KE_21.12.xlsx"',
         )
         workbook = load_workbook(BytesIO(response.content), data_only=False)
-        self.assertEqual(workbook.sheetnames, ["BẢNG KÊ"])
+        self.assertEqual(workbook.sheetnames, ["21.12"])
+        self.assertNotIn("BẢNG KÊ", workbook.sheetnames)
+        self.assertEqual(workbook["21.12"]["E3"].value, "NGÀY: 20/12/2026")
 
-    def test_saturday_reminder_tracks_selected_date_and_htmx_updates(self):
+    def test_statement_page_no_longer_shows_saturday_reminder(self):
         saturday = date(2026, 12, 12)
         batch = self.create_batch(statement_date=saturday)
         self.add_shipment(batch, 92002)
-        expected_reminder = (
-            "12/12/2026 is a Saturday. The Excel file will be dated Monday 14/12/2026."
-        )
 
         full_page = self.client.get(self.statement_url, {"date": saturday.isoformat()})
-        self.assertContains(full_page, expected_reminder)
-        self.assertContains(full_page, 'value="2026-12-12"')
-        self.assertContains(
-            full_page,
-            f"{self.export_url}?date=2026-12-12&amp;sort=asc",
-        )
-        html = full_page.content.decode()
-        self.assertLess(
-            html.index('id="statement-export-reminder"'), html.index('id="statement-results"')
-        )
-        self.assertLess(html.index('id="statement-export"'), html.index('id="statement-results"'))
+        self.assertNotContains(full_page, "is a Saturday")
+        self.assertNotContains(full_page, 'id="statement-export-reminder"')
+        self.assertContains(full_page, 'id="statement-export"')
 
         htmx_page = self.client.get(
             self.statement_url,
@@ -377,15 +464,8 @@ class ShipmentStatementExportViewTests(TestCase):
             HTTP_HX_REQUEST="true",
         )
         self.assertContains(htmx_page, 'id="statement-export" hx-swap-oob="true"')
-        self.assertContains(htmx_page, 'id="statement-export-reminder"')
-        self.assertNotContains(htmx_page, 'id="statement-export-reminder" hx-swap-oob="true"')
-        self.assertContains(htmx_page, expected_reminder)
-
-        sunday = date(2026, 12, 13)
-        sunday_batch = self.create_batch(statement_date=sunday)
-        self.add_shipment(sunday_batch, 92003)
-        sunday_page = self.client.get(self.statement_url, {"date": sunday.isoformat()})
-        self.assertNotContains(sunday_page, "is a Saturday")
+        self.assertNotContains(htmx_page, "is a Saturday")
+        self.assertNotContains(htmx_page, 'id="statement-export-reminder"')
 
     def test_invalid_date_returns_400_and_missing_or_empty_batch_returns_404(self):
         invalid = self.client.get(self.export_url, {"date": "not-a-date"})
@@ -490,3 +570,65 @@ class ShipmentStatementExportViewTests(TestCase):
             status_code=400,
         )
         self.assertContains(invalid_htmx, 'aria-disabled="true"', status_code=400)
+
+    def test_import_store_statement_and_export_preserve_thu_duc_end_to_end(self):
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.title = "HCM"
+        sheet.append(["Truck", "Shipment", "Delivery", "Material", "PC", "Name ship"])
+        sheet.append(["50H 75556", 93001, 71001, "1030HDC", 2, "Demo A"])
+        sheet.append(["50H 76984_NN 8PL", 93002, 71002, "1030HDC", 3, "Demo B"])
+        sheet.append(["51C 41360_NN 22PL", 93003, 71003, "1030HDC", 1, "Demo C"])
+        sheet.append(["51D 05289_ NN 16PL", 93004, 71004, "1030HDC", 4, "Demo D"])
+        stream = BytesIO()
+        workbook.save(stream)
+        stream.seek(0)
+
+        parsed = parse_shipment_workbook(stream)
+        self.assertTrue(parsed.is_valid)
+        self.assertEqual(
+            [row.values[0] for row in parsed.sheets[0].preview_rows],
+            ["50H 75556", "50H 76984", "51C 41360", "51D 05289"],
+        )
+
+        batch, _ = store_shipment_import(
+            result=parsed,
+            statement_date=self.statement_date,
+            source_filename="e2e-thu-duc.xlsx",
+            file_sha256="e" * 64,
+            user=self.user,
+        )
+        saved_trucks = list(
+            ShipmentLine.objects.filter(shipment__batch=batch)
+            .order_by("shipment__shipment_no")
+            .values_list("truck_code", flat=True)
+        )
+        self.assertEqual(
+            saved_trucks,
+            ["50H 75556", "50H 76984_NN 8PL", "51C 41360_NN 22PL", "51D 05289_ NN 16PL"],
+        )
+
+        statement_page = self.client.get(
+            self.statement_url, {"date": self.statement_date.isoformat(), "batch": batch.pk}
+        )
+        for display_truck in ("50H 75556", "50H 76984", "51C 41360", "51D 05289"):
+            self.assertContains(statement_page, display_truck)
+        self.assertNotContains(statement_page, "_NN")
+        self.assertNotContains(statement_page, "8PL")
+        self.assertNotContains(statement_page, "22PL")
+        self.assertNotContains(statement_page, "16PL")
+
+        response = self.client.get(
+            self.export_url, {"date": self.statement_date.isoformat(), "batch": batch.pk}
+        )
+        self.assertEqual(response.status_code, 200)
+        exported_workbook = load_workbook(BytesIO(response.content), data_only=False)
+        exported_sheet = exported_workbook[exported_workbook.sheetnames[0]]
+        self.assertEqual(exported_sheet["A6"].value, "50H 75556")
+        self.assertEqual(exported_sheet["B6"].value, "Thủ Đức")
+        self.assertEqual(exported_sheet["A7"].value, "50H 76984")
+        self.assertFalse(exported_sheet["B7"].value)
+        self.assertEqual(exported_sheet["A8"].value, "51C 41360")
+        self.assertFalse(exported_sheet["B8"].value)
+        self.assertEqual(exported_sheet["A9"].value, "51D 05289")
+        self.assertFalse(exported_sheet["B9"].value)

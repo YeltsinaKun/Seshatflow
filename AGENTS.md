@@ -1,57 +1,61 @@
-# Quy ước dự án
+# Quy ước dự án Docs Hub
 
-## Nguồn sự thật
-- Nghiệp vụ app Documents: `docs/documents-spec.md`, và các spec con cùng thư mục `docs/`.
-- Giao diện, sidebar và quy tắc kỹ thuật: `docs/ui-spec.md`.
-- Nội dung đã hoãn (Orders, Dispatch, lãi/lỗ): `docs/deferred/`. Không đọc, không sửa, trừ khi được yêu cầu.
-- Nếu tài liệu mâu thuẫn, spec trong `docs/` thắng.
+Docs Hub là tool nội bộ cho nhân viên chứng từ kho vận: import file đơn Excel, tô màu PO/BB, lập bảng kê giao hàng. Chạy local trên Windows. Người dùng hiện tại: chủ dự án.
 
-## Cổng kiểm tra
-- Trước khi báo hoàn thành, chạy `.\check.ps1` và báo kết quả. Không báo xong khi check chưa qua.
-- Thay đổi giao diện: chụp ảnh ở 1920, 1366 và 390 px vào `docs/screenshots/<tên-màn>/`.
+## Đọc gì trước
+- Bắt đầu ở `docs/INDEX.md`. Chỉ mở file nó chỉ tới cho việc đang làm.
+- Đầu phiên đọc `docs/handoff.md`. Trước khi đổi một hướng đã chốt, đọc `docs/decisions.md`.
+- Việc có phiếu: đọc `docs/tasks/NNN-*.md` và làm đúng phiếu. Cần phiếu khi đụng quy tắc nghiệp vụ, đổi schema, hoặc sửa quá 3 file. Việc nhỏ hơn làm thẳng.
 
-## Mục "chờ xác nhận"
-- Dùng mặc định trong spec và ghi rõ trong phần tóm tắt.
-- Không tự đổi quy tắc nghiệp vụ.
+## Nguồn sự thật (theo thứ tự)
+1. `rules/customers.yml` (khi đã có): dữ liệu theo khách (ai mang PO, BB, alias tên). Nó là luật khi dùng.
+2. Spec trong `docs/`: logic xử lý (cách tô, cách tính, báo cáo gì).
+3. Hai bên mâu thuẫn, hoặc file quy tắc không đọc được: **dừng và báo, không đoán**.
+4. Đáp án golden `tests/golden/**/expected*` do chủ dự án làm tay. **Không bao giờ sửa.** Test lệch đáp án thì sửa code.
+- Cho đến khi `rules/customers.yml` tồn tại, bảng alias trong `docs/documents-po-bb-spec.md` §3 vẫn là hiện hành.
 
-## Stack
-- Python 3.13, Django 5.2, SQLite trong `db.sqlite3`.
-- Django templates, HTMX 2 và Tailwind CSS 4 CLI. App chính là `documents`.
-- Node.js 22 dùng để biên dịch Tailwind và đóng gói HTMX local.
+## Quyền của agent
+- **Tự làm:** sửa code app, viết test, chạy check và script đọc file, cập nhật `docs/handoff.md` và `docs/decisions.md`.
+- **Hỏi trước:** thêm thư viện, đổi schema hay tạo migration, sửa `rules/customers.yml` hoặc quy tắc nghiệp vụ trong spec, xóa file, sửa `AGENTS.md`.
+- **Không bao giờ:** đọc hay sửa `.env`, `db.sqlite3`, file Excel thật ngoài `tests/golden/`; `git push` hoặc `--force`; đưa secret vào bất kỳ file nào.
+- Git: commit cục bộ trên nhánh `agent/<tên-việc>`. Không push. Chủ dự án xem diff rồi tự push và merge.
 
-## Lệnh
-- Cài Python dependencies: `python -m pip install -r requirements.txt`
-- Cài và build frontend assets: `npm install && npm run assets:build`
-- Tạo database: `python manage.py migrate`
-- Chạy ứng dụng: `python manage.py runserver`
-- Tạo tài khoản đăng nhập: `python manage.py createsuperuser`
-- Test: `python manage.py test`
-- Lint: `ruff check .`
-- Kiểm tra format: `ruff format --check .`
+## Xong nghĩa là
+1. `.\check.ps1` qua. Báo kết quả, không báo xong khi chưa qua.
+2. Golden test qua (khi đã có).
+3. Đổi giao diện: chạy `verify-ui` (khi đã có) và chụp một ảnh ở 1093 px (1366 vật lý, scaling 125%) vào `docs/screenshots/<tên-màn>/`.
+4. Cập nhật `docs/handoff.md`; có quyết định mới thì thêm vào `docs/decisions.md`.
+5. Báo cáo cuối, ngắn: đã làm gì, mục "chờ xác nhận" nào đã dùng mặc định, chỗ nào code lệch phiếu.
 
-## Quy ước
-- Dùng Django templates và views cho giao diện; HTMX gửi và nhận HTML fragment.
-- Bảo vệ trang bằng Django auth. Mọi form POST phải có CSRF token. Không tắt CSRF.
+## Tiết kiệm token
+- Không đọc nguyên file Excel. Xem cấu trúc: `python scripts/xlsx_peek.py <file>`. So kết quả với đáp án: `python scripts/xlsx_diff.py <thực tế> <mong đợi>`.
+- Không mở: `package-lock.json`, `static/css/app.css`, `static/vendor/`, `db.sqlite3`, `docs/screenshots/`, `reports/`.
+- Khi đang làm, chạy test theo module (`python manage.py test documents.tests_statement`). `check.ps1` đầy đủ chạy một lần lúc cuối.
+- Lệnh in dài thì chỉ lấy phần cuối hoặc phần lỗi.
+
+## Stack và lệnh
+- Python 3.13, Django 5.2, SQLite (`db.sqlite3`), Django templates, HTMX 2, Tailwind CSS 4 CLI. App chính: `documents`.
+- Cài: `python -m pip install -r requirements.txt` và `npm install && npm run assets:build`
+- DB: `python manage.py migrate`. Chạy: `python manage.py runserver`. Tài khoản: `python manage.py createsuperuser`
+- Test: `python manage.py test`. Lint: `ruff check .`. Format: `ruff format --check .`
+
+## Quy ước kỹ thuật
+- Giao diện: Django templates và views; HTMX gửi và nhận HTML fragment. Quy tắc giao diện ở `docs/ui-spec.md` và `docs/design-system.md`.
+- Mọi trang và thao tác ghi yêu cầu đăng nhập. Mọi form POST có CSRF token, không tắt CSRF.
 - Không dùng `|safe` hay `mark_safe` với dữ liệu người dùng.
-- Xuất Excel: ô văn bản bắt đầu bằng `=`, `+`, `-`, `@` phải được vô hiệu hóa công thức.
-- Thay đổi schema phải kèm migration.
-- Không commit `db.sqlite3`, secret hoặc assets build sinh ra.
-- Không dùng dữ liệu mẫu trong code. Dữ liệu test tạo trong test case.
-- Không đưa thông tin đăng nhập của cổng e-invoice hoặc AEON vào repo.
+- Xuất Excel: ô văn bản bắt đầu bằng `=`, `+`, `-`, `@` phải vô hiệu hóa công thức.
+- Đổi schema phải kèm migration.
+- Không commit `db.sqlite3`, `.env`, secret, assets build sinh ra, file Excel thật ngoài `tests/golden/`.
+- Không dùng dữ liệu mẫu trong code. Dữ liệu test tạo trong test case hoặc lấy từ `tests/golden/`.
+- Mục đánh dấu **(chờ xác nhận)** trong spec: dùng mặc định và ghi rõ trong báo cáo cuối. Không tự đổi quy tắc nghiệp vụ.
 
 ## Phạm vi hiện tại
-- Ứng dụng nội bộ cho nhân viên chứng từ kho vận: đăng nhập và đăng xuất, không có đăng ký công khai.
-- Import file đơn hàng Excel đã sơ lý, theo alias cột, bỏ dòng Total, đọc nhiều sheet.
-- Tô màu PO/BB theo quy tắc trong `docs/documents-po-bb-spec.md`.
+- Đăng nhập và đăng xuất, không có đăng ký công khai.
+- Import file đơn Excel đã sơ lý (alias cột, bỏ dòng Total, nhiều sheet).
+- Tô màu PO/BB theo `docs/documents-po-bb-spec.md`.
 - Bảng kê giao hàng theo từng sheet theo `docs/documents-statement-spec.md`.
 - Checklist thủ công theo `docs/documents-manual-checklist.md`. App chỉ nhắc, không tự làm.
-- Mọi trang và thao tác ghi yêu cầu đăng nhập.
 
-## Ngoài phạm vi hiện tại
-- Orders, Dispatch, lãi/lỗ, Dashboard, Vehicles, Drivers, Customers, Reports.
-- Phân tuyến HCM/MK tự động (làm thủ công trước).
-- Tracking/carrier API, bản đồ, thanh toán, đăng ký công khai, đa tenant, frontend SPA.
-
-## Sidebar
-- Chỉ hiện nhóm Documents và các mục con đang hoạt động.
-- Sidebar chỉ hiển thị các mục đang hoạt động. Không tạo mục giữ chỗ.
+## Ngoài phạm vi
+- Orders, Dispatch, lãi/lỗ, Dashboard, Vehicles, Drivers, Customers, Reports. Phần TMS cũ nằm ở nhánh `archive/tms`.
+- Phân tuyến HCM/MK tự động, số lượng chứng từ cần in, tracking, bản đồ, thanh toán, đa người dùng, SPA.

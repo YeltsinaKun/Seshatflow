@@ -517,13 +517,73 @@ class ShipmentWorkbookParserTests(SimpleTestCase):
         self.assertTrue(sheet.is_valid)
         self.assertEqual(sheet.import_lines[0].customer_name, "")
 
-    def test_truck_code_is_trimmed_before_underscore(self):
-        row = shipment_row(truck="51D 05372 _NN 16PL")
+    def test_truck_code_preserves_suffix_and_strips_whitespace(self):
+        rows = [
+            shipment_row(truck="  50H 76984_NN 8PL  ", delivery=71001),
+            shipment_row(truck="51D 05289_ NN 16PL", delivery=71002),
+            shipment_row(truck="50H 75556", delivery=71003),
+        ]
+        sheet = parse_shipment_workbook(
+            make_workbook([("Truck", [REQUIRED_HEADERS, *rows])])
+        ).sheets[0]
+
+        self.assertTrue(sheet.is_valid)
+        self.assertEqual(
+            [line.truck_code for line in sheet.import_lines],
+            ["50H 76984_NN 8PL", "51D 05289_ NN 16PL", "50H 75556"],
+        )
+        self.assertEqual(
+            [row.values[0] for row in sheet.preview_rows],
+            ["50H 76984", "51D 05289", "50H 75556"],
+        )
+
+    def test_truck_code_over_max_length_reports_row_error(self):
+        long_truck = "A" * 33
+        row = shipment_row(truck=long_truck)
         sheet = parse_shipment_workbook(make_workbook([("Truck", [REQUIRED_HEADERS, row])])).sheets[
             0
         ]
 
-        self.assertEqual(sheet.import_lines[0].truck_code, "51D 05372")
+        self.assertFalse(sheet.is_valid)
+        self.assertEqual(sheet.errors[0].row_number, 2)
+        self.assertIn("32 characters", sheet.errors[0].message)
+
+    def test_multiple_trucks_warning_displays_trimmed_truck_codes(self):
+        same_plate = parse_shipment_workbook(
+            make_workbook(
+                [
+                    (
+                        "HCM",
+                        [
+                            REQUIRED_HEADERS,
+                            shipment_row(truck="50H 76984", shipment=77, delivery=71001),
+                            shipment_row(truck="50H 76984_NN 8PL", shipment=77, delivery=71002),
+                        ],
+                    )
+                ]
+            )
+        )
+        self.assertFalse(any("multiple trucks" in w.message for w in same_plate.warnings))
+
+        diff_plate = parse_shipment_workbook(
+            make_workbook(
+                [
+                    (
+                        "HCM",
+                        [
+                            REQUIRED_HEADERS,
+                            shipment_row(truck="50H 76984_NN 8PL", shipment=78, delivery=71001),
+                            shipment_row(truck="51D 05289_ NN 16PL", shipment=78, delivery=71002),
+                        ],
+                    )
+                ]
+            )
+        )
+        truck_warnings = [w.message for w in diff_plate.warnings if "multiple trucks" in w.message]
+        self.assertEqual(len(truck_warnings), 1)
+        self.assertIn("50H 76984, 51D 05289", truck_warnings[0])
+        self.assertNotIn("NN", truck_warnings[0])
+        self.assertNotIn("PL", truck_warnings[0])
 
     def test_shipments_across_sheets_are_grouped_with_source_locations(self):
         result = parse_shipment_workbook(

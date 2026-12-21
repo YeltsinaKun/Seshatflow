@@ -12,6 +12,7 @@ OPTIONAL_COLUMNS = ("Name ship",)
 RECOMMENDED_COLUMNS = ("Order_no", "Ship_to", "District", "Description")
 PREVIEW_COLUMNS = REQUIRED_COLUMNS + OPTIONAL_COLUMNS + RECOMMENDED_COLUMNS
 MAX_DATA_ROWS_PER_SHEET = 50_000
+MAX_TRUCK_CODE_LENGTH = 32
 PREVIEW_ROW_LIMIT = 10
 COLUMN_ALIASES = {
     "truck": ("truck",),
@@ -145,7 +146,11 @@ def _cell(row, column_index):
 
 
 def _truck_code(value):
-    return _display_value(value).split("_", maxsplit=1)[0].strip()
+    return _display_value(value).strip()
+
+
+def _display_truck_code(value):
+    return _truck_code(value).split("_", maxsplit=1)[0].strip()
 
 
 def _is_total_row(shipment_value, delivery_value):
@@ -179,7 +184,7 @@ def _preview_row(row_number, row, column_indexes, preview_columns):
         column_key = CANONICAL_COLUMN_KEYS[column]
         value = _cell(row, column_indexes.get(column_key))
         if column_key == "truck":
-            value = _truck_code(value)
+            value = _display_truck_code(value)
         values.append(_display_value(value))
     return ShipmentPreviewRow(row_number=row_number, values=tuple(values))
 
@@ -291,11 +296,14 @@ def _parse_sheet(worksheet):
 
         material_code = _display_value(_cell(row, column_indexes["material"]))
 
+        truck_code = _truck_code(_cell(row, column_indexes["truck"]))
+        if len(truck_code) > MAX_TRUCK_CODE_LENGTH:
+            row_errors.append(f"Truck code must be {MAX_TRUCK_CODE_LENGTH} characters or fewer.")
+
         if row_errors:
             errors.extend(ShipmentImportMessage(row_number, message) for message in row_errors)
             continue
 
-        truck_code = _truck_code(_cell(row, column_indexes["truck"]))
         order_no = _display_value(_cell(row, column_indexes.get("orderno")))
         ship_to = _display_value(_cell(row, column_indexes.get("shipto")))
         district = _display_value(_cell(row, column_indexes.get("district")))
@@ -355,7 +363,11 @@ def _add_workbook_warnings(sheets, signatures):
         for line in sheet.import_lines:
             lines_by_shipment[line.shipment_no].append(line)
         for shipment_no, lines in lines_by_shipment.items():
-            truck_codes = list(dict.fromkeys(line.truck_code for line in lines if line.truck_code))
+            truck_codes = list(
+                dict.fromkeys(
+                    _display_truck_code(line.truck_code) for line in lines if line.truck_code
+                )
+            )
             if len(truck_codes) > 1:
                 first_line = lines[0]
                 add_warning(

@@ -27,6 +27,7 @@ Tên cột được nhận diện theo alias, không phân biệt hoa thường,
 - Dòng có Shipment dạng `<số> Total` hoặc Shipment là chữ kết thúc bằng ` total` và không có Delivery: tự động bỏ.
 
 ## Kiểm tra từng dòng
+- Truck: lưu nguyên giá trị gốc (bỏ khoảng trắng đầu/cuối, giữ đuôi dạng `_NN ...` như `"50H 76984_NN 8PL"` để phân biệt kho xuất: có `_\s*NN\b` là Long An, không có là Thủ Đức), tối đa 32 ký tự. Khi hiển thị xem trước và cảnh báo chỉ lấy phần trước dấu `_`.
 - Shipment: số nguyên dương.
 - Delivery: số nguyên dương, không được trống.
 - PC: số nguyên không âm.

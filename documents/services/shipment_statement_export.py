@@ -25,36 +25,52 @@ THIN_BORDER = Border(
 )
 
 
-def export_date_for(statement_date):
-    """Move Saturday statement exports to the following Monday."""
-    if statement_date.weekday() == 5:
-        return statement_date + timedelta(days=2)
-    return statement_date
+def file_date_for(statement_date):
+    """Return the calendar day after statement_date for exported file and sheet names."""
+    return statement_date + timedelta(days=1)
 
 
-def build_statement_workbook(statement, statement_date) -> bytes:
+def export_sheet_title(source_name, file_date):
+    """Map a source sheet name to the exported worksheet title."""
+    normalized = str(source_name).casefold()
+    if "hcm" in normalized:
+        return f"{file_date:%d.%m}"
+    if "mk" in normalized:
+        return f"{file_date:%d.%m}MK"
+    return str(source_name)
+
+
+def build_statement_workbook(statement, statement_date, *, sheet_title="BẢNG KÊ") -> bytes:
     """Build an Excel workbook from already-aggregated statement data."""
     if not statement.rows:
         raise ValueError("Cannot export an empty shipment statement.")
 
     workbook = Workbook()
     worksheet = workbook.active
-    worksheet.title = "BẢNG KÊ"
+    worksheet.title = _unique_sheet_title(sheet_title, set())
     _populate_statement_worksheet(worksheet, statement, statement_date)
     return _serialize_workbook(workbook)
 
 
-def build_statement_workbook_for_sheets(sheet_statements, statement_date) -> bytes:
+def export_sheet_titles(source_names, file_date) -> list[str]:
+    """Return unique sanitized Excel sheet titles in source order."""
+    used_titles = set()
+    return [
+        _unique_sheet_title(export_sheet_title(name, file_date), used_titles)
+        for name in source_names
+    ]
+
+
+def build_statement_workbook_for_sheets(sheet_statements, statement_date, file_date) -> bytes:
     """Build one workbook containing each named statement in source-sheet order."""
     sheet_statements = list(sheet_statements)
     if not sheet_statements:
         raise ValueError("Cannot export a workbook without sheets.")
 
+    titles = export_sheet_titles((name for name, _ in sheet_statements), file_date)
     workbook = Workbook()
     workbook.remove(workbook.active)
-    used_titles = set()
-    for source_name, statement in sheet_statements:
-        title = _unique_sheet_title(source_name, used_titles)
+    for title, (_, statement) in zip(titles, sheet_statements, strict=True):
         worksheet = workbook.create_sheet(title=title)
         _populate_statement_worksheet(worksheet, statement, statement_date)
     return _serialize_workbook(workbook)
@@ -89,8 +105,10 @@ def _populate_statement_worksheet(worksheet, statement, statement_date):
         _set_text(worksheet[cell], value)
 
     for row_number, row in enumerate(statement.rows, start=6):
+        warehouse_label = row.warehouse_label
         for column, value in (
             ("A", row.truck_code),
+            ("B", warehouse_label),
             ("C", row.shipment_no),
             ("D", row.invoice_count),
             ("E", row.crate_count),
@@ -99,7 +117,7 @@ def _populate_statement_worksheet(worksheet, statement, statement_date):
             ("H", row.customer_names),
         ):
             cell = worksheet[f"{column}{row_number}"]
-            if column in {"A", "H"}:
+            if column in {"A", "B", "H"}:
                 _set_text(cell, value)
             elif value is not None:
                 cell.value = int(value)
@@ -136,6 +154,7 @@ def _populate_statement_worksheet(worksheet, statement, statement_date):
     worksheet["H5"].alignment = Alignment(horizontal="center", vertical="center")
     for row_number in range(6, last_data_row + 1):
         worksheet[f"A{row_number}"].alignment = Alignment(horizontal="left", vertical="center")
+        worksheet[f"B{row_number}"].alignment = Alignment(horizontal="left", vertical="center")
         for column in range(3, 8):
             worksheet.cell(row_number, column).alignment = Alignment(
                 horizontal="center", vertical="center"

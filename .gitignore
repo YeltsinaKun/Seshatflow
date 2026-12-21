@@ -23,3 +23,6 @@ static/vendor/htmx.min.js
 staticfiles/
 docx_qa_render/
 ~$*
+*.xlsx
+!tests/golden/**/*.xlsx
+reports/
