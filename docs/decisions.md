@@ -23,12 +23,29 @@ Claude đọc repo, dựng logic, viết phiếu việc `docs/tasks/`. Codex và
 ## D-006 (2026-12-21) Git
 Agent commit cục bộ trên nhánh `agent/<tên-việc>`, không push. Chủ dự án xem diff rồi tự push và merge.
 
-## D-007 (2026-12-21) Kiểm giao diện
-Mặc định kiểm một cỡ: 1093 px chiều rộng CSS (màn 1366 vật lý, Windows scaling 125%). Bỏ yêu cầu bắt buộc 1920 và 390 px, và bỏ chụp ba ảnh mỗi màn. Chỉ chụp thêm khi chủ dự án yêu cầu. Ghi chú: ở scaling 150% chiều rộng CSS còn khoảng 911 px, thấp hơn ngưỡng 1024 px nên sidebar sẽ ẩn.
-Lý do: tiết kiệm token, và người dùng làm việc trên máy Windows. Trạng thái: mặc định, chờ chủ dự án xác nhận thiết bị.
+## D-007 (2026-12-21) Giao diện tự thích ứng, kiểm nhiều cỡ bằng script
+Chủ dự án dùng màn 1366 với scaling 125% (1093 px CSS), nhưng người dùng khác có thể dùng cỡ và scaling khác. Vì vậy giao diện phải tự cân chỉnh theo chiều rộng, không làm riêng cho một cỡ. Script `verify_ui` kiểm các chiều rộng CSS 911 (1366 ở 150%), 1093 (1366 ở 125%), 1366, 1536 (1920 ở 125%) và 1920: không cuộn ngang, không chữ tràn, và ở mọi cỡ vẫn còn cách đi tới các mục điều hướng. Chỉ chụp một ảnh ở 1093 px. Bỏ yêu cầu chụp ba ảnh mỗi màn và bỏ cỡ 390 px bắt buộc.
+Lý do: kiểm bằng script ở nhiều cỡ gần như không tốn token, còn xem ảnh thì tốn. Thay cho bản D-007 trước đó chỉ kiểm một cỡ.
 
 ## D-008 (2026-12-21) Quan sát
 App ghi nhật ký mỗi lần chạy (file, giờ, phiên bản quy tắc, số liệu tóm tắt). Chưa làm nút "Báo sai" vì mới có một người dùng.
 
 ## D-009 (2026-12-21) Mã quy tắc
 Quy tắc nghiệp vụ có thể gắn mã trong spec và tên test để dễ lần ra, nhưng chưa có script ép buộc. Trạng thái: mặc định.
+
+## D-010 (2026-12-21) Sidebar dùng màu cam
+Mục đang mở và hover của sidebar dùng màu cam `primary` (`bg-primary-light text-primary font-medium`), đúng như code hiện tại. `ui-spec.md` ghi màu xanh là sai và phải sửa theo code (xem `APPLY.md`).
+
+## D-011 (2026-12-21) Bản đầu của rules/customers.yml
+Sinh từ sheet "ĐH CẦN PO" của file quy tắc: 45 khách (48 dòng, BHX, Mega và OSIFOOD mỗi tên xuất hiện hai dòng nên đã gộp), 19 alias. Sheet `SĐT SALE` và `POSM` không dùng. Hai alias `VINMART-GS` và `GOLDEN GATE` lấy từ `documents-po-bb-spec.md` §3 và đánh dấu `alias_from_spec`. Còn ba chỗ chờ quyết định, ghi trong `handoff.md`: Mega, SATRA CỦ CHI, và các tên trong đơn không khớp chính xác tên trong file. Mục "Mega" mâu thuẫn giữa file quy tắc (ghi chú cuối sheet: tô đỏ như PO) và spec §5 (không tô); theo thứ tự nguồn sự thật thì dừng và hỏi, không tự chọn.
+
+## D-012 (2026-12-21) Mega tô chữ đỏ như PO
+Theo ghi chú cuối sheet quy tắc: đơn Mega 3 PGH vẫn tô đỏ như PO. File quy tắc thắng spec (D-003), nên `documents-po-bb-spec.md` §5 và §8 phải sửa theo. Trong YAML: `po: false`, `bb: false`, `color_as: "po"`.
+
+## D-013 (2026-12-21) SATRA CỦ CHI và Vinmart lớn nhỏ
+Sáu mục trong dòng SATRA CỦ CHI của file quy tắc là **địa chỉ**, không phải tên khách (sửa lại cách hiểu trước đó). Một Satra là Satra lớn khi tên là Satra và cột Street chứa một trong các địa chỉ đó; Satra lớn cần chứng từ mang đi khác Satra nhỏ. Cả hai đều chỉ có PO nên màu tô giống nhau, vì vậy bản đầu của tool chưa dùng điều kiện địa chỉ. Trong YAML dòng này là `variants` của khách SATRA.
+Vinmart lớn hay nhỏ thì cách tìm BB và PO giống nhau, chỉ khác chứng từ mang đi; cả hai dòng đều PO+BB. Tên trong đơn trùng tên chính của một khách thì dùng cùng bộ chứng từ mang đi của khách đó.
+
+## D-014 (2026-12-22) Khớp tên theo từ, alias dài nhất thắng
+Tên trong đơn (cột `Name ship`) là thương hiệu cộng chi nhánh hoặc trung tâm thương mại (HACHIBAN AEON, BIG C AN LẠC, SG SATRA-PHAM HUNG), nên khớp chính xác ở `documents-po-bb-spec.md` §3 sẽ trượt gần hết. Thay bằng: chuẩn hóa (bỏ dấu, viết hoa, dấu câu thành khoảng trắng), tên chứa trọn một alias theo từ, nhiều khách khớp thì lấy alias dài nhất. Lý do vẫn giữ được ý của spec: tên chứa `SATRA CỦ CHI` không bị gán nhầm sang `SATRA`.
+Ngoại lệ do chủ dự án chốt: tên có chữ `SATRA` là Satra, kể cả dính liền như `SATRAFOODS` (`match: substring`). `CGV AEON TAN PHU` không tính là AEON vì CGV chỉ là cửa hàng trong AEON (`exclude_if_contains`). Tên trong cùng dòng quy tắc (ví dụ BÔNG SEN và VINMART) tô giống nhau. Chuỗi 40 tên thử (tên thật chủ dự án gửi và tên mẫu trong spec) đều ra đúng.

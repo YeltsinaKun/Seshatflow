@@ -12,7 +12,7 @@ Docs Hub là tool nội bộ cho nhân viên chứng từ kho vận: import file
 2. Spec trong `docs/`: logic xử lý (cách tô, cách tính, báo cáo gì).
 3. Hai bên mâu thuẫn, hoặc file quy tắc không đọc được: **dừng và báo, không đoán**.
 4. Đáp án golden `tests/golden/**/expected*` do chủ dự án làm tay. **Không bao giờ sửa.** Test lệch đáp án thì sửa code.
-- Cho đến khi `rules/customers.yml` tồn tại, bảng alias trong `docs/documents-po-bb-spec.md` §3 vẫn là hiện hành.
+- `rules/customers.yml` đã có (bản đầu 2026-12-21) nhưng app chưa đọc nó. Cho tới khi có phiếu cho app đọc file này, bảng alias trong `docs/documents-po-bb-spec.md` §3 vẫn là hiện hành. Mục nào trong YAML ghi `CHỜ QUYẾT ĐỊNH` hoặc `CẦN TÁCH`: dừng và hỏi, không tự chọn.
 
 ## Quyền của agent
 - **Tự làm:** sửa code app, viết test, chạy check và script đọc file, cập nhật `docs/handoff.md` và `docs/decisions.md`.
@@ -23,7 +23,7 @@ Docs Hub là tool nội bộ cho nhân viên chứng từ kho vận: import file
 ## Xong nghĩa là
 1. `.\check.ps1` qua. Báo kết quả, không báo xong khi chưa qua.
 2. Golden test qua (khi đã có).
-3. Đổi giao diện: chạy `verify-ui` (khi đã có) và chụp một ảnh ở 1093 px (1366 vật lý, scaling 125%) vào `docs/screenshots/<tên-màn>/`.
+3. Đổi giao diện: chạy `verify-ui` (khi đã có; kiểm 911, 1093, 1366, 1536, 1920 px) và chụp một ảnh ở 1093 px vào `docs/screenshots/<tên-màn>/`. Giao diện phải tự thích ứng theo chiều rộng, không làm riêng cho một cỡ.
 4. Cập nhật `docs/handoff.md`; có quyết định mới thì thêm vào `docs/decisions.md`.
 5. Báo cáo cuối, ngắn: đã làm gì, mục "chờ xác nhận" nào đã dùng mặc định, chỗ nào code lệch phiếu.
 

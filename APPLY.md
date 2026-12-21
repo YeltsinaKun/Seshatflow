@@ -1,4 +1,4 @@
-# Áp dụng bộ harness v1 vào repo
+# Áp dụng bộ file vào repo Docs Hub
 
 Mình chỉ có quyền đọc repo, nên các bước dưới đây bạn tự chạy. Làm trên nhánh mới, xem diff rồi mới merge.
 
@@ -10,7 +10,10 @@ Mình chỉ có quyền đọc repo, nên các bước dưới đây bạn tự 
 | `docs/INDEX.md`, `glossary.md`, `decisions.md`, `handoff.md`, `design-system.md` | Mới |
 | `docs/skills/*.md` (6 file) | Mới |
 | `docs/tasks/_TEMPLATE.md`, `001`, `002`, `003` | Mới |
-| `rules/README.md`, `tests/golden/README.md` | Mới (thư mục chưa có dữ liệu) |
+| `rules/README.md`, `rules/customers.yml` | Mới. `customers.yml` sinh từ file quy tắc 2026-12-21 (44 khách) |
+| `tests/golden/README.md` | Mới (thư mục chưa có ca nào) |
+| `docs/tasks/004-responsive-sidebar.md` | Mới: sidebar không biến mất dưới 1024 px |
+| `docs/tasks/005-po-bb-coloring.md` | Mới: tính năng tô màu PO/BB đọc từ `customers.yml` (làm sau khi sửa spec bên dưới) |
 | `scripts/xlsx_peek.py`, `scripts/xlsx_diff.py` | Mới, đã chạy thử |
 
 ## Bước 1. Tách TMS cũ ra nhánh archive
@@ -20,7 +23,7 @@ git checkout main
 git checkout -b archive/tms
 git push origin archive/tms
 git checkout main
-git checkout -b chore/harness-v1
+git checkout -b docs-hub
 git rm -r docs/deferred docs/prototype
 ```
 Nhánh `archive/tms` giữ nguyên mọi thứ như hiện tại. Cần xóa hẳn thì xóa nhánh đó sau.
@@ -45,7 +48,7 @@ Bộ file này không đổi code app, nên `check.ps1` phải qua như trước
 ## Bước 5. Commit
 ```powershell
 git add -A
-git commit -m "Harness v1: AGENTS.md, docs index, skills, task briefs, xlsx scripts"
+git commit -m "Docs Hub: AGENTS.md, docs index, skills, task briefs, rules, xlsx scripts"
 ```
 
 ## Bước 6. Đổi tên và chuyển private
@@ -59,11 +62,18 @@ git log --all --name-only --pretty=format: -- "*.xlsx" "*.sqlite3" ".env" | Sort
 Có file thật bị commit từ trước thì repo public đã để lộ: đổi mật khẩu liên quan và cân nhắc xóa lịch sử.
 
 ## Việc cần bạn xác nhận (mình không tự quyết)
-1. **Cỡ kiểm giao diện:** mặc định 1093 px (màn 1366, scaling 125%). Scaling 150% ra khoảng 911 px, thấp hơn 1024 px nên sidebar ẩn. Bạn dùng scaling nào? (D-007)
-2. **Màu mục đang mở của sidebar:** `ui-spec.md` ghi `bg-blue-50 text-blue-600`, code thật dùng màu cam `primary`. Sửa spec theo code hay ngược lại?
+1. **Đã chốt: giao diện tự thích ứng nhiều cỡ** (D-007). Phiếu 004 sửa sidebar đang biến mất dưới 1024 px.
+2. **Đã chốt: sidebar màu cam** (D-010). Sửa `docs/ui-spec.md` theo code: mục đang mở `bg-blue-50`, `text-blue-600` đổi thành `bg-primary-light`, `text-primary`; rê chuột `hover:bg-slate-50` đổi thành `hover:bg-primary-light`.
 3. **Font Inter:** `ui-spec.md` nói dùng nhưng code chưa khai báo font.
 4. **Thuật ngữ:** điền các chỗ dấu "?" trong `docs/glossary.md` (BB là gì, MK là gì). Phần "xác nhận" là mình đoán.
 5. **Thư viện mới:** phiếu 001 cần Playwright và axe-core. Đó là mục "hỏi trước".
+
+## Sửa spec nghiệp vụ theo quyết định mới
+Mình không tự sửa vì spec nằm trong repo của bạn. Trong `docs/documents-po-bb-spec.md`:
+- §5, mục Mega: đổi "Không tô" thành "Tô chữ đỏ như PO (theo ghi chú cuối sheet quy tắc)". Đoạn nói số PO lấy từ mail để đánh PGH có thể giữ.
+- §8, mẫu "MEGA (không tô)" đổi thành "MEGA (chữ đỏ)".
+- §3, thay đoạn "So khớp chính xác..." bằng: "Chuẩn hóa tên trong đơn và alias (bỏ dấu, viết hoa, dấu câu thành khoảng trắng, gộp khoảng trắng). Tên trong đơn khớp một khách khi chứa trọn một alias theo từ; khách có `match: substring` thì chứa chuỗi con. Nhiều khách khớp thì lấy alias dài nhất; hòa nhau thì báo mơ hồ. Khách có `exclude_if_contains` bị loại khi tên chứa từ đó. Lý do: tên trong đơn là thương hiệu cộng chi nhánh (HACHIBAN AEON, BIG C AN LẠC)." Bảng alias bổ sung của §3 đã chuyển vào `rules/customers.yml`.
+- §8, các tên mẫu `VINMART LA`, `COOP MART`, `CTY HACHIBAN` giờ khớp được, giữ nguyên.
 
 ## Những thay đổi so với `AGENTS.md` cũ
 - Thêm thứ tự nguồn sự thật (file quy tắc, spec, rồi dừng và báo), `rules/`, `tests/golden/`.

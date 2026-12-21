@@ -6,7 +6,9 @@ Kiểm giao diện bằng script, in gọn. Máy bắt lỗi khách quan, ngư�
 Chưa có script: nó là `docs/tasks/001-verify-ui-script.md`. Khi đã có:
 `.\.venv\Scripts\python.exe scripts\verify_ui.py <đường-dẫn-màn> [--state <tên>]`
 
-## Script phải kiểm (một cỡ: 1093 px rộng)
+## Script phải kiểm (nhiều cỡ: 911, 1093, 1366, 1536, 1920 px chiều rộng CSS)
+Giao diện tự thích ứng nên kiểm ở mọi cỡ trong danh sách, nhưng chỉ chụp một ảnh ở 1093 px. Kiểm bằng script thì gần như không tốn token.
+- Ở mọi cỡ còn cách đi tới các mục điều hướng (sidebar, mini-sidebar hoặc nút mở drawer).
 - Trang không cuộn ngang.
 - Không lỗi console, không request lỗi.
 - Không chữ tràn khỏi ô; ô số, mã, ngày không xuống dòng.

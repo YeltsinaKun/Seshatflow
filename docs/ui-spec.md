@@ -42,7 +42,7 @@ Các mục đánh dấu **(chờ xác nhận)** là mặc định tạm thời, 
 
 **Kiểu hiển thị (mọi mục dùng chung)**
 - Mỗi mục có icon nét mảnh size-4; chiều cao gọn, bo góc rounded-lg, padding ngang px-3, cỡ chữ text-sm.
-- Chữ thường text-slate-600; rê chuột hover:bg-slate-50. Các mục trong nhóm cách nhau gap-1; các section cách nhau gap-4.
+- Chữ thường text-slate-600; rê chuột hover:bg-primary-light. Các mục trong nhóm cách nhau gap-1; các section cách nhau gap-4.
 - Mục con thụt lề theo cấp, không dùng đường kẻ dọc; nhóm Documents có Shipment làm mục cha, Import và Statement thụt lề bên dưới.
 
 **Nhóm mở/thu gọn**
@@ -52,7 +52,7 @@ Các mục đánh dấu **(chờ xác nhận)** là mặc định tạm thời, 
 - Không dùng viền đen quanh nút khi bấm chuột. Chỉ hiện vòng focus nhẹ khi dùng bàn phím (focus-visible, ví dụ ring xanh nhạt).
 
 **Trạng thái active**
-- Mục của trang đang mở: nền pill bg-blue-50, chữ text-blue-600 font-medium, có aria-current="page".
+- Mục của trang đang mở: nền pill bg-primary-light, chữ text-primary font-medium, có aria-current="page".
 
 **Responsive**
 - Dưới 1024 px sidebar ẩn hoặc thu gọn theo cách hiện có; các mục con vẫn phải truy cập được.

@@ -444,7 +444,8 @@ class ShipmentStatementViewTests(ShipmentStatementTestData, TestCase):
         )
         self.assertContains(response, 'id="statement-sort-control" hx-swap-oob="outerHTML"')
         self.assertContains(response, 'value="desc" selected')
-        self.assertContains(response, '<path d="M12 5v14m-7-7 7 7 7-7" />')
+        self.assertNotContains(response, "M12 5v14m-7-7 7 7 7-7")
+        self.assertNotContains(response, "M12 19V5m-7 7 7-7 7 7")
 
     def test_switching_sheet_keeps_selected_statement_date(self):
         batch = self.create_batch(statement_date=date(2026, 11, 11))

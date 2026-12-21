@@ -18,14 +18,10 @@ Trạng thái: bản nháp. Các mục đánh dấu **(chờ xác nhận)** dùn
 | Không có PO, không có BB (chỉ HĐ, PGH, ...) | Không tô |
 
 ## 3. Khớp tên khách
-- So khớp sau khi chuẩn hóa: viết hoa, bỏ khoảng trắng thừa, bỏ dấu.
+- Chuẩn hóa tên trong đơn và alias (bỏ dấu, viết hoa, dấu câu thành khoảng trắng, gộp khoảng trắng).
 - Tên trong file có nhiều biến thể cách nhau bằng dấu `=`, ví dụ `MESA=TXC=TEXAS`, `BIG C = EB = GO = MINIGO`. Mỗi biến thể là một alias.
-- So khớp **chính xác** sau chuẩn hóa, không so khớp chứa chuỗi. Lý do: `SATRA` và `SATRA CỦ CHI` là hai dòng khác nhau, khớp chứa sẽ gán nhầm.
-- Bảng alias bổ sung theo quy tắc đã chốt:
-  - `CTY BONG SEN VN` = `VINMART+`
-  - `VINMART-GS` = `VINPEARL GOFL LEMAN`
-  - `GOLDEN GATE` = `CỔNG VÀNG (SHOGUN)`
-  - `MAT TROI VANG` = `KING BBQ`
+- Tên trong đơn khớp một khách khi chứa trọn một alias theo từ; khách có `match: substring` thì chứa chuỗi con. Nhiều khách khớp thì lấy alias dài nhất; hòa nhau thì báo mơ hồ. Khách có `exclude_if_contains` bị loại khi tên chứa từ đó. Lý do: tên trong đơn là thương hiệu cộng chi nhánh (HACHIBAN AEON, BIG C AN LẠC).
+- Bảng alias bổ sung đã chuyển vào `rules/customers.yml`.
 
 ## 4. Tô theo Delivery
 - Mỗi mã Delivery chỉ tô một ô đầu tiên xuất hiện; các dòng trùng mã bên dưới không tô.
@@ -33,7 +29,7 @@ Trạng thái: bản nháp. Các mục đánh dấu **(chờ xác nhận)** dùn
 
 ## 5. Quyết định và mục chờ xác nhận
 - **Hachiban** (cùng nhóm Mesa / TXC / Texas): mang đi 1 HĐ + 2 BB, không PO. **Tô chỉ BB (nền vàng).**
-- **Mega** (`Mega`, `Mega đơn hàng KM`): mang đi 2 HĐ + 3 PGH, không PO, không BB. **Không tô.** Đơn thường kèm 1 mail đặt hàng và dán tem xanh; đơn KM thu về 1 HĐ + 1 PGH có mộc mẫu. Số PO của Mega lấy từ mail để đánh PGH, không phải chứng từ mang đi nên không tô PO.
+- **Mega** (`Mega`, `Mega đơn hàng KM`): mang đi 2 HĐ + 3 PGH, không PO, không BB. **Tô chữ đỏ như PO (theo ghi chú cuối sheet quy tắc).** Đơn thường kèm 1 mail đặt hàng và dán tem xanh; đơn KM thu về 1 HĐ + 1 PGH có mộc mẫu. Số PO của Mega lấy từ mail để đánh PGH.
 - **Khách không có trong file**: không tô, liệt kê trong báo cáo để người dùng xem.
 
 ## 6. Báo cáo sau khi tô
@@ -47,6 +43,6 @@ Trạng thái: bản nháp. Các mục đánh dấu **(chờ xác nhận)** dùn
 - Kiểm tra chữ ký và mộc.
 
 ## 8. Kiểm thử tối thiểu
-- Các mẫu: VINMART LA (PO+BB), COOP MART (PO), GOLDEN GATE (không tô), MESA (BB), HACHIBAN (BB), CTY HACHIBAN trong đơn 12.12 (BB), SATRA (PO), SATRA CỦ CHI (PO, dòng riêng), MEGA (không tô).
+- Các mẫu: VINMART LA (PO+BB), COOP MART (PO), GOLDEN GATE (không tô), MESA (BB), HACHIBAN (BB), CTY HACHIBAN trong đơn 12.12 (BB), SATRA (PO), SATRA CỦ CHI (PO, dòng riêng), MEGA (chữ đỏ).
 - Một Delivery xuất hiện hai lần chỉ tô ở dòng đầu.
 - Tên có khoảng trắng và viết hoa khác nhau vẫn khớp.

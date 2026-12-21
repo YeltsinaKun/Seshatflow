@@ -64,5 +64,15 @@ Không gradient màu mè, không emoji làm icon, không thẻ lồng thẻ, kh�
 ## Ảnh mẫu đã duyệt
 Mỗi loại màn có một ảnh mẫu trong `docs/screenshots/approved/` do chủ dự án duyệt. Màn mới của cùng loại phải trông cùng họ với ảnh mẫu. Chưa có ảnh nào được duyệt: ảnh đầu tiên đạt yêu cầu sẽ thành ảnh mẫu.
 
+## Sidebar
+Mục đang mở và hover dùng màu cam: `bg-primary-light`, chữ `text-primary font-medium` cho mục đang mở (D-010). Spec cũ ghi màu xanh là sai.
+
+## Tự thích ứng với cỡ màn hình
+Người dùng có màn và scaling khác nhau (màn 1366 ở 125% là 1093 px CSS, ở 150% là 911 px). Giao diện phải co giãn theo chiều rộng:
+- Không đặt chiều rộng cố định bằng pixel, trừ sidebar.
+- Bảng rộng cuộn ngang trong khung của nó, trang không cuộn ngang.
+- Sidebar không được biến mất khiến người dùng mất điều hướng. Phiếu `tasks/004` sửa chỗ này.
+- Mọi màn mới phải qua `verify-ui` ở các cỡ 911, 1093, 1366, 1536 và 1920 px.
+
 ## Kiểm tra
-Cỡ kiểm mặc định: 1093 px chiều rộng CSS (màn 1366 vật lý, scaling 125%). Dưới 1024 px sidebar ẩn theo `ui-spec.md`. Chi tiết trong `skills/verify-ui.md`.
+Script `verify-ui` kiểm nhiều cỡ; chỉ chụp một ảnh ở 1093 px. Chi tiết trong `skills/verify-ui.md`.
