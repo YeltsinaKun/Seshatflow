@@ -116,29 +116,10 @@ def build_shipment_statement(
             )
         )
 
-    previous_key = None
-    display_rows = []
-    for row in rows:
-        truck_key = (row.truck_code, row.warehouse)
-        is_repeated = truck_key == previous_key
-        display_rows.append(
-            StatementRow(
-                truck_code="" if is_repeated else row.truck_code,
-                shipment_no=row.shipment_no,
-                invoice_count=row.invoice_count,
-                crate_count=row.crate_count,
-                pallet_count=row.pallet_count,
-                co2_count=row.co2_count,
-                customer_names=row.customer_names,
-                warehouse="" if is_repeated else row.warehouse,
-            )
-        )
-        previous_key = truck_key
-
     totals = StatementTotals(
         invoice_count=_nonzero(sum(row.invoice_count or 0 for row in rows)),
         crate_count=_nonzero(sum(row.crate_count or 0 for row in rows)),
         pallet_count=_nonzero(sum(row.pallet_count or 0 for row in rows)),
         co2_count=_nonzero(sum(row.co2_count or 0 for row in rows)),
     )
-    return ShipmentStatement(rows=tuple(display_rows), totals=totals)
+    return ShipmentStatement(rows=tuple(rows), totals=totals)

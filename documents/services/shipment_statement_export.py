@@ -1,5 +1,4 @@
 import re
-from datetime import timedelta
 from io import BytesIO
 
 from openpyxl import Workbook
@@ -26,8 +25,8 @@ THIN_BORDER = Border(
 
 
 def file_date_for(statement_date):
-    """Return the calendar day after statement_date for exported file and sheet names."""
-    return statement_date + timedelta(days=1)
+    """Return the selected delivery date for exported file and sheet names."""
+    return statement_date
 
 
 def export_sheet_title(source_name, file_date):
@@ -78,6 +77,7 @@ def build_statement_workbook_for_sheets(sheet_statements, statement_date, file_d
 
 def _populate_statement_worksheet(worksheet, statement, statement_date):
     """Apply the existing BẢNG KÊ layout to one worksheet."""
+    missing_trucks = [row.shipment_no for row in statement.rows if not row.truck_code]
 
     for column, width in COLUMN_WIDTHS.items():
         worksheet.column_dimensions[column].width = width
@@ -90,6 +90,13 @@ def _populate_statement_worksheet(worksheet, statement, statement_date):
     _set_text(worksheet["B1"], "BẢNG KÊ NGÀY")
     _set_text(worksheet["B3"], "HCM")
     _set_text(worksheet["E3"], f"NGÀY: {statement_date:%d/%m/%Y}")
+    if missing_trucks:
+        _set_text(
+            worksheet["H3"],
+            "CẢNH BÁO: Thiếu số xe cho shipment "
+            + ", ".join(str(shipment_no) for shipment_no in missing_trucks),
+        )
+        worksheet["H3"].alignment = Alignment(vertical="center", wrap_text=True)
     for cell, value in (("E4", "1030HDC"), ("F4", "514"), ("G4", "0720F")):
         _set_text(worksheet[cell], value)
 
@@ -107,7 +114,7 @@ def _populate_statement_worksheet(worksheet, statement, statement_date):
     for row_number, row in enumerate(statement.rows, start=6):
         warehouse_label = row.warehouse_label
         for column, value in (
-            ("A", row.truck_code),
+            ("A", row.truck_code or ""),
             ("B", warehouse_label),
             ("C", row.shipment_no),
             ("D", row.invoice_count),

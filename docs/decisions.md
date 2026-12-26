@@ -49,3 +49,7 @@ Vinmart lớn hay nhỏ thì cách tìm BB và PO giống nhau, chỉ khác ch�
 ## D-014 (2026-12-22) Khớp tên theo từ, alias dài nhất thắng
 Tên trong đơn (cột `Name ship`) là thương hiệu cộng chi nhánh hoặc trung tâm thương mại (HACHIBAN AEON, BIG C AN LẠC, SG SATRA-PHAM HUNG), nên khớp chính xác ở `documents-po-bb-spec.md` §3 sẽ trượt gần hết. Thay bằng: chuẩn hóa (bỏ dấu, viết hoa, dấu câu thành khoảng trắng), tên chứa trọn một alias theo từ, nhiều khách khớp thì lấy alias dài nhất. Lý do vẫn giữ được ý của spec: tên chứa `SATRA CỦ CHI` không bị gán nhầm sang `SATRA`.
 Ngoại lệ do chủ dự án chốt: tên có chữ `SATRA` là Satra, kể cả dính liền như `SATRAFOODS` (`match: substring`). `CGV AEON TAN PHU` không tính là AEON vì CGV chỉ là cửa hàng trong AEON (`exclude_if_contains`). Tên trong cùng dòng quy tắc (ví dụ BÔNG SEN và VINMART) tô giống nhau. Chuỗi 40 tên thử (tên thật chủ dự án gửi và tên mẫu trong spec) đều ra đúng.
+
+## D-015 (2026-12-22) Ngày giao theo giờ Saigon, tên dùng đúng ngày giao
+Ngày mặc định khi mở Import tính theo giờ `Asia/Ho_Chi_Minh`: trước 12:00 là ngày lịch hiện tại, từ 12:00 trở đi là ngày kế tiếp. Người dùng vẫn được sửa tay. Sau khi lưu, `statement_date` là ngày giao duy nhất cho web, ô NGÀY, tên sheet và tên file; không cộng ngày thêm khi export. Thay quy tắc ngày đặt tên trong `documents-statement-spec.md` §Ngày.
+Lý do: các đơn nhập tối trước ngày giao và sau nửa đêm cùng buổi sáng cần cùng `statement_date`; cộng thêm ngày ở export khiến tên HCM/MK dễ lệch.

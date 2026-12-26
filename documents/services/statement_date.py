@@ -1,7 +1,18 @@
 import re
-from datetime import date
+from datetime import date, timedelta
+
+from django.utils import timezone
 
 DATE_TOKEN = re.compile(r"(?<![0-9A-Za-z.])(\d{1,2})\.(\d{1,2})(?:\.(\d{4}|\d{2}))?(?![0-9A-Za-z])")
+
+
+def statement_date_for_import(instant=None):
+    """Suggest the delivery date using the Asia/Saigon local time and noon cutoff."""
+    local_instant = timezone.localtime(instant) if instant is not None else timezone.localtime()
+    delivery_date = local_instant.date()
+    if local_instant.hour >= 12:
+        delivery_date += timedelta(days=1)
+    return delivery_date
 
 
 def statement_date_from_filename(filename, today):

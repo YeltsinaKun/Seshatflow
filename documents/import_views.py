@@ -20,7 +20,10 @@ from documents.services.shipment_import_snapshot import (
     snapshot_to_display_result,
 )
 from documents.services.shipment_store import store_shipment_import
-from documents.services.statement_date import statement_date_from_filename
+from documents.services.statement_date import (
+    statement_date_for_import,
+    statement_date_from_filename,
+)
 from documents.upload_handlers import MAX_UPLOAD_SIZE
 
 
@@ -43,7 +46,7 @@ def _render_import_page(request):
     today = timezone.localdate()
     context = {
         "today": today,
-        "selected_date": today.isoformat(),
+        "selected_date": statement_date_for_import().isoformat(),
         "recent_imports": _recent_imports(request.user),
     }
     pending = _get_pending_import(request.user, defer_file_data=True)
@@ -109,7 +112,7 @@ def _get_pending_import(user, *, defer_file_data=False):
 def _validate_uploaded_workbook(request):
     today = timezone.localdate()
     raw_statement_date = request.POST.get("statement_date")
-    statement_date = today if raw_statement_date is None else None
+    statement_date = statement_date_for_import() if raw_statement_date is None else None
     if raw_statement_date and raw_statement_date.strip():
         try:
             statement_date = date.fromisoformat(raw_statement_date.strip())

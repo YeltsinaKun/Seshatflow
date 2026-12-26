@@ -193,7 +193,7 @@ class ShipmentStatementLogicTests(ShipmentStatementTestData, TestCase):
 
         self.assertEqual(row.customer_names, "A, B")
 
-    def test_adjacent_shipments_with_same_truck_show_truck_only_once(self):
+    def test_adjacent_shipments_with_same_truck_repeat_truck_for_each_shipment(self):
         first = self.create_shipment(800005)
         second = self.create_shipment(800006)
         self.add_line(first, truck="TRUCK-A")
@@ -201,7 +201,8 @@ class ShipmentStatementLogicTests(ShipmentStatementTestData, TestCase):
 
         rows = self.statement_for().rows
 
-        self.assertEqual([row.truck_code for row in rows], ["TRUCK-A", ""])
+        self.assertEqual([row.truck_code for row in rows], ["TRUCK-A", "TRUCK-A"])
+        self.assertEqual([row.warehouse_label for row in rows], ["Thủ Đức", "Thủ Đức"])
 
     def test_warehouse_for_truck_detects_nn_suffix_as_long_an_and_defaults_thu_duc(self):
         cases = (
@@ -232,7 +233,7 @@ class ShipmentStatementLogicTests(ShipmentStatementTestData, TestCase):
             [
                 ("50H 76984", WAREHOUSE_LONG_AN),
                 ("50H 76984", WAREHOUSE_THU_DUC),
-                ("", ""),
+                ("50H 76984", WAREHOUSE_THU_DUC),
             ],
         )
 
@@ -531,7 +532,7 @@ class ShipmentStatementViewTests(ShipmentStatementTestData, TestCase):
         self.assertIn('colspan="6" rowspan="2"', table_html)
         self.assertIn('colspan="3" rowspan="2"', table_html)
         body = html.split("<tbody", 1)[1].split("</tbody>", 1)[0]
-        self.assertEqual(body.count("TRUCK-TEST-A"), 1)
+        self.assertEqual(body.count("TRUCK-TEST-A"), 2)
         totals = html.split("<tfoot", 1)[1].split("</tfoot>", 1)[0]
         for total in (5, 5, 3, 6):
             self.assertIn(f">{total}</td>", totals)
@@ -617,10 +618,10 @@ class ShipmentStatementViewTests(ShipmentStatementTestData, TestCase):
         self.assertEqual(export_response.status_code, 200)
         self.assertEqual(
             export_response["Content-Disposition"],
-            'attachment; filename="BANG_KE_21.12.xlsx"',
+            'attachment; filename="BANG_KE_20.12.xlsx"',
         )
         workbook = load_workbook(BytesIO(export_response.content), data_only=False)
-        self.assertEqual(workbook.sheetnames, ["21.12", "21.12MK"])
+        self.assertEqual(workbook.sheetnames, ["20.12", "20.12MK"])
 
         for sheet_index, exported_name in enumerate(workbook.sheetnames):
             with self.subTest(sheet=exported_name):
@@ -650,11 +651,18 @@ class ShipmentStatementViewTests(ShipmentStatementTestData, TestCase):
                         unescape(re.sub(r"<[^>]+>", "", cell)).strip()
                         for cell in re.findall(r"<td[^>]*>(.*?)</td>", tr_html, flags=re.S)
                     ]
-                    self.assertEqual(cells[0], str(excel_sheet[f"A{row_offset}"].value or ""))
-                    self.assertEqual(cells[1], str(excel_sheet[f"B{row_offset}"].value or ""))
-                    self.assertEqual(cells[2], str(excel_sheet[f"C{row_offset}"].value or ""))
+                    self.assertEqual(len(cells), 8)
+                    self.assertEqual(
+                        cells,
+                        [
+                            str(excel_sheet.cell(row_offset, column).value or "")
+                            for column in range(1, 9)
+                        ],
+                    )
 
-                if exported_name == "21.12":
-                    self.assertEqual(tbody.count("Thủ Đức"), 1)
+                if exported_name == "20.12":
+                    self.assertEqual(tbody.count("Thủ Đức"), 2)
+                    self.assertEqual(excel_sheet["B6"].value, "Thủ Đức")
+                    self.assertEqual(excel_sheet["B7"].value, "Thủ Đức")
                 else:
                     self.assertNotIn("Thủ Đức", tbody)

@@ -4,6 +4,11 @@
 - File xlsx có một hoặc nhiều sheet. Mỗi sheet là một tuyến (ví dụ `HCM`, `MK`).
 - Tất cả sheet được đọc. Tên sheet được lưu cùng từng dòng để bảng kê tách theo sheet.
 
+## Ngày giao
+- Khi mở trang Import, ô `Ngày giao` mặc định theo giờ `Asia/Ho_Chi_Minh`: trước 12:00 dùng ngày hiện tại; từ 12:00 trở đi dùng ngày kế tiếp.
+- Người dùng được sửa ngày này bằng tay; ngày đã chọn được lưu làm `ImportBatch.statement_date`.
+- Tên sheet và file xuất dùng đúng `statement_date`, không cộng thêm ngày.
+
 ## Cột
 Tên cột được nhận diện theo alias, không phân biệt hoa thường, bỏ ký tự không phải chữ và số:
 
