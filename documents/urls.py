@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 
-from documents import import_views, statement_views
+from documents import import_views, po_print_views, statement_views
 
 app_name = "documents"
 
@@ -16,6 +16,8 @@ urlpatterns = [
         import_views.shipment_import_clear_history,
         name="shipment_import_clear_history",
     ),
+    path("shipment/print-po/", po_print_views.print_po, name="print_po"),
+    path("shipment/print-po/download/", po_print_views.print_po_download, name="print_po_download"),
     path("shipment/statement/", statement_views.shipment_statement, name="shipment_statement"),
     path(
         "shipment/statement/export/",

@@ -32,6 +32,8 @@ Docs Hub là tool nội bộ cho nhân viên chứng từ kho vận: import file
 - Không mở: `package-lock.json`, `static/css/app.css`, `static/vendor/`, `db.sqlite3`, `docs/screenshots/`, `reports/`.
 - Khi đang làm, chạy test theo module (`python manage.py test documents.tests_statement`). `check.ps1` đầy đủ chạy một lần lúc cuối.
 - Lệnh in dài thì chỉ lấy phần cuối hoặc phần lỗi.
+- `.\check.ps1` mặc định in gọn; `-Full` in đầy đủ.
+- `-Only <lint|format|check|makemigrations|test|golden|deploy>` chạy một bước khi đang làm; kết quả `PARTIAL` không thay cho `.\check.ps1` đầy đủ trước khi báo xong.
 
 ## Stack và lệnh
 - Python 3.13, Django 5.2, SQLite (`db.sqlite3`), Django templates, HTMX 2, Tailwind CSS 4 CLI. App chính: `documents`.
@@ -53,6 +55,7 @@ Docs Hub là tool nội bộ cho nhân viên chứng từ kho vận: import file
 - Đăng nhập và đăng xuất, không có đăng ký công khai.
 - Import file đơn Excel đã sơ lý (alias cột, bỏ dòng Total, nhiều sheet).
 - Tô màu PO/BB theo `docs/documents-po-bb-spec.md`.
+- In PO theo Delivery tô đỏ theo `docs/documents-po-print-spec.md`.
 - Bảng kê giao hàng theo từng sheet theo `docs/documents-statement-spec.md`.
 - Checklist thủ công theo `docs/documents-manual-checklist.md`. App chỉ nhắc, không tự làm.
 

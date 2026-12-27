@@ -39,4 +39,4 @@ class AuthAndHomeTests(TestCase):
         self.assertFalse(response.wsgi_request.user.is_authenticated)
         self.assertNotIn("_auth_user_id", self.client.session)
         login_response = self.client.get(response["Location"])
-        self.assertContains(login_response, "Thông tin đăng nhập chưa đúng")
+        self.assertContains(login_response, "The username or password is incorrect.")

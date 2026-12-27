@@ -27,6 +27,15 @@ Rút từ `assets/css/input.css` và `templates/base.html`. Dòng đánh dấu *
 Chú ý: theme ghi đè các bậc slate nên `slate-500`, `600`, `700` cùng một màu, `slate-800/900/950` cùng một màu, `emerald-700` và `emerald-800` cùng một màu. Đừng dựa vào độ đậm khác nhau giữa các bậc này.
 Cấm: màu hex tự đặt trong template (`bg-[#...]`), gradient, bóng đổ nặng.
 
+## Light, dark và system
+- `html[data-theme="light"]` dùng giá trị mặc định trong `@theme`.
+- `html[data-theme="dark"]` đổi các token palette chung trong `assets/css/input.css`; template không tự đặt màu theo trang.
+- Palette tối: nền trang `#17181B`, sidebar/header `#1D1F23`, card/bảng `#23262B`, ô nhập/hover `#2C3037`, viền `#363A42`, chữ chính `#E8E9EC`, chữ phụ `#A2A7B0`. Màu cam giữ token `primary`; nền mục sidebar đang chọn dùng `primary` ở 15% opacity.
+- `html[data-theme="system"]` dùng palette sáng hoặc tối theo `prefers-color-scheme` trước khi người dùng chọn Light hoặc Dark.
+- Bộ gạt theme chỉ hiện biểu tượng mặt trời và mặt trăng; menu ngôn ngữ dùng cờ SVG cho English/Tiếng Việt.
+- `bg-white` là mặt thẻ/input trong theme tối; `bg-slate-900` vẫn là mặt tối cho nút và tooltip. Chữ `text-white` giữ tương phản trên các nút đó.
+- Chọn màu token theo vai trò semantic, không dựa vào bậc màu đảo trực tiếp giữa nền và chữ.
+
 ## Chữ
 - `ui-spec.md` nói dùng font Inter nhưng code chưa khai báo font. Đang chờ chủ dự án chốt (xem `handoff.md`). Cho tới lúc đó không thêm font mới.
 - Cỡ chữ mặc định `text-sm`. Nhãn nhỏ dùng `text-xs`. Tiêu đề trang `text-xl font-semibold`. **(đề xuất)**

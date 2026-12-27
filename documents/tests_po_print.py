@@ -1,0 +1,288 @@
+"""Tests for Print PO service and views (synthetic data only)."""
+
+from __future__ import annotations
+
+import io
+import tempfile
+from pathlib import Path
+
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase
+from django.urls import reverse
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import ContentStream, DecodedStreamObject, DictionaryObject, NameObject
+
+from documents.services.po_print import (
+    clear_vin_cache,
+    compute_lookup_key,
+    extract_filename_digit_candidates,
+    match_other_pdf_by_key,
+    match_po_deliveries,
+    merge_po_pdf,
+    read_red_deliveries,
+    scan_po_folder,
+    validate_folder_path,
+)
+
+
+def _write_text_pdf(path: Path, page_texts: list[str]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    writer = PdfWriter()
+    for text in page_texts:
+        page = writer.add_blank_page(width=595, height=842)
+        font_dict = DictionaryObject(
+            {
+                NameObject("/Type"): NameObject("/Font"),
+                NameObject("/Subtype"): NameObject("/Type1"),
+                NameObject("/BaseFont"): NameObject("/Helvetica"),
+            }
+        )
+        font_ref = writer._add_object(font_dict)
+        page[NameObject("/Resources")] = DictionaryObject(
+            {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font_ref})}
+        )
+        safe = text.replace("(", "").replace(")", "").replace("\\", "")
+        stream = DecodedStreamObject()
+        stream.set_data(
+            f"BT /F1 12 Tf 72 720 Td ({safe}) Tj ET".encode("latin-1", errors="replace")
+        )
+        page[NameObject("/Contents")] = writer._add_object(ContentStream(stream, writer))
+    with path.open("wb") as handle:
+        writer.write(handle)
+
+
+def _build_order_xlsx(rows_by_sheet: dict[str, list[tuple[str, str, str, str, str]]]) -> bytes:
+    """rows: (delivery, name_ship, po, shipment, style), style in red/yellow/plain."""
+    wb = Workbook()
+    first = True
+    for sheet_name, rows in rows_by_sheet.items():
+        if first:
+            ws = wb.active
+            ws.title = sheet_name
+            first = False
+        else:
+            ws = wb.create_sheet(title=sheet_name)
+        ws.append(["Delivery", "Name ship", "PO", "Shipment"])
+        for row_idx, (deliv, customer, po, shipment, style) in enumerate(rows, start=2):
+            ws.append([deliv, customer, po, shipment])
+            cell = ws.cell(row=row_idx, column=1)
+            if style == "red":
+                cell.font = Font(color="FF0000")
+            elif style == "yellow":
+                cell.fill = PatternFill(fill_type="solid", start_color="FFFF00", end_color="FFFF00")
+    buf = io.BytesIO()
+    wb.save(buf)
+    wb.close()
+    return buf.getvalue()
+
+
+class PrintPOKeyTests(TestCase):
+    def test_lookup_keys(self):
+        self.assertEqual(
+            compute_lookup_key("NOTIEN-2003817-4204586846", "VINMART LA")[0], "4204586846"
+        )
+        self.assertEqual(compute_lookup_key("...P-005665005", "SATRA")[0], "5005")
+        self.assertEqual(compute_lookup_key("...P-005669709", "SATRA CU CHI")[0], "9709")
+        self.assertEqual(
+            compute_lookup_key("NOTIEN-2651061133764-ANLAC", "BIG C AN LAC")[0], "3764"
+        )
+        self.assertEqual(
+            compute_lookup_key("NOTIEN-2651061134070-ANLAC", "BIG C AN LAC")[0], "4070"
+        )
+        self.assertEqual(compute_lookup_key("GO-PO-26122986", "GO CAI LAY")[0], "2986")
+        self.assertEqual(
+            compute_lookup_key("NOTIEN07000PO2612260895   B.TRETET", "BHX BEN TRE")[0], "0895"
+        )
+        self.assertEqual(
+            compute_lookup_key("NOTIEN07000PO2612267789   B.TRETET", "BHX BEN TRE")[0], "7789"
+        )
+
+    def test_manual_and_mega_keys(self):
+        key, is_vin, is_mega, err = compute_lookup_key("notien", "KICHI-KICHI")
+        self.assertEqual(key, "")
+        self.assertFalse(is_vin)
+        self.assertFalse(is_mega)
+        self.assertTrue(bool(err))
+
+        key, is_vin, is_mega, err = compute_lookup_key("123456", "MEGA MARKET")
+        self.assertEqual(key, "")
+        self.assertTrue(is_mega)
+        self.assertIn("PGH", err)
+
+        key, is_vin, is_mega, err = compute_lookup_key("NOTIEN-12345", "WINMART+")
+        self.assertEqual(key, "")
+        self.assertTrue(is_vin)
+        self.assertTrue(bool(err))
+
+
+class PrintPOServiceTests(TestCase):
+    def setUp(self):
+        clear_vin_cache()
+
+    def test_filename_matching_excludes_datetime(self):
+        cands = extract_filename_digit_candidates("12367150_20261219_070021_105616.pdf")
+        self.assertIn("12367150", cands)
+        self.assertNotIn("20261219", cands)
+        self.assertNotIn("070021", cands)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            p1 = root / "12367150_20261219_070021_105616.pdf"
+            p2 = root / "102_ANLAC_O00_0350007_2651061133764.pdf"
+            _write_text_pdf(p1, ["page 1"])
+            _write_text_pdf(p2, ["page 1"])
+
+            self.assertEqual(len(match_other_pdf_by_key("7150", [p1, p2], root)), 1)
+            self.assertEqual(len(match_other_pdf_by_key("1219", [p1, p2], root)), 0)
+            self.assertEqual(len(match_other_pdf_by_key("0700", [p1, p2], root)), 0)
+            matched = match_other_pdf_by_key("3764", [p1, p2], root)
+            self.assertEqual(len(matched), 1)
+            self.assertEqual(matched[0].name, p2.name)
+
+    def test_path_traversal_rejected(self):
+        with self.assertRaises(ValueError):
+            validate_folder_path("C:/tmp/../secret")
+
+    def test_excel_reading_dedup_and_skip_rules(self):
+        xlsx = _build_order_xlsx(
+            {
+                "HCM": [
+                    ("1226000001", "BIG C AN LAC", "NOTIEN-2651061133764-ANLAC", "S1", "red"),
+                    ("1226000001", "BIG C AN LAC", "NOTIEN-2651061133764-ANLAC", "S1", "red"),
+                    ("1226000002", "MESA", "PO-1111", "S1", "yellow"),
+                    ("1226000003", "GOLDEN GATE", "PO-2222", "S1", "plain"),
+                    ("1226000001 Total", "", "", "", "red"),
+                ],
+                "MK": [
+                    ("1226000004", "KICHI-KICHI", "notien", "S2", "red"),
+                    ("1226000005", "MEGA", "12367150", "S2", "red"),
+                ],
+            }
+        )
+        deliveries = read_red_deliveries(io.BytesIO(xlsx))
+        self.assertEqual(
+            [d.delivery for d in deliveries], ["1226000001", "1226000004", "1226000005"]
+        )
+        self.assertEqual([d.sheet for d in deliveries], ["HCM", "MK", "MK"])
+
+    def test_vin_indexing_and_duplex_merge(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            win_plus = root / "19.12 (2)" / "WIN+"
+            winmart = root / "19.12 (2)" / "WINMART"
+            other_dir = root / "19.1255"
+
+            # PO 1 page, PO 2 pages (page 2 only repeats PO number), PO incomplete (missing page 2)
+            _write_text_pdf(
+                win_plus / "PO LA 17.12.pdf",
+                [
+                    "PO No. 4204586846 Trang 1 / 1",
+                    "PO No. 4204586847 Trang 1 / 2",
+                    "Header 4204586847 Trang 2 / 2",
+                    "PO No. 4204586848 Trang 1 / 2",
+                ],
+            )
+            # PO in second file inside WINMART
+            _write_text_pdf(
+                winmart / "WM+ 18.12.pdf",
+                ["PO No. 4204586849 Trang 1 / 1"],
+            )
+            # Shared Big C PO
+            _write_text_pdf(other_dir / "102_ANLAC_O00_0350007_2651061133764.pdf", ["Big C page 1"])
+
+            xlsx = _build_order_xlsx(
+                {
+                    "HCM": [
+                        ("D1", "VINMART LA", "NOTIEN-2003817-4204586846", "S1", "red"),
+                        ("D2", "VINMART LA", "NOTIEN-2003817-4204586847", "S1", "red"),
+                        ("D3", "VINMART LA", "NOTIEN-2003817-4204586848", "S1", "red"),
+                        ("D4", "VINMART LA", "NOTIEN-2003817-4204586849", "S1", "red"),
+                        ("D5", "BIG C AN LAC", "NOTIEN-2651061133764-ANLAC", "S1", "red"),
+                        ("D6", "BIG C AN LAC", "NOTIEN-2651061133764-ANLAC", "S1", "red"),
+                    ]
+                }
+            )
+            deliveries = read_red_deliveries(io.BytesIO(xlsx))
+            scan = scan_po_folder(str(root))
+            report = match_po_deliveries(deliveries, scan, duplex=True)
+
+            by_deliv = {r.delivery: r for r in report.rows}
+            self.assertEqual(by_deliv["D1"].status, "found")
+            self.assertEqual(by_deliv["D1"].page_count, 1)
+            self.assertEqual(by_deliv["D2"].status, "found")
+            self.assertEqual(by_deliv["D2"].page_count, 2)
+            self.assertEqual(by_deliv["D3"].status, "manual")
+            self.assertIn("Missing Vin PO pages", by_deliv["D3"].reason)
+            self.assertEqual(by_deliv["D4"].status, "found")
+            self.assertEqual(by_deliv["D5"].status, "found")
+            self.assertEqual(by_deliv["D6"].status, "found")
+
+            # Duplex: D1 (1+1=2) + D2 (2) + D4 (1+1=2) + D5 (1+1=2) + D6 (1+1=2) = 10 pages
+            pdf_bytes, total_pages = merge_po_pdf(report.rows, duplex=True)
+            self.assertEqual(total_pages, 10)
+            self.assertEqual(len(PdfReader(io.BytesIO(pdf_bytes)).pages), 10)
+
+            # Non-duplex: 1 + 2 + 1 + 1 + 1 = 6 pages
+            pdf_bytes_single, total_single = merge_po_pdf(report.rows, duplex=False)
+            self.assertEqual(total_single, 6)
+            self.assertEqual(len(PdfReader(io.BytesIO(pdf_bytes_single)).pages), 6)
+
+
+class PrintPOViewTests(TestCase):
+    def setUp(self):
+        user_model = get_user_model()
+        self.user = user_model.objects.create_user(
+            username="staff_po",
+            password="pw",  # noqa: S106
+        )
+
+    def test_requires_login(self):
+        resp = self.client.get(reverse("documents:print_po"))
+        self.assertEqual(resp.status_code, 302)
+
+    def test_sidebar_contains_print_po_above_statement(self):
+        self.client.force_login(self.user)
+        resp = self.client.get(reverse("documents:print_po"))
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        self.assertIn("Print PO", html)
+        self.assertIn('aria-current="page"', html)
+        self.assertLess(html.index("Print PO"), html.index("data-statement-nav"))
+
+    def test_post_and_download_pdf(self):
+        self.client.force_login(self.user)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "102_ANLAC_O00_0350007_2651061133764.pdf", ["Big C PO"])
+            xlsx_bytes = _build_order_xlsx(
+                {
+                    "HCM": [
+                        ("D1", "BIG C AN LAC", "NOTIEN-2651061133764-ANLAC", "S1", "red"),
+                    ]
+                }
+            )
+            upload = SimpleUploadedFile(
+                "Don_21.12.xlsx",
+                xlsx_bytes,
+                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+            resp = self.client.post(
+                reverse("documents:print_po"),
+                {"order_file": upload, "folder_path": str(root), "duplex": "on"},
+                HTTP_HX_REQUEST="true",
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, "D1")
+            self.assertContains(resp, "Found")
+
+            dl = self.client.post(
+                reverse("documents:print_po_download"),
+                {"folder_path": str(root), "duplex": "on"},
+            )
+            self.assertEqual(dl.status_code, 200)
+            self.assertEqual(dl["Content-Type"], "application/pdf")
+            self.assertIn("PO_21.12.pdf", dl["Content-Disposition"])
+            self.assertEqual(len(PdfReader(io.BytesIO(dl.content)).pages), 2)

@@ -19,3 +19,5 @@ tests/golden/<tên-ca>/
 Dùng `python scripts/xlsx_diff.py <kết-quả> <expected.xlsx>`: in các ô khác nhau (giá trị, màu chữ, màu nền). Mã thoát 0 là giống hệt, 1 là có khác biệt.
 
 Chưa có ca nào. Bước tiếp theo: chủ dự án đưa vào 3 đến 5 ca đầu, ưu tiên các ca đã từng làm app sai.
+
+File chạy test: documents/tests_golden.py, đọc các ca từ thư mục này.

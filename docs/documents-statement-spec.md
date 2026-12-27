@@ -17,6 +17,7 @@
 
 - Ô bằng 0 hiển thị trống.
 - Mã 514 là pallet trả hàng, không tính vào số HĐ.
+- Trên web, mã Truck luôn nằm trên một dòng. Danh sách khách hàng hiển thị một dòng có dấu ba chấm khi dài và `title` chứa đầy đủ tên; nội dung trong Excel giữ nguyên đầy đủ.
 
 ## Nhãn tuyến (B3)
 - Mục tiêu: nhãn lấy theo tên sheet nguồn (`HCM` hoặc `MK`).
@@ -29,7 +30,7 @@
 - Tên file xuất: `BANG_KE_dd.mm.xlsx`, với `dd.mm` là `statement_date`.
 
 ## Tên sheet khi xuất
-- Dựa vào tên sheet nguồn (không phân biệt hoa thường), kiểm tra `hcm` trước `mk`, với `dd.mm = statement_date`:
+- Dựa vào tên sheet nguồn (không phân biệt hoa thường), kiểm tra `hcm` trước `mk`, với `dd.mm = statement_date`. Nếu tên sheet đã ở dạng ngày `dd.mm` hoặc `dd.mmMK`, dựng lại phần ngày từ `statement_date` và giữ hậu tố `MK`. Dùng đúng một `statement_date` cho nhãn “Sheet xuất” trên web, tên sheet Excel, dòng `NGÀY` và tên file; không lấy ngày riêng từ từng sheet hoặc từ `imported_at`:
   - Chứa `hcm`: `dd.mm` (ví dụ `2026-12-20` → `20.12`).
   - Chứa `mk`: `dd.mmMK` (ví dụ `2026-12-20` → `20.12MK`).
   - Không chứa cả hai: giữ nguyên tên sheet nguồn.

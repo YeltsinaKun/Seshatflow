@@ -1,33 +1,30 @@
 # Bàn giao phiên
 
-Ghi đè file này cuối mỗi phiên (xem `skills/session-handoff.md`). Giữ dưới 40 dòng.
-
 ## Cập nhật lần cuối
-2026-12-22, sau khi chốt quy tắc khớp tên và viết phiếu tô màu PO/BB.
+2026-12-27.
 
-## Trạng thái app (theo `documents-spec.md`)
-- Import (bỏ Total, alias cột, nhiều sheet): đã có.
-- Bảng kê theo sheet: đã có, trừ nhãn tuyến B3. Code đang ghi cứng `HCM`, chờ quyết định lấy theo tên sheet.
-- Tô màu PO/BB: chưa làm. Đã có `rules/customers.yml` và phiếu `tasks/005`.
-- Checklist thủ công: chưa làm. Phân tuyến tự động: hoãn.
+## Trạng thái app
+- Import, bảng kê, Print PO và lựa chọn ngôn ngữ/theme đã có trong UI.
+- English mặc định; Vietnamese qua gettext. Ngày/số, parser và nội dung Excel giữ nguyên giữa locale.
+- Theme mặc định System; Light/Dark/System lưu ở trình duyệt và áp dụng trước CSS.
 
 ## Việc đang làm dở
-Chưa có. Bộ harness, `customers.yml` và phiếu 001 đến 005 đã soạn, chưa áp dụng vào repo.
+- Phần bảng kê trước đó đã commit `24670fa` trên `agent/statement-delivery-date`.
+- Web statement: cột Truck giữ một dòng; cột khách hàng cắt một dòng bằng dấu ba chấm và title giữ tên đầy đủ. Excel không đổi.
+- Statement export date: nguồn sheet có thể đã mang tên ngày cũ (`27.12`, `28.12MK`), nên chỉ map tên có HCM/MK là chưa đủ. Tên dạng ngày giờ được dựng lại từ `statement_date`, giữ hậu tố MK. Batch thật 61 ngày 28/12 đã kiểm trên trang local: nhãn `28.12` và `28.12MK`, tiêu đề cả hai sheet `NGÀY: 28/12/2026`. Test regression dùng đúng tên nguồn này pass. Đã bỏ tiến trình server cũ trùng port; tiến trình local mới đang chạy.
+- i18n/theme đang ở nhánh `agent/i18n-theme-ui`, chưa commit. Theme control là nút pill hai icon; language control là menu cờ SVG có tick. Dark/System dùng palette trung tính: trang `#17181B`, sidebar/header `#1D1F23`, card/bảng `#23262B`, control/hover `#2C3037`, viền `#363A42`, chữ `#E8E9EC` / `#A2A7B0`; Light không đổi.
+- Bộ nhận diện Docs Hub đã được nối vào favicon, header, sidebar mở rộng/thu gọn, login và trang Print PO. Logo theo `data-theme` và `prefers-color-scheme`; app hiện không có web manifest hay loading screen riêng.
+- 165 test không phụ thuộc trình duyệt pass; test preferences mới pass 6/6. CSS build (`npm run assets:build`) pass. `VerifyUiBrowserTests.test_clean_fixture_passes_without_issues` treo khi khởi chạy Chromium.
+- Server local đang chạy tại `http://127.0.0.1:8000/` để chủ dự án xem UI.
 
 ## Bước tiếp theo
-1. Áp dụng bộ file (xem `APPLY.md`), rồi sửa spec §3, §5, §8 theo mục "Sửa spec nghiệp vụ" trong đó.
-2. Phiếu theo thứ tự: `tasks/003` (check gọn), `002` (tách `base.html`), `004` (sidebar), `001` (script `verify_ui`), `005` (tô màu PO/BB).
-3. Thu thập vài cặp file thô và bản làm tay đã ẩn danh cho `tests/golden/`.
+1. Chủ dự án xem Login, Import, Statement và Print PO ở Light/Dark, rồi báo điểm cần chỉnh.
+2. Chạy lại hai test `core.tests_verify_ui.VerifyUiBrowserTests` trong môi trường Chromium hoạt động.
+3. Khi kiểm trực quan và test browser hoàn tất, cập nhật trạng thái phiếu 007/008 và handoff.
 
 ## Đang chờ chủ dự án
-- `MAT TROI VANG` = `KING BBQ` (spec §3): không có trong file quy tắc nên mặc định không tô. Nếu nó thuộc một khách có PO hay BB thì cho biết.
-- Địa chỉ Satra lớn: tên đường của `1239` và `460 Đ 3/2` (chưa dùng cho tô màu, chỉ cần khi sau này tool phải biết bộ chứng từ mang đi).
-- Font Inter: `ui-spec.md` nói dùng nhưng code chưa khai báo font.
-- Điền nghĩa còn dấu "?" trong `glossary.md`.
-- Playwright và axe-core cho phiếu 001, và thư viện đọc YAML cho phiếu 005, là thư viện mới, cần đồng ý.
-- Sửa `ui-spec.md` theo D-010 (xem `APPLY.md`).
+- Không có câu hỏi nghiệp vụ; chưa dùng mặc định chờ xác nhận.
 
 ## Lưu ý kỹ thuật
-- `templates/base.html` chứa khoảng 250 dòng CSS và JS viết thẳng trong file. Xem `tasks/002`.
-- Dưới 1024 px sidebar bị ẩn hoàn toàn và không thấy menu thay thế trong `base.html`. Xem `tasks/004`.
-- Kết nối GitHub của Claude không còn đọc được repo (404 ngày 2026-12-22), nhiều khả năng do đã chuyển private. Cần cấp lại quyền nếu muốn Claude đọc tiếp.
+- `msgfmt` không có trong PATH máy này. Catalog `.po` đã biên dịch thành `.mo` để Django chạy được; `manage.py compilemessages` cần GNU gettext khi cập nhật catalog.
+- `static/css/app.css` là file build bị ignore; không commit.

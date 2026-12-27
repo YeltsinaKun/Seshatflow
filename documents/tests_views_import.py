@@ -175,7 +175,7 @@ class ShipmentImportViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(
             response,
-            "The date in the file name is 11/12/2026, but the selected statement date is",
+            "The date in the file name is 11/12/2026, but the selected delivery date is",
         )
         self.assertContains(response, "10/12/2026</span>. Choose which date to use.")
         self.assertContains(response, "Keep selected date")
@@ -193,7 +193,7 @@ class ShipmentImportViewTests(TestCase):
         self.assertContains(restored, 'value="2026-12-10"')
         self.assertContains(
             restored,
-            "The date in the file name is 11/12/2026, but the selected statement date is",
+            "The date in the file name is 11/12/2026, but the selected delivery date is",
         )
         self.assertContains(restored, "10/12/2026</span>. Choose which date to use.")
 
@@ -212,7 +212,7 @@ class ShipmentImportViewTests(TestCase):
             saved,
             f'href="{reverse("documents:shipment_statement")}?date=2026-12-10&amp;batch=',
         )
-        self.assertContains(saved, "Xem bảng kê 10/12/2026")
+        self.assertContains(saved, "View statement 10/12/2026")
         self.assertFalse(PendingImport.objects.exists())
 
     @patch("documents.import_views.timezone.localdate", return_value=date(2026, 12, 13))

@@ -53,7 +53,7 @@ Số cú bấm tối đa: 3 (chọn file, tô màu, tải).
 - Test theo bảng ca mẫu bằng dữ liệu tạo trong test case (không dùng dữ liệu thật trong code).
 - Delivery trùng chỉ tô dòng đầu; tên khác hoa thường, dấu hay dấu câu vẫn khớp.
 - YAML thiếu hoặc sai định dạng: dừng và báo, không đoán.
-- Golden: khi có ca trong `tests/golden/` thì phải khớp bằng `scripts/xlsx_diff.py`.
+- Golden: khi có ca trong `documents/tests_golden.py đọc tests/golden/` thì phải khớp bằng `scripts/xlsx_diff.py`.
 
 ## File dự kiến sửa
 - `documents/services/` (module tô màu mới, đọc YAML)

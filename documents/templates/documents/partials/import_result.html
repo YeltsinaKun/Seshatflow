@@ -1,35 +1,35 @@
-{% load i18n %}
+{% load i18n l10n %}
 {% if error_message %}
   <div class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert">
     {{ error_message|truncatechars:240 }}
   </div>
 {% elif discarded %}
   <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-700" role="status">
-    Draft discarded.
+    {% trans "Draft discarded." %}
   </div>
 {% elif result %}
   {% if filename_date_mismatch and not saved_batch %}
-    <section class="mb-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-700" data-filename-date-warning data-file-date="{{ filename_date|date:'Y-m-d' }}" aria-label="File date differs from selected statement date">
-      <p>The date in the file name is {{ filename_date|date:"d/m/Y" }}, but the selected statement date is <span data-selected-statement-date>{{ statement_date|date:"d/m/Y" }}</span>. Choose which date to use.</p>
+    <section class="mb-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-700" data-filename-date-warning data-file-date="{{ filename_date|date:'Y-m-d' }}" aria-label="{% trans 'File date differs from selected delivery date' %}">
+      <p>{% blocktrans with file_date=filename_date|date:"d/m/Y" %}The date in the file name is {{ file_date }}, but the selected delivery date is{% endblocktrans %} <span data-selected-statement-date>{{ statement_date|date:"d/m/Y" }}</span>. {% trans "Choose which date to use." %}</p>
       <div class="mt-2 flex flex-wrap gap-2">
-        <button type="button" data-keep-selected-date class="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-light">Keep selected date</button>
-        <button type="button" data-use-file-date data-filename-date="{{ filename_date|date:'Y-m-d' }}" class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-primary-light">Use file date</button>
+        <button type="button" data-keep-selected-date class="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-light">{% trans "Keep selected date" %}</button>
+        <button type="button" data-use-file-date data-filename-date="{{ filename_date|date:'Y-m-d' }}" class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-primary-light">{% trans "Use file date" %}</button>
       </div>
     </section>
   {% endif %}
   {% if saved_batch %}
     <div class="rounded-xl border border-primary-light bg-primary-light px-4 py-3 text-sm text-primary" role="status">
-      Imported {{ saved_batch.shipment_count }} shipments and {{ saved_batch.line_count }} line items for {{ saved_batch.statement_date|date:"d/m/Y" }} (import #{{ import_number }}).
-      <a class="ml-1 font-semibold underline underline-offset-2" href="{% url 'documents:shipment_statement' %}?date={{ saved_batch.statement_date|date:'Y-m-d' }}&amp;batch={{ saved_batch.pk }}">Xem bảng kê {{ saved_batch.statement_date|date:"d/m/Y" }}</a>
+      {% blocktrans with shipment_count=saved_batch.shipment_count|unlocalize line_count=saved_batch.line_count|unlocalize delivery_date=saved_batch.statement_date|date:"d/m/Y" import_number=import_number|unlocalize %}Imported {{ shipment_count }} shipments and {{ line_count }} line items for {{ delivery_date }} (import #{{ import_number }}).{% endblocktrans %}
+      <a class="ml-1 font-semibold underline underline-offset-2" href="{% url 'documents:shipment_statement' %}?date={{ saved_batch.statement_date|date:'Y-m-d' }}&amp;batch={{ saved_batch.pk }}">{% blocktrans with delivery_date=saved_batch.statement_date|date:"d/m/Y" %}View statement {{ delivery_date }}{% endblocktrans %}</a>
     </div>
   {% elif confirmation_required %}
     <section class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 text-sm text-slate-700" aria-labelledby="replace-confirmation-heading">
-      <h2 id="replace-confirmation-heading" class="font-semibold">Confirm new import</h2>
+      <h2 id="replace-confirmation-heading" class="font-semibold">{% trans "Confirm new import" %}</h2>
       {% if active_batch_changed %}
-        <p>The active batch changed while you were confirming. Review the current batch details below.</p>
+        <p>{% trans "The active batch changed while you were confirming. Review the current batch details below." %}</p>
       {% endif %}
       {% if duplicate_file %}
-        <p>{% blocktrans with formatted_date=statement_date|date:"d/m/Y" %}This file has already been imported for {{ formatted_date }} (import #{{ active_import_number }}).{% endblocktrans %}</p>
+        <p>{% blocktrans with formatted_date=statement_date|date:"d/m/Y" active_import_number=active_import_number|unlocalize %}This file has already been imported for {{ formatted_date }} (import #{{ active_import_number }}).{% endblocktrans %}</p>
       {% endif %}
       <p>{% blocktrans with filename=active_batch.source_filename formatted_date=statement_date|date:"d/m/Y" imported_time=active_batch.imported_at|date:"H:i" username=active_batch.imported_by.get_username %}The file {{ filename }} was imported for {{ formatted_date }} at {{ imported_time }} by {{ username }}. Save the new version and move the previous one to history?{% endblocktrans %}</p>
       <div class="flex flex-wrap gap-2">
@@ -38,27 +38,27 @@
         <input type="hidden" name="confirm_statement_date" value="{{ statement_date|date:'Y-m-d' }}">
         <input type="hidden" name="confirm_file_sha256" value="{{ file_sha256 }}">
         <button type="submit" name="action" value="confirm" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-primary-light">
-          Confirm and import new version
+          {% trans "Confirm and import new version" %}
         </button>
         <button type="submit" name="action" value="discard" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-light">
-          Discard file
+          {% trans "Discard file" %}
         </button>
       </div>
     </section>
   {% else %}
     <div class="flex flex-col gap-2 rounded-xl {% if result.is_valid %}bg-emerald-50{% else %}border border-rose-200 bg-rose-50/70{% endif %} px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <p class="text-sm {% if result.is_valid %}text-emerald-900{% else %}text-rose-900{% endif %}">
-        {% if result.is_valid %}Validation passed. Ready to import.{% else %}Fix the validation errors before importing.{% endif %}
+        {% if result.is_valid %}{% trans "Validation passed. Ready to import." %}{% else %}{% trans "Fix the validation errors before importing." %}{% endif %}
       </p>
       {% if pending_import %}
         <div class="flex flex-wrap items-center gap-2">
           <input type="hidden" name="draft_sha256" value="{{ draft_sha256 }}">
           <button type="submit" name="action" value="save" data-import-button data-import-valid="{{ result.is_valid|yesno:'true,false' }}" {% if not result.is_valid %}disabled{% endif %}
                   class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-primary-light disabled:cursor-not-allowed disabled:opacity-50">
-            Import
+            {% trans "Import" %}
           </button>
           <button type="submit" name="action" value="discard" class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-light">
-            Discard file
+            {% trans "Discard file" %}
           </button>
         </div>
       {% endif %}
@@ -67,89 +67,89 @@
 
   <section class="space-y-4" aria-labelledby="validation-results-heading">
     <div class="flex flex-col gap-1 rounded-xl border border-slate-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <h2 id="validation-results-heading" class="text-sm font-semibold text-slate-900">Validation results</h2>
+      <h2 id="validation-results-heading" class="text-sm font-semibold text-slate-900">{% trans "Validation results" %}</h2>
       <div class="min-w-0 text-right">
         <p class="truncate text-xs text-slate-700" title="{{ filename }}">{{ filename|truncatechars:100 }}</p>
-        {% if uploaded_at %}<p class="mt-1 text-[10px] text-slate-500">Uploaded {{ uploaded_at|date:"d/m/Y H:i" }}</p>{% endif %}
+        {% if uploaded_at %}<p class="mt-1 text-[0.625rem] text-slate-500">{% blocktrans with uploaded_time=uploaded_at|date:"d/m/Y H:i" %}Uploaded {{ uploaded_time }}{% endblocktrans %}</p>{% endif %}
       </div>
     </div>
 
     <dl class="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-4">
-      <div><dt class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">File date</dt><dd class="mt-1 text-sm font-medium text-slate-900">{% if filename_date %}{{ filename_date|date:"d/m/Y" }}{% else %}Not found{% endif %}</dd></div>
-      <div><dt class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Statement date</dt><dd class="mt-1 text-sm font-medium text-slate-900">{{ statement_date|date:"d/m/Y" }}</dd></div>
-      <div><dt class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Sheets</dt><dd class="mt-1 text-sm font-medium text-slate-900">{{ import_sheet_count }}</dd></div>
-      <div><dt class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Rows / shipments</dt><dd class="mt-1 text-sm font-medium text-slate-900">{{ import_valid_rows }} / {{ import_shipment_count }}</dd></div>
+      <div><dt class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "File date" %}</dt><dd class="mt-1 text-sm font-medium text-slate-900">{% if filename_date %}{{ filename_date|date:"d/m/Y" }}{% else %}{% trans "Not found" %}{% endif %}</dd></div>
+      <div><dt class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Delivery date" %}</dt><dd class="mt-1 text-sm font-medium text-slate-900">{{ statement_date|date:"d/m/Y" }}</dd></div>
+      <div><dt class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Sheets" %}</dt><dd class="mt-1 text-sm font-medium text-slate-900">{{ import_sheet_count|unlocalize }}</dd></div>
+      <div><dt class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Rows / shipments" %}</dt><dd class="mt-1 text-sm font-medium text-slate-900">{{ import_valid_rows|unlocalize }} / {{ import_shipment_count|unlocalize }}</dd></div>
     </dl>
 
     {% for sheet in result.sheets %}
-      <article class="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" aria-label="Sheet {{ sheet.sheet_name|truncatechars:80 }}">
+      <article class="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm" aria-label="{% blocktrans with sheet_name=sheet.sheet_name|truncatechars:80 %}Sheet {{ sheet_name }}{% endblocktrans %}">
         <header class="flex flex-col gap-2 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <h3 class="min-w-0 truncate text-sm font-semibold text-slate-900" title="{{ sheet.sheet_name }}">{{ sheet.sheet_name|truncatechars:80 }}</h3>
           {% if sheet.is_valid %}
-            <span class="w-fit shrink-0 rounded-full bg-primary-light px-2.5 py-1 text-xs font-semibold text-primary">Valid</span>
+            <span class="w-fit shrink-0 rounded-full bg-primary-light px-2.5 py-1 text-xs font-semibold text-primary">{% trans "Valid" %}</span>
           {% else %}
-            <span class="w-fit shrink-0 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800">Has errors</span>
+            <span class="w-fit shrink-0 rounded-full bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-800">{% trans "Has errors" %}</span>
           {% endif %}
         </header>
 
         <div class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 xl:grid-cols-5">
-          <div><p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Rows read</p><p class="mt-1 text-lg font-semibold text-slate-900">{{ sheet.rows_read }}</p></div>
-          <div><p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Total rows removed</p><p class="mt-1 text-lg font-semibold text-slate-900">{{ sheet.total_rows_removed }}</p></div>
-          <div><p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Valid rows</p><p class="mt-1 text-lg font-semibold text-slate-900">{{ sheet.valid_rows }}</p></div>
-          <div><p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Unique shipments</p><p class="mt-1 text-lg font-semibold text-slate-900">{{ sheet.unique_shipments }}</p></div>
-          <div><p class="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Unique deliveries</p><p class="mt-1 text-lg font-semibold text-slate-900">{{ sheet.unique_deliveries }}</p></div>
+          <div><p class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Rows read" %}</p><p class="mt-1 text-lg font-semibold text-slate-900">{{ sheet.rows_read|unlocalize }}</p></div>
+          <div><p class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Total rows removed" %}</p><p class="mt-1 text-lg font-semibold text-slate-900">{{ sheet.total_rows_removed|unlocalize }}</p></div>
+          <div><p class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Valid rows" %}</p><p class="mt-1 text-lg font-semibold text-slate-900">{{ sheet.valid_rows|unlocalize }}</p></div>
+          <div><p class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Unique shipments" %}</p><p class="mt-1 text-lg font-semibold text-slate-900">{{ sheet.unique_shipments|unlocalize }}</p></div>
+          <div><p class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Unique deliveries" %}</p><p class="mt-1 text-lg font-semibold text-slate-900">{{ sheet.unique_deliveries|unlocalize }}</p></div>
         </div>
 
         <div class="space-y-3 px-4 pb-4">
-          <p class="text-xs leading-5 text-slate-600"><span class="font-semibold text-slate-700">Columns found:</span> {{ sheet.found_columns|join:", " }}</p>
+          <p class="text-xs leading-5 text-slate-600"><span class="font-semibold text-slate-700">{% trans "Columns found:" %}</span> {{ sheet.found_columns|join:", " }}</p>
           {% if sheet.missing_recommended_columns %}
-            <p class="text-xs leading-5 text-slate-600"><span class="font-semibold text-slate-700">Recommended columns missing:</span> {{ sheet.missing_recommended_columns|join:", " }}</p>
+            <p class="text-xs leading-5 text-slate-600"><span class="font-semibold text-slate-700">{% trans "Recommended columns missing:" %}</span> {{ sheet.missing_recommended_columns|join:", " }}</p>
           {% endif %}
 
           {% if sheet.errors %}
-            <section class="rounded-lg border border-rose-200 bg-rose-50/70 p-3" aria-label="Errors">
-              <h4 class="text-xs font-semibold text-rose-800">Errors ({{ sheet.error_total }})</h4>
+            <section class="rounded-lg border border-rose-200 bg-rose-50/70 p-3" aria-label="{% trans 'Errors' %}">
+              <h4 class="text-xs font-semibold text-rose-800">{% blocktrans with count=sheet.error_total|unlocalize %}Errors ({{ count }}){% endblocktrans %}</h4>
               <ul class="mt-2 space-y-1 text-xs leading-5 text-rose-800">
                 {% for issue in sheet.errors|slice:":20" %}
-                  <li>{% if issue.row_number %}Row {{ issue.row_number }}:{% else %}Sheet:{% endif %} {{ issue.message|truncatechars:200 }}</li>
+                  <li>{% if issue.row_number %}{% blocktrans with row=issue.row_number|unlocalize %}Row {{ row }}:{% endblocktrans %}{% else %}{% trans "Sheet:" %}{% endif %} {{ issue.message|truncatechars:200 }}</li>
                 {% endfor %}
-                {% if sheet.error_total > 20 %}<li class="font-medium">and {{ sheet.error_total|add:"-20" }} more</li>{% endif %}
+                {% if sheet.error_total > 20 %}<li class="font-medium">{% blocktrans with count=sheet.error_total|add:"-20"|unlocalize %}and {{ count }} more{% endblocktrans %}</li>{% endif %}
               </ul>
             </section>
           {% endif %}
 
           {% if sheet.warnings %}
-            <section class="rounded-lg border border-slate-200 bg-slate-50 p-3" aria-label="Warnings">
-              <h4 class="text-xs font-semibold text-slate-700">Warnings ({{ sheet.warning_total }})</h4>
+            <section class="rounded-lg border border-slate-200 bg-slate-50 p-3" aria-label="{% trans 'Warnings' %}">
+              <h4 class="text-xs font-semibold text-slate-700">{% blocktrans with count=sheet.warning_total|unlocalize %}Warnings ({{ count }}){% endblocktrans %}</h4>
               <ul class="mt-2 space-y-1 text-xs leading-5 text-slate-600">
                 {% for issue in sheet.warnings|slice:":20" %}
-                  <li>{% if issue.row_number %}Row {{ issue.row_number }}:{% else %}Sheet:{% endif %} {{ issue.message|truncatechars:200 }}</li>
+                  <li>{% if issue.row_number %}{% blocktrans with row=issue.row_number|unlocalize %}Row {{ row }}:{% endblocktrans %}{% else %}{% trans "Sheet:" %}{% endif %} {{ issue.message|truncatechars:200 }}</li>
                 {% endfor %}
-                {% if sheet.warning_total > 20 %}<li class="font-medium">and {{ sheet.warning_total|add:"-20" }} more</li>{% endif %}
+                {% if sheet.warning_total > 20 %}<li class="font-medium">{% blocktrans with count=sheet.warning_total|add:"-20"|unlocalize %}and {{ count }} more{% endblocktrans %}</li>{% endif %}
               </ul>
             </section>
           {% endif %}
 
-          <section class="min-w-0" aria-label="Preview of the first ten data rows">
-            <h4 class="mb-2 text-xs font-semibold text-slate-800">Preview (first 10 data rows)</h4>
+          <section class="min-w-0" aria-label="{% trans 'Preview of the first ten data rows' %}">
+            <h4 class="mb-2 text-xs font-semibold text-slate-800">{% trans "Preview (first 10 data rows)" %}</h4>
             {% if sheet.preview_rows %}
-              <div class="max-w-full overflow-x-auto rounded-lg border border-slate-200" tabindex="0" role="region" aria-label="Workbook preview table; scroll horizontally to view all columns">
-                <table class="w-full min-w-[900px] border-collapse text-left text-xs">
-                  <thead class="bg-slate-50 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-                    <tr><th class="whitespace-nowrap px-3 py-2">Excel row</th>{% for column in sheet.preview_columns %}<th class="whitespace-nowrap px-3 py-2">{{ column }}</th>{% endfor %}</tr>
+              <div class="max-w-full overflow-x-auto rounded-lg border border-slate-200" tabindex="0" role="region" aria-label="{% trans 'Workbook preview table; scroll horizontally to view all columns' %}">
+                <table class="workbook-preview-table w-full min-w-[56.25rem] border-collapse text-left text-xs">
+                  <thead class="bg-slate-50 text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">
+                    <tr><th class="whitespace-nowrap px-3 py-2">{% trans "Excel row" %}</th>{% for column in sheet.preview_columns %}<th class="whitespace-nowrap px-3 py-2">{{ column }}</th>{% endfor %}</tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
                     {% for row in sheet.preview_rows %}
                       <tr class="align-top">
-                        <td class="whitespace-nowrap px-3 py-2 text-slate-500">{{ row.row_number }}</td>
-                        {% for value in row.values %}<td class="max-w-56 truncate px-3 py-2 text-slate-700" title="{{ value }}">{{ value|truncatechars:100 }}</td>{% endfor %}
+                        <td class="whitespace-nowrap px-3 py-2 text-slate-500">{{ row.row_number|unlocalize }}</td>
+                        {% for value in row.values %}<td class="max-w-56{% if forloop.counter0 == sheet.description_column_index %} preview-description{% endif %} truncate px-3 py-2 text-slate-700" title="{{ value }}">{{ value|truncatechars:100 }}</td>{% endfor %}
                       </tr>
                     {% endfor %}
                   </tbody>
                 </table>
               </div>
             {% else %}
-              <p class="rounded-lg border border-dashed border-slate-300 px-3 py-4 text-xs text-slate-500">No data rows to preview.</p>
+              <p class="rounded-lg border border-dashed border-slate-300 px-3 py-4 text-xs text-slate-500">{% trans "No data rows to preview." %}</p>
             {% endif %}
           </section>
         </div>

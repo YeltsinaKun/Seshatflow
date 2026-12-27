@@ -1,0 +1,738 @@
+"""Print PO service: read colored order Excel, index Vin PDFs, match and merge POs."""
+
+from __future__ import annotations
+
+import io
+import os
+import re
+import unicodedata
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from django.utils.translation import gettext as _
+from openpyxl import load_workbook
+from pypdf import PdfReader, PdfWriter
+from pypdf.generic import ContentStream, DecodedStreamObject, DictionaryObject, NameObject
+
+TARGET_SHEETS = ("HCM", "MK")
+VIN_FOLDER_NAMES = frozenset({"win+", "winmart"})
+VIN_PREFERRED_HINTS = ("po la", "kho la")
+VIN_NAME_ALIASES = ("vinmart", "winmart", "bong sen")
+TOTAL_ROW_RE = re.compile(r"^\d+\s+total$", re.IGNORECASE)
+VIN_KEY_RE = re.compile(r"(\d{10})$")
+DIGIT_GROUP_RE = re.compile(r"\d+")
+DATE_SEPARATED_RE = re.compile(r"\b\d{1,2}[_\-\.]\d{1,2}[_\-\.]\d{2,4}\b")
+YYYYMMDD_RE = re.compile(r"^20\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$")
+HHMMSS_RE = re.compile(r"^(?:[01]\d|2[0-3])[0-5]\d[0-5]\d$")
+PAGE_OF_RE = re.compile(r"Trang\s*(\d+)\s*/\s*(\d+)", re.IGNORECASE)
+VIN_PO_LABEL_RE = re.compile(r"(?:PO\s*No\.?|Số\s*đơn\s*hàng)[^\d]{0,30}(\d{10})", re.IGNORECASE)
+TEN_DIGIT_RE = re.compile(r"\b(\d{10})\b")
+
+# In-memory cache keyed by (resolved_path, mtime_ns)
+_VIN_FILE_CACHE: dict[tuple[str, int], VinFileParseResult] = {}
+
+
+@dataclass(frozen=True)
+class OrderDelivery:
+    index: int
+    sheet: str
+    delivery: str
+    customer: str
+    po_raw: str
+    shipment: str
+    is_vin: bool
+    is_mega: bool
+    lookup_key: str
+    key_error: str = ""
+
+
+@dataclass(frozen=True)
+class CandidateFile:
+    path: str
+    name: str
+    relative_path: str
+    cluster_len: int
+    page_count: int
+
+
+@dataclass
+class MatchRow:
+    index: int
+    sheet: str
+    delivery: str
+    customer: str
+    po_raw: str
+    shipment: str
+    lookup_key: str
+    status: str  # "found" | "choose" | "manual" | "pgh"
+    source_label: str = ""
+    file_path: str = ""
+    pages: list[int] = field(default_factory=list)
+    page_count: int = 0
+    reason: str = ""
+    warning: str = ""
+    candidates: list[CandidateFile] = field(default_factory=list)
+
+
+@dataclass
+class VinFileParseResult:
+    file_path: str
+    file_name: str
+    scanned_no_text: bool = False
+    error: str = ""
+    # po_number -> {page_num (1-based): expected_total_pages_or_None}
+    po_pages: dict[str, dict[int, int | None]] = field(default_factory=dict)
+
+
+@dataclass
+class FolderScanResult:
+    root: Path
+    vin_pdfs: list[Path] = field(default_factory=list)
+    other_pdfs: list[Path] = field(default_factory=list)
+    zip_files: list[str] = field(default_factory=list)
+    other_files: list[str] = field(default_factory=list)
+
+
+@dataclass
+class PrintPOReport:
+    rows: list[MatchRow]
+    zip_files: list[str] = field(default_factory=list)
+    other_files: list[str] = field(default_factory=list)
+    scanned_pdfs: list[str] = field(default_factory=list)
+    errors: list[str] = field(default_factory=list)
+    total_red: int = 0
+    found_count: int = 0
+    choose_count: int = 0
+    manual_count: int = 0
+    pgh_count: int = 0
+    total_pages: int = 0
+    duplex: bool = True
+
+
+def _normalize_text(value: Any) -> str:
+    if value is None:
+        return ""
+    text = str(value).strip()
+    if not text:
+        return ""
+    nfkd = unicodedata.normalize("NFKD", text)
+    ascii_text = "".join(ch for ch in nfkd if not unicodedata.combining(ch))
+    ascii_text = ascii_text.replace("Đ", "D").replace("đ", "d")
+    return re.sub(r"\s+", " ", ascii_text).strip().lower()
+
+
+def _is_red_font(cell: Any) -> bool:
+    font = getattr(cell, "font", None)
+    color = getattr(font, "color", None)
+    if color is None or getattr(color, "type", None) != "rgb":
+        return False
+    rgb = str(color.rgb or "").strip().upper()
+    return rgb.endswith("FF0000") and rgb != "000000"
+
+
+def _is_total_row(value: Any) -> bool:
+    if value is None:
+        return False
+    text = str(value).strip()
+    return bool(TOTAL_ROW_RE.match(text))
+
+
+def _is_vin_customer(customer: str) -> bool:
+    norm = _normalize_text(customer)
+    return any(alias in norm for alias in VIN_NAME_ALIASES)
+
+
+def _is_mega_customer(customer: str) -> bool:
+    norm = _normalize_text(customer)
+    return bool(re.search(r"\bmega\b", norm))
+
+
+def compute_lookup_key(po_raw: str, customer: str) -> tuple[str, bool, bool, str]:
+    """Return (lookup_key, is_vin, is_mega, error_reason)."""
+    if _is_mega_customer(customer):
+        return "", False, True, _("PGH is handled by a separate feature")
+
+    is_vin = _is_vin_customer(customer)
+    po_text = str(po_raw or "").strip()
+    if not po_text:
+        return "", is_vin, False, _("PO cell is blank")
+
+    if is_vin:
+        match = VIN_KEY_RE.search(po_text)
+        if not match:
+            return "", True, False, _("Vin PO does not end with 10 digits")
+        return match.group(1), True, False, ""
+
+    groups = [g for g in DIGIT_GROUP_RE.findall(po_text) if len(g) >= 4]
+    if not groups:
+        return (
+            "",
+            False,
+            False,
+            _("Could not find a digit group of at least 4 digits in the PO cell"),
+        )
+    return groups[-1][-4:], False, False, ""
+
+
+def _resolve_headers(ws: Any) -> dict[str, int]:
+    headers: dict[str, int] = {}
+    for col_idx in range(1, ws.max_column + 1):
+        val = ws.cell(row=1, column=col_idx).value
+        norm = _normalize_text(val)
+        if norm in ("delivery", "ma delivery", "so delivery"):
+            headers["delivery"] = col_idx
+        elif norm in ("name ship", "nameship", "customer", "khach hang", "ten khach"):
+            headers["name_ship"] = col_idx
+        elif norm in ("po", "so po", "po no"):
+            headers["po"] = col_idx
+        elif norm in ("shipment", "chuyen", "so chuyen"):
+            headers["shipment"] = col_idx
+    return headers
+
+
+def read_red_deliveries(file_obj: Any) -> list[OrderDelivery]:
+    """Read red-font Deliveries from HCM and MK sheets in order, deduplicating Delivery codes."""
+    wb = load_workbook(file_obj, data_only=True)
+    seen_deliveries: set[str] = set()
+    deliveries: list[OrderDelivery] = []
+
+    try:
+        for sheet_name in wb.sheetnames:
+            if sheet_name.strip().upper() not in TARGET_SHEETS:
+                continue
+            ws = wb[sheet_name]
+            headers = _resolve_headers(ws)
+            deliv_col = headers.get("delivery")
+            if not deliv_col:
+                continue
+            name_col = headers.get("name_ship")
+            po_col = headers.get("po")
+            ship_col = headers.get("shipment")
+
+            for row_idx in range(2, ws.max_row + 1):
+                deliv_cell = ws.cell(row=row_idx, column=deliv_col)
+                raw_deliv = deliv_cell.value
+                if raw_deliv is None:
+                    continue
+                if _is_total_row(raw_deliv):
+                    continue
+                if not _is_red_font(deliv_cell):
+                    continue
+
+                deliv_str = str(raw_deliv).strip()
+                if not deliv_str:
+                    continue
+                if deliv_str in seen_deliveries:
+                    continue
+                seen_deliveries.add(deliv_str)
+
+                customer = (
+                    str(ws.cell(row=row_idx, column=name_col).value or "").strip()
+                    if name_col
+                    else ""
+                )
+                po_raw = (
+                    str(ws.cell(row=row_idx, column=po_col).value or "").strip() if po_col else ""
+                )
+                shipment = (
+                    str(ws.cell(row=row_idx, column=ship_col).value or "").strip()
+                    if ship_col
+                    else ""
+                )
+                key, is_vin, is_mega, key_error = compute_lookup_key(po_raw, customer)
+
+                deliveries.append(
+                    OrderDelivery(
+                        index=len(deliveries) + 1,
+                        sheet=sheet_name.strip(),
+                        delivery=deliv_str,
+                        customer=customer,
+                        po_raw=po_raw,
+                        shipment=shipment,
+                        is_vin=is_vin,
+                        is_mega=is_mega,
+                        lookup_key=key,
+                        key_error=key_error,
+                    )
+                )
+    finally:
+        wb.close()
+
+    return deliveries
+
+
+def validate_folder_path(raw_path: str) -> Path:
+    """Validate and resolve a user-provided folder path, rejecting path traversal."""
+    cleaned = str(raw_path or "").strip()
+    if not cleaned:
+        raise ValueError(_("Enter the PO folder path."))
+    if ".." in Path(cleaned.replace("\\", "/")).parts:
+        raise ValueError(_("The folder path is invalid (it cannot contain '..')."))
+    resolved = Path(cleaned).resolve()
+    if not resolved.exists():
+        raise ValueError(_("Folder not found: %(path)s") % {"path": cleaned})
+    if not resolved.is_dir():
+        raise ValueError(_("Path is not a folder: %(path)s") % {"path": cleaned})
+    return resolved
+
+
+def scan_po_folder(raw_path: str) -> FolderScanResult:
+    """Recursively scan PO folder without modifying anything."""
+    root = validate_folder_path(raw_path)
+    result = FolderScanResult(root=root)
+
+    for dirpath, _dirnames, filenames in os.walk(root, followlinks=False):
+        current_dir = Path(dirpath).resolve()
+        try:
+            current_dir.relative_to(root)
+        except ValueError:
+            continue
+
+        rel_parts_lower = {p.lower() for p in current_dir.relative_to(root).parts}
+        in_vin_dir = bool(rel_parts_lower & VIN_FOLDER_NAMES)
+
+        for fname in sorted(filenames):
+            fpath = (current_dir / fname).resolve()
+            try:
+                rel_path = fpath.relative_to(root)
+            except ValueError:
+                continue
+
+            suffix = fpath.suffix.lower()
+            if suffix == ".pdf":
+                if in_vin_dir:
+                    result.vin_pdfs.append(fpath)
+                else:
+                    result.other_pdfs.append(fpath)
+            elif suffix == ".zip":
+                result.zip_files.append(str(rel_path))
+            else:
+                result.other_files.append(str(rel_path))
+
+    result.vin_pdfs.sort()
+    result.other_pdfs.sort()
+    return result
+
+
+def _parse_vin_pdf(pdf_path: Path) -> VinFileParseResult:
+    resolved = str(pdf_path.resolve())
+    mtime_ns = pdf_path.stat().st_mtime_ns
+    cache_key = (resolved, mtime_ns)
+    cached = _VIN_FILE_CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
+    parsed = VinFileParseResult(file_path=resolved, file_name=pdf_path.name)
+    try:
+        reader = PdfReader(resolved)
+    except Exception as exc:
+        parsed.error = _("Could not read PDF: %(error)s") % {"error": exc}
+        _VIN_FILE_CACHE[cache_key] = parsed
+        return parsed
+
+    any_text = False
+    for page_idx, page in enumerate(reader.pages, start=1):
+        text = (page.extract_text() or "").strip()
+        if text:
+            any_text = True
+
+        total_pages: int | None = None
+        page_match = PAGE_OF_RE.search(text)
+        if page_match:
+            total_pages = int(page_match.group(2))
+
+        po_numbers: set[str] = set()
+        for m in VIN_PO_LABEL_RE.finditer(text):
+            po_numbers.add(m.group(1))
+        if not po_numbers:
+            for m in TEN_DIGIT_RE.finditer(text):
+                po_numbers.add(m.group(1))
+
+        for po_num in po_numbers:
+            pages_map = parsed.po_pages.setdefault(po_num, {})
+            # Store actual 1-based PDF page index mapped to logical (page_num, total_pages)
+            # We track by PDF page index to avoid collisions when extracting.
+            pages_map[page_idx] = (
+                total_pages if total_pages is not None else pages_map.get(page_idx)
+            )
+            # Track by PDF page index so multi-PO files extract exact pages.
+
+    if not any_text and len(reader.pages) > 0:
+        parsed.scanned_no_text = True
+        parsed.error = _("PDF has no text (scanned image; OCR is not supported)")
+
+    _VIN_FILE_CACHE[cache_key] = parsed
+    return parsed
+
+
+def build_vin_index(
+    vin_pdfs: list[Path],
+) -> tuple[dict[str, list[tuple[VinFileParseResult, list[int], int | None]]], list[str]]:
+    """Build mapping po_number -> list[(parsed_file, 1-based pages, expected_total)]."""
+    index: dict[str, list[tuple[VinFileParseResult, list[int], int | None]]] = {}
+    scanned_pdfs: list[str] = []
+
+    for pdf_path in vin_pdfs:
+        parsed = _parse_vin_pdf(pdf_path)
+        if parsed.scanned_no_text:
+            scanned_pdfs.append(parsed.file_name)
+            continue
+        if parsed.error:
+            continue
+
+        for po_num, page_map in parsed.po_pages.items():
+            pdf_pages = sorted(page_map.keys())
+            expected_totals = [t for t in page_map.values() if t is not None]
+            expected_total = max(expected_totals) if expected_totals else None
+            index.setdefault(po_num, []).append((parsed, pdf_pages, expected_total))
+
+    return index, scanned_pdfs
+
+
+def _is_vin_preferred(file_name: str) -> bool:
+    norm = _normalize_text(file_name)
+    return any(hint in norm for hint in VIN_PREFERRED_HINTS)
+
+
+def extract_filename_digit_candidates(filename: str) -> list[str]:
+    """Extract digit clusters from a PDF filename, excluding date/time clusters."""
+    stem = Path(filename).stem
+    # Remove separated dates like 19_12_2026 or 19-12-2026
+    cleaned = DATE_SEPARATED_RE.sub(" ", stem)
+    raw_groups = DIGIT_GROUP_RE.findall(cleaned)
+
+    candidates: list[str] = []
+    saw_yyyymmdd = False
+    for group in raw_groups:
+        if YYYYMMDD_RE.match(group):
+            saw_yyyymmdd = True
+            continue
+        if saw_yyyymmdd and HHMMSS_RE.match(group):
+            continue
+        candidates.append(group)
+    return candidates
+
+
+def match_other_pdf_by_key(key: str, other_pdfs: list[Path], root: Path) -> list[CandidateFile]:
+    """Match PDFs whose filename has a digit cluster ending with `key` (excluding date/time)."""
+    if not key:
+        return []
+    matches: list[CandidateFile] = []
+    for pdf_path in other_pdfs:
+        clusters = extract_filename_digit_candidates(pdf_path.name)
+        matching_clusters = [c for c in clusters if len(c) >= 4 and c.endswith(key)]
+        if not matching_clusters:
+            continue
+        best_len = max(len(c) for c in matching_clusters)
+        try:
+            rel_path = str(pdf_path.relative_to(root))
+        except ValueError:
+            rel_path = pdf_path.name
+        try:
+            page_count = len(PdfReader(str(pdf_path)).pages)
+        except Exception:
+            page_count = 0
+        matches.append(
+            CandidateFile(
+                path=str(pdf_path),
+                name=pdf_path.name,
+                relative_path=rel_path,
+                cluster_len=best_len,
+                page_count=page_count,
+            )
+        )
+    return matches
+
+
+def match_po_deliveries(
+    deliveries: list[OrderDelivery],
+    scan: FolderScanResult,
+    duplex: bool = True,
+    selected_choices: dict[str, str] | None = None,
+) -> PrintPOReport:
+    """Match all red Deliveries against scanned PO folder."""
+    selected = selected_choices or {}
+    vin_index, scanned_pdfs = build_vin_index(scan.vin_pdfs)
+
+    rows: list[MatchRow] = []
+    for d in deliveries:
+        if d.is_mega:
+            rows.append(
+                MatchRow(
+                    index=d.index,
+                    sheet=d.sheet,
+                    delivery=d.delivery,
+                    customer=d.customer,
+                    po_raw=d.po_raw,
+                    shipment=d.shipment,
+                    lookup_key="",
+                    status="pgh",
+                    source_label="PGH",
+                    reason=d.key_error or _("PGH is handled by a separate feature"),
+                )
+            )
+            continue
+
+        if d.key_error or not d.lookup_key:
+            rows.append(
+                MatchRow(
+                    index=d.index,
+                    sheet=d.sheet,
+                    delivery=d.delivery,
+                    customer=d.customer,
+                    po_raw=d.po_raw,
+                    shipment=d.shipment,
+                    lookup_key=d.lookup_key,
+                    status="manual",
+                    reason=d.key_error or _("Could not get a lookup key"),
+                )
+            )
+            continue
+
+        if d.is_vin:
+            entries = vin_index.get(d.lookup_key, [])
+            if not entries:
+                reason = _("PO number not found in the WIN+/WINMART folder")
+                if scanned_pdfs:
+                    reason += _(" (scanned PDFs without text were found)")
+                rows.append(
+                    MatchRow(
+                        index=d.index,
+                        sheet=d.sheet,
+                        delivery=d.delivery,
+                        customer=d.customer,
+                        po_raw=d.po_raw,
+                        shipment=d.shipment,
+                        lookup_key=d.lookup_key,
+                        status="manual",
+                        reason=reason,
+                    )
+                )
+                continue
+
+            warning = ""
+            chosen_entry = entries[0]
+            if len(entries) > 1:
+                preferred = [e for e in entries if _is_vin_preferred(e[0].file_name)]
+                chosen_entry = preferred[0] if preferred else entries[0]
+                file_list = ", ".join(e[0].file_name for e in entries)
+                warning = _(
+                    "PO appears in multiple files (%(files)s); %(chosen)s was prioritized."
+                ) % {"files": file_list, "chosen": chosen_entry[0].file_name}
+
+            parsed_file, pages, expected_total = chosen_entry
+            if expected_total is not None and len(pages) < expected_total:
+                rows.append(
+                    MatchRow(
+                        index=d.index,
+                        sheet=d.sheet,
+                        delivery=d.delivery,
+                        customer=d.customer,
+                        po_raw=d.po_raw,
+                        shipment=d.shipment,
+                        lookup_key=d.lookup_key,
+                        status="manual",
+                        source_label=_("%(file)s, page(s) %(pages)s")
+                        % {"file": parsed_file.file_name, "pages": ", ".join(map(str, pages))},
+                        file_path=parsed_file.file_path,
+                        pages=pages,
+                        page_count=len(pages),
+                        reason=_("Missing Vin PO pages (found %(found)s of %(expected)s)")
+                        % {"found": len(pages), "expected": expected_total},
+                        warning=warning,
+                    )
+                )
+                continue
+
+            rows.append(
+                MatchRow(
+                    index=d.index,
+                    sheet=d.sheet,
+                    delivery=d.delivery,
+                    customer=d.customer,
+                    po_raw=d.po_raw,
+                    shipment=d.shipment,
+                    lookup_key=d.lookup_key,
+                    status="found",
+                    source_label=_("%(file)s, page(s) %(pages)s")
+                    % {"file": parsed_file.file_name, "pages": ", ".join(map(str, pages))},
+                    file_path=parsed_file.file_path,
+                    pages=pages,
+                    page_count=len(pages),
+                    warning=warning,
+                )
+            )
+            continue
+
+        # Non-Vin customers: match by filename digit clusters ending with key
+        candidates = match_other_pdf_by_key(d.lookup_key, scan.other_pdfs, scan.root)
+        if len(candidates) == 0:
+            rows.append(
+                MatchRow(
+                    index=d.index,
+                    sheet=d.sheet,
+                    delivery=d.delivery,
+                    customer=d.customer,
+                    po_raw=d.po_raw,
+                    shipment=d.shipment,
+                    lookup_key=d.lookup_key,
+                    status="manual",
+                    reason=_("No PDF file matched the lookup key"),
+                )
+            )
+            continue
+
+        # Check explicit user choice if provided
+        chosen_path = selected.get(d.delivery)
+        if chosen_path:
+            matching_choice = [c for c in candidates if c.path == chosen_path]
+            if matching_choice:
+                c = matching_choice[0]
+                rows.append(
+                    MatchRow(
+                        index=d.index,
+                        sheet=d.sheet,
+                        delivery=d.delivery,
+                        customer=d.customer,
+                        po_raw=d.po_raw,
+                        shipment=d.shipment,
+                        lookup_key=d.lookup_key,
+                        status="found",
+                        source_label=c.name,
+                        file_path=c.path,
+                        pages=list(range(1, c.page_count + 1)),
+                        page_count=c.page_count,
+                        candidates=candidates,
+                    )
+                )
+                continue
+
+        if len(candidates) > 1:
+            long_candidates = [c for c in candidates if c.cluster_len >= 7]
+            if len(long_candidates) == 1:
+                candidates = long_candidates
+            elif len(long_candidates) > 1:
+                candidates = long_candidates
+
+        if len(candidates) == 1:
+            c = candidates[0]
+            rows.append(
+                MatchRow(
+                    index=d.index,
+                    sheet=d.sheet,
+                    delivery=d.delivery,
+                    customer=d.customer,
+                    po_raw=d.po_raw,
+                    shipment=d.shipment,
+                    lookup_key=d.lookup_key,
+                    status="found",
+                    source_label=c.name,
+                    file_path=c.path,
+                    pages=list(range(1, c.page_count + 1)),
+                    page_count=c.page_count,
+                )
+            )
+        else:
+            rows.append(
+                MatchRow(
+                    index=d.index,
+                    sheet=d.sheet,
+                    delivery=d.delivery,
+                    customer=d.customer,
+                    po_raw=d.po_raw,
+                    shipment=d.shipment,
+                    lookup_key=d.lookup_key,
+                    status="choose",
+                    reason=_("Found %(count)s candidate files; choose one")
+                    % {"count": len(candidates)},
+                    candidates=candidates,
+                )
+            )
+
+    total_pages = 0
+    for r in rows:
+        if r.status == "found" and r.page_count > 0:
+            total_pages += r.page_count
+            if duplex and r.page_count % 2 == 1:
+                total_pages += 1
+
+    return PrintPOReport(
+        rows=rows,
+        zip_files=scan.zip_files,
+        other_files=scan.other_files,
+        scanned_pdfs=scanned_pdfs,
+        total_red=len(rows),
+        found_count=sum(1 for r in rows if r.status == "found"),
+        choose_count=sum(1 for r in rows if r.status == "choose"),
+        manual_count=sum(1 for r in rows if r.status == "manual"),
+        pgh_count=sum(1 for r in rows if r.status == "pgh"),
+        total_pages=total_pages,
+        duplex=duplex,
+    )
+
+
+def _add_placeholder_page(writer: PdfWriter, delivery: str) -> None:
+    page = writer.add_blank_page(width=595, height=842)
+    safe_text = _normalize_text(f"THIEU PO - {delivery}").upper()
+    safe_text = safe_text.replace("(", "").replace(")", "").replace("\\", "")
+    font_dict = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        }
+    )
+    font_ref = writer._add_object(font_dict)
+    resources = DictionaryObject(
+        {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font_ref})}
+    )
+    page[NameObject("/Resources")] = resources
+    stream = DecodedStreamObject()
+    stream.set_data(
+        f"BT /F1 18 Tf 72 720 Td ({safe_text}) Tj ET".encode("latin-1", errors="replace")
+    )
+    page[NameObject("/Contents")] = writer._add_object(ContentStream(stream, writer))
+
+
+def merge_po_pdf(
+    rows: list[MatchRow],
+    duplex: bool = True,
+    include_missing_placeholder: bool = False,
+) -> tuple[bytes, int]:
+    """Merge matched PO pages in order. Inserts a blank page after odd-page POs when duplex=True."""
+    writer = PdfWriter()
+    reader_cache: dict[str, PdfReader] = {}
+
+    for row in rows:
+        if row.status == "found" and row.file_path and row.pages:
+            reader = reader_cache.get(row.file_path)
+            if reader is None:
+                reader = PdfReader(row.file_path)
+                reader_cache[row.file_path] = reader
+
+            added = 0
+            last_page = None
+            for page_num in row.pages:
+                idx = page_num - 1
+                if 0 <= idx < len(reader.pages):
+                    last_page = reader.pages[idx]
+                    writer.add_page(last_page)
+                    added += 1
+
+            if duplex and added % 2 == 1 and last_page is not None:
+                box = last_page.mediabox
+                writer.add_blank_page(width=float(box.width), height=float(box.height))
+        elif include_missing_placeholder and row.status == "manual":
+            _add_placeholder_page(writer, row.delivery)
+            if duplex:
+                writer.add_blank_page(width=595, height=842)
+
+    buf = io.BytesIO()
+    writer.write(buf)
+    return buf.getvalue(), len(writer.pages)
+
+
+def clear_vin_cache() -> None:
+    """Clear in-memory Vin PDF parse cache (useful for tests)."""
+    _VIN_FILE_CACHE.clear()

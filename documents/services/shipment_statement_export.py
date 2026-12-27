@@ -5,6 +5,8 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, Side
 from openpyxl.utils import get_column_letter
 
+_DATE_SHEET_TITLE = re.compile(r"^\d{1,2}\.\d{1,2}(?:mk)?$", re.IGNORECASE)
+
 COLUMN_WIDTHS = {
     "A": 16.4,
     "B": 13.9,
@@ -29,13 +31,14 @@ def file_date_for(statement_date):
     return statement_date
 
 
-def export_sheet_title(source_name, file_date):
+def export_sheet_title(source_name, statement_date):
     """Map a source sheet name to the exported worksheet title."""
-    normalized = str(source_name).casefold()
+    normalized = str(source_name).strip().casefold()
     if "hcm" in normalized:
-        return f"{file_date:%d.%m}"
-    if "mk" in normalized:
-        return f"{file_date:%d.%m}MK"
+        return f"{statement_date:%d.%m}"
+    if "mk" in normalized or _DATE_SHEET_TITLE.fullmatch(normalized):
+        suffix = "MK" if "mk" in normalized else ""
+        return f"{statement_date:%d.%m}{suffix}"
     return str(source_name)
 
 
@@ -51,22 +54,22 @@ def build_statement_workbook(statement, statement_date, *, sheet_title="BẢNG K
     return _serialize_workbook(workbook)
 
 
-def export_sheet_titles(source_names, file_date) -> list[str]:
+def export_sheet_titles(source_names, statement_date) -> list[str]:
     """Return unique sanitized Excel sheet titles in source order."""
     used_titles = set()
     return [
-        _unique_sheet_title(export_sheet_title(name, file_date), used_titles)
+        _unique_sheet_title(export_sheet_title(name, statement_date), used_titles)
         for name in source_names
     ]
 
 
-def build_statement_workbook_for_sheets(sheet_statements, statement_date, file_date) -> bytes:
+def build_statement_workbook_for_sheets(sheet_statements, statement_date) -> bytes:
     """Build one workbook containing each named statement in source-sheet order."""
     sheet_statements = list(sheet_statements)
     if not sheet_statements:
         raise ValueError("Cannot export a workbook without sheets.")
 
-    titles = export_sheet_titles((name for name, _ in sheet_statements), file_date)
+    titles = export_sheet_titles((name for name, _ in sheet_statements), statement_date)
     workbook = Workbook()
     workbook.remove(workbook.active)
     for title, (_, statement) in zip(titles, sheet_statements, strict=True):

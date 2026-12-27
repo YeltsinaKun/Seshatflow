@@ -27,14 +27,22 @@ Các mục đánh dấu **(chờ xác nhận)** là mặc định tạm thời, 
 
 ## Sidebar điều hướng
 
-**Ngôn ngữ**
-- Nhãn sidebar dùng tiếng Anh (Documents, Shipment, Import, Statement). Nội dung trong trang vẫn theo ngôn ngữ đã chốt cho từng trang.
+**Ngôn ngữ và giao diện**
+- Giao diện hỗ trợ English (mặc định) và Tiếng Việt bằng Django gettext, catalog `.po` trong `locale/`.
+- Lựa chọn ngôn ngữ lưu bằng cookie `django_language`; khi tải lại trang, Django tiếp tục dùng lựa chọn đó.
+- Nội dung UI, lỗi và chữ do JavaScript hiển thị được dịch. Dữ liệu đơn hàng, tiêu đề bảng kê, tên sheet và nội dung Excel giữ nguyên.
+- Đổi ngôn ngữ không thay đổi cách đọc workbook, ngày hiển thị `dd/mm/yyyy`, giờ `HH:mm` hoặc cách hiển thị số đếm.
+- Bộ chọn ngôn ngữ đặt cùng bộ chọn giao diện ở góc trên bên phải.
+- Giao diện có nút gạt Light/Dark; trước khi người dùng chọn, theme tự theo hệ điều hành. Lựa chọn Light/Dark lưu trong localStorage của trình duyệt.
+- Bộ chọn ngôn ngữ là menu English/Tiếng Việt có cờ SVG và dấu chọn; menu đóng bằng Escape hoặc bấm ngoài.
+- Theme dùng biến màu chung từ palette hiện có. Áp dụng lựa chọn trước khi stylesheet vẽ trang để tránh chớp sáng; System theo `prefers-color-scheme`.
+- Dark mode giữ độ tương phản cho chữ, ô nhập, bảng, trạng thái, thanh bên và màn hình đăng nhập.
 
 **Cấu trúc**
 - Mục đơn: liên kết thẳng tới một trang.
 - Nhóm: nút mở/thu gọn, KHÔNG chuyển trang khi bấm. Tối đa 2 cấp lồng nhau.
 - Chỉ hiển thị các mục đang hoạt động. Không tạo mục giữ chỗ.
-- Nhóm hiện có: Documents > Shipment > Import, Statement.
+- Nhóm hiện có: Documents > Shipment > Import, Print PO, Statement (Print PO đặt ngay trên Statement).
 
 **Bố cục**
 - Sidebar rộng 272 px theo frame Sidebar 6 trong Figma (gồm padding ngang 16 px); nội dung trang bắt đầu ngay bên phải, không có thanh header toàn cục chứa tài khoản.
@@ -43,7 +51,7 @@ Các mục đánh dấu **(chờ xác nhận)** là mặc định tạm thời, 
 **Kiểu hiển thị (mọi mục dùng chung)**
 - Mỗi mục có icon nét mảnh size-4; chiều cao gọn, bo góc rounded-lg, padding ngang px-3, cỡ chữ text-sm.
 - Chữ thường text-slate-600; rê chuột hover:bg-primary-light. Các mục trong nhóm cách nhau gap-1; các section cách nhau gap-4.
-- Mục con thụt lề theo cấp, không dùng đường kẻ dọc; nhóm Documents có Shipment làm mục cha, Import và Statement thụt lề bên dưới.
+- Mục con thụt lề theo cấp, không dùng đường kẻ dọc; nhóm Documents có Shipment làm mục cha, Import, Print PO và Statement thụt lề bên dưới.
 
 **Nhóm mở/thu gọn**
 - Dùng nút có aria-expanded phản ánh đúng trạng thái.

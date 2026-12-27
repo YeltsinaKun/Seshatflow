@@ -312,7 +312,7 @@ class ShipmentImportSaveViewTests(TestCase):
         response = self.post_draft_action("save")
 
         self.assertEqual(response.status_code, 400)
-        self.assertContains(response, "Choose a statement date", status_code=400)
+        self.assertContains(response, "Choose a delivery date before importing.", status_code=400)
         self.assertEqual(ImportBatch.objects.count(), 0)
 
     def test_invalid_date_returns_400_without_writing(self):
@@ -320,7 +320,7 @@ class ShipmentImportSaveViewTests(TestCase):
         response = self.post_draft_action("save", statement_date="not-a-date")
 
         self.assertEqual(response.status_code, 400)
-        self.assertContains(response, "Choose a valid statement date", status_code=400)
+        self.assertContains(response, "Choose a valid delivery date.", status_code=400)
         self.assertEqual(ImportBatch.objects.count(), 0)
 
     def test_bulk_create_failure_rolls_back_and_keeps_old_batch_active(self):

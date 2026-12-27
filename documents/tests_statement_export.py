@@ -201,7 +201,6 @@ class ShipmentStatementWorkbookTests(TestCase):
                         ("Second:Sheet/Name", make_statement()),
                     ],
                     self.statement_date,
-                    file_date_for(self.statement_date),
                 )
             )
         )
@@ -490,6 +489,43 @@ class ShipmentStatementExportViewTests(TestCase):
         self.assertEqual(workbook["27.12"]["E3"].value, "NGÀY: 27/12/2026")
         self.assertEqual(workbook["27.12MK"]["E3"].value, "NGÀY: 27/12/2026")
 
+    def test_dec_28_web_label_and_export_sheet_names_match_header_date(self):
+        statement_date = date(2026, 12, 28)
+        batch = self.create_batch(statement_date=statement_date, sheet_name="27.12")
+        ImportSheet.objects.create(
+            batch=batch, name="28.12MK", position=1, line_count=1, shipment_count=1
+        )
+        self.add_shipment(batch, 93001, source_sheet="27.12")
+        self.add_shipment(batch, 93002, source_sheet="28.12MK")
+
+        hcm_page = self.client.get(
+            self.statement_url, {"date": statement_date.isoformat(), "batch": batch.pk}
+        )
+        mk_page = self.client.get(
+            self.statement_url,
+            {"date": statement_date.isoformat(), "batch": batch.pk, "sheet": 1},
+        )
+        response = self.client.get(
+            self.export_url, {"date": statement_date.isoformat(), "batch": batch.pk}
+        )
+
+        self.assertEqual(hcm_page.status_code, 200)
+        self.assertIn("data-export-sheet-name", hcm_page.content.decode())
+        self.assertIn("28.12", hcm_page.content.decode())
+        self.assertIn("NGÀY: 28/12/2026", hcm_page.content.decode())
+        self.assertEqual(mk_page.status_code, 200)
+        self.assertIn("28.12MK", mk_page.content.decode())
+        self.assertIn("NGÀY: 28/12/2026", mk_page.content.decode())
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response["Content-Disposition"], 'attachment; filename="BANG_KE_28.12.xlsx"'
+        )
+        workbook = load_workbook(BytesIO(response.content), data_only=False)
+        self.assertEqual(workbook.sheetnames, ["28.12", "28.12MK"])
+        self.assertEqual(workbook["28.12"]["E3"].value, "NGÀY: 28/12/2026")
+        self.assertEqual(workbook["28.12MK"]["E3"].value, "NGÀY: 28/12/2026")
+
     def test_sheets_from_batches_with_different_statement_dates_are_not_combined(self):
         hcm_batch = self.create_batch(statement_date=date(2026, 12, 20), sheet_name="HCM")
         self.add_shipment(hcm_batch, 92021, source_sheet="HCM")
@@ -644,8 +680,8 @@ class ShipmentStatementExportViewTests(TestCase):
             full_page,
             f"{self.export_url}?date={batch.statement_date:%Y-%m-%d}&amp;sort=desc&amp;batch={batch.pk}&amp;sheet=0",
         )
-        self.assertContains(full_page, "Xuất tất cả sheet")
-        self.assertContains(full_page, "Xuất sheet này")
+        self.assertContains(full_page, "Export all sheets")
+        self.assertContains(full_page, "Export this sheet")
         self.assertNotContains(full_page, "hx-swap-oob")
 
         htmx_response = self.client.get(
