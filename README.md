@@ -40,6 +40,12 @@ Tạo tài khoản ở bước createsuperuser. Khi server báo đang chạy, m�
 
 Script này chạy lint, kiểm tra format, test và kiểm tra cấu hình deploy.
 
+Kiểm giao diện một màn ở 1093 px (cần `pip install -r requirements-dev.txt` và `playwright install chromium`):
+
+~~~powershell
+.\.venv\Scripts\python.exe scripts\verify_ui.py /documents/shipment/statement/
+~~~
+
 ## Build lại Tailwind
 
 Sau khi đổi CSS hoặc thêm utility class vào template:

@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from zipfile import BadZipFile
 
+from django.utils.translation import gettext as _
 from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
@@ -12,6 +13,7 @@ OPTIONAL_COLUMNS = ("Name ship",)
 RECOMMENDED_COLUMNS = ("Order_no", "Ship_to", "District", "Description")
 PREVIEW_COLUMNS = REQUIRED_COLUMNS + OPTIONAL_COLUMNS + RECOMMENDED_COLUMNS
 MAX_DATA_ROWS_PER_SHEET = 50_000
+MAX_TRUCK_CODE_LENGTH = 32
 PREVIEW_ROW_LIMIT = 10
 COLUMN_ALIASES = {
     "truck": ("truck",),
@@ -87,6 +89,17 @@ class ShipmentSheetResult:
     def is_valid(self):
         return not self.errors
 
+    @property
+    def description_column_index(self):
+        return next(
+            (
+                index
+                for index, column in enumerate(self.preview_columns)
+                if _column_key(column) == "description"
+            ),
+            -1,
+        )
+
 
 @dataclass
 class ShipmentImportResult:
@@ -145,7 +158,11 @@ def _cell(row, column_index):
 
 
 def _truck_code(value):
-    return _display_value(value).split("_", maxsplit=1)[0].strip()
+    return _display_value(value).strip()
+
+
+def _display_truck_code(value):
+    return _truck_code(value).split("_", maxsplit=1)[0].strip()
 
 
 def _is_total_row(shipment_value, delivery_value):
@@ -179,7 +196,7 @@ def _preview_row(row_number, row, column_indexes, preview_columns):
         column_key = CANONICAL_COLUMN_KEYS[column]
         value = _cell(row, column_indexes.get(column_key))
         if column_key == "truck":
-            value = _truck_code(value)
+            value = _display_truck_code(value)
         values.append(_display_value(value))
     return ShipmentPreviewRow(row_number=row_number, values=tuple(values))
 
@@ -216,23 +233,31 @@ def _parse_sheet(worksheet):
     )
 
     errors = [
-        ShipmentImportMessage(None, f"Missing required column: {column}.")
+        ShipmentImportMessage(None, _("Missing required column: %(column)s.") % {"column": column})
         for column in missing_required
     ]
     errors.extend(
-        ShipmentImportMessage(None, f"Duplicate required column: {column}.")
+        ShipmentImportMessage(
+            None, _("Duplicate required column: %(column)s.") % {"column": column}
+        )
         for column in duplicate_required
     )
     errors.extend(
-        ShipmentImportMessage(None, f"Duplicate optional column: {column}.")
+        ShipmentImportMessage(
+            None, _("Duplicate optional column: %(column)s.") % {"column": column}
+        )
         for column in duplicate_optional
     )
     errors.extend(
-        ShipmentImportMessage(None, f"Duplicate recommended column: {column}.")
+        ShipmentImportMessage(
+            None, _("Duplicate recommended column: %(column)s.") % {"column": column}
+        )
         for column in duplicate_recommended
     )
     warnings = [
-        ShipmentImportMessage(None, f"Recommended column is missing: {column}.")
+        ShipmentImportMessage(
+            None, _("Recommended column is missing: %(column)s.") % {"column": column}
+        )
         for column in missing_recommended
     ]
     preview_rows = []
@@ -252,7 +277,8 @@ def _parse_sheet(worksheet):
             errors.append(
                 ShipmentImportMessage(
                     row_number,
-                    f"Sheet exceeds the limit of {MAX_DATA_ROWS_PER_SHEET:,} data rows.",
+                    _("Sheet exceeds the limit of %(limit)s data rows.")
+                    % {"limit": f"{MAX_DATA_ROWS_PER_SHEET:,}"},
                 )
             )
             break
@@ -275,27 +301,33 @@ def _parse_sheet(worksheet):
         row_errors = []
         shipment_no = _parse_integer(shipment_value)
         if shipment_no is None or shipment_no <= 0:
-            row_errors.append("Shipment must be a positive whole number.")
+            row_errors.append(_("Shipment must be a positive whole number."))
 
         delivery_no = _parse_integer(delivery_value)
         if _is_blank(delivery_value):
-            row_errors.append("Delivery is required.")
+            row_errors.append(_("Delivery is required."))
         elif delivery_no is None or delivery_no <= 0:
-            row_errors.append("Delivery must be a positive whole number.")
+            row_errors.append(_("Delivery must be a positive whole number."))
 
         pc = _parse_integer(_cell(row, column_indexes["pc"]))
         if pc is None or pc < 0:
-            row_errors.append("PC must be a non-negative whole number.")
+            row_errors.append(_("PC must be a non-negative whole number."))
 
         customer_name = _display_value(_cell(row, column_indexes.get("nameship")))
 
         material_code = _display_value(_cell(row, column_indexes["material"]))
 
+        truck_code = _truck_code(_cell(row, column_indexes["truck"]))
+        if len(truck_code) > MAX_TRUCK_CODE_LENGTH:
+            row_errors.append(
+                _("Truck code must be %(limit)s characters or fewer.")
+                % {"limit": MAX_TRUCK_CODE_LENGTH}
+            )
+
         if row_errors:
             errors.extend(ShipmentImportMessage(row_number, message) for message in row_errors)
             continue
 
-        truck_code = _truck_code(_cell(row, column_indexes["truck"]))
         order_no = _display_value(_cell(row, column_indexes.get("orderno")))
         ship_to = _display_value(_cell(row, column_indexes.get("shipto")))
         district = _display_value(_cell(row, column_indexes.get("district")))
@@ -355,15 +387,19 @@ def _add_workbook_warnings(sheets, signatures):
         for line in sheet.import_lines:
             lines_by_shipment[line.shipment_no].append(line)
         for shipment_no, lines in lines_by_shipment.items():
-            truck_codes = list(dict.fromkeys(line.truck_code for line in lines if line.truck_code))
+            truck_codes = list(
+                dict.fromkeys(
+                    _display_truck_code(line.truck_code) for line in lines if line.truck_code
+                )
+            )
             if len(truck_codes) > 1:
                 first_line = lines[0]
                 add_warning(
                     sheet.sheet_name,
                     ShipmentImportMessage(
                         first_line.source_row,
-                        f"Shipment {shipment_no} appears under multiple trucks: "
-                        f"{', '.join(truck_codes)}.",
+                        _("Shipment %(shipment)s appears under multiple trucks: %(trucks)s.")
+                        % {"shipment": shipment_no, "trucks": ", ".join(truck_codes)},
                     ),
                 )
 
@@ -378,7 +414,8 @@ def _add_workbook_warnings(sheets, signatures):
                 sheet.sheet_name,
                 ShipmentImportMessage(
                     first_line.source_row,
-                    f"Identical row appears more than once: {locations}.",
+                    _("Identical row appears more than once: %(locations)s.")
+                    % {"locations": locations},
                 ),
             )
     return warnings
@@ -403,12 +440,12 @@ def parse_shipment_workbook(file_obj):
         workbook = load_workbook(file_obj, read_only=True, data_only=True)
     except (BadZipFile, InvalidFileException, OSError, EOFError, ValueError) as error:
         raise ShipmentWorkbookError(
-            "The workbook could not be opened. Make sure it is a valid, unencrypted .xlsx file."
+            _("The workbook could not be opened. Make sure it is a valid, unencrypted .xlsx file.")
         ) from error
 
     try:
         if not workbook.worksheets:
-            raise ShipmentWorkbookError("The workbook does not contain any sheets.")
+            raise ShipmentWorkbookError(_("The workbook does not contain any sheets."))
         parsed_sheets = []
         row_signatures = {}
         for worksheet in workbook.worksheets:
@@ -420,7 +457,10 @@ def parse_shipment_workbook(file_obj):
             warnings = _add_workbook_warnings(parsed_sheets, row_signatures)
         except (BadZipFile, InvalidFileException, OSError, EOFError, ValueError) as error:
             raise ShipmentWorkbookError(
-                "The workbook could not be opened. Make sure it is a valid, unencrypted .xlsx file."
+                _(
+                    "The workbook could not be opened. Make sure it is a valid, unencrypted "
+                    ".xlsx file."
+                )
             ) from error
         return ShipmentImportResult(
             sheets=parsed_sheets,

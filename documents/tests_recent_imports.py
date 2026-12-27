@@ -77,7 +77,7 @@ class RecentImportTests(TestCase):
         self.assertContains(response, f"{self.statement_url}?date=2026-01-11")
         self.assertNotContains(response, f"{self.statement_url}?date=2026-01-12")
         self.assertContains(response, 'hx-confirm="Delete only your import history')
-        self.assertContains(response, "Other users' imports will not be affected.")
+        self.assertContains(response, "This will not affect other users.")
 
     def test_recent_list_only_shows_batches_owned_by_current_user(self):
         self.create_batch(0)

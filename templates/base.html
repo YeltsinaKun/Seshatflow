@@ -1,334 +1,112 @@
-{% load static %}
+{% load i18n static %}
 <!doctype html>
-<html lang="vi">
+<html lang="{{ LANGUAGE_CODE }}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#DF601B">
-    <link rel="icon" type="image/png" href="{% static 'images/brand-logo.png' %}">
+    <link rel="icon" type="image/svg+xml" href="{% static 'images/docshub-04-app-icon.svg' %}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{% static 'images/docshub-04-favicon-16.png' %}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/docshub-04-favicon-32.png' %}">
+    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/docshub-04-favicon-48.png' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/docshub-04-apple-touch-icon.png' %}">
     <title>{% block title %}Docs Hub{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/app.css' %}">
-    <style>
-      html {
-        overflow-y: scroll;
-        scrollbar-gutter: stable;
-        scrollbar-width: thin;
-        scrollbar-color: var(--color-slate-300) transparent;
-      }
-      body { min-height: calc(100vh + 1px); }
-      html::-webkit-scrollbar,
-      body::-webkit-scrollbar { width: 10px; height: 10px; }
-      html::-webkit-scrollbar-track,
-      body::-webkit-scrollbar-track { background: transparent; }
-      html::-webkit-scrollbar-thumb,
-      body::-webkit-scrollbar-thumb {
-        border: 2px solid transparent;
-        border-radius: 9999px;
-        background: var(--color-slate-300);
-        background-clip: content-box;
-      }
-      html::-webkit-scrollbar-thumb:hover,
-      body::-webkit-scrollbar-thumb:hover { background: var(--color-primary); background-clip: content-box; }
-      html::-webkit-scrollbar-corner,
-      body::-webkit-scrollbar-corner { background: transparent; }
-      /* Figma Sidebar 6: 272px frame width, including 16px side padding. */
-      @media (min-width: 1024px) {
-        #app-sidebar { width: 272px; }
-        #app-main { padding-left: 272px; }
-      }
-      #app-sidebar { transition: width 200ms ease; }
-      #app-main { transition: padding-left 200ms ease; }
-      .sidebar-menu-item {
-        display: flex;
-        min-height: 2rem;
-        align-items: center;
-        gap: 0.75rem;
-        border-radius: 0.5rem;
-        padding: 0.375rem 0.75rem;
-        font-size: 0.875rem;
-      }
-      .sidebar-menu-item-indented { padding-left: 1.75rem; padding-right: 0.75rem; }
-      .sidebar-menu-item-link { color: var(--color-slate-600); transition: background-color 150ms ease, color 150ms ease; }
-      .sidebar-menu-item-link:hover { background-color: var(--color-primary-light); }
-      .sidebar-menu-item-active { background-color: var(--color-primary-light); color: var(--color-primary); font-weight: 500; }
-      .sidebar-menu-item-disabled { color: var(--color-slate-500); }
-      .sidebar-section-title { margin-bottom: 0.5rem; padding-inline: 0.75rem; color: var(--color-slate-500); font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
-      .sidebar-icon { width: 1rem; height: 1rem; flex: none; }
-      .sidebar-focusable:focus { outline: none; }
-      .sidebar-focusable:focus-visible { border-radius: 0.5rem; outline: 2px solid color-mix(in srgb, var(--color-primary) 35%, white); outline-offset: 2px; }
-      .sidebar-avatar-wrap { position: relative; display: inline-flex; flex: none; }
-      .sidebar-avatar-tooltip {
-        position: fixed;
-        z-index: 60;
-        left: calc(272px + 0.625rem);
-        bottom: 3.5rem;
-        visibility: hidden;
-        width: max-content;
-        max-width: min(16rem, calc(100vw - 2rem));
-        border-radius: 0.5rem;
-        background: var(--color-slate-900);
-        padding: 0.5rem 0.625rem;
-        color: white;
-        font-size: 0.75rem;
-        line-height: 1.35;
-        opacity: 0;
-        box-shadow: 0 4px 10px rgb(15 23 42 / 18%);
-        transition: opacity 120ms ease;
-      }
-      .sidebar-avatar-wrap:hover .sidebar-avatar-tooltip,
-      .sidebar-avatar-wrap:focus-visible .sidebar-avatar-tooltip { visibility: visible; opacity: 1; }
-      @media (min-width: 1024px) {
-        html.sidebar-collapsed #app-sidebar { width: 64px; padding-inline: 1px; }
-        html.sidebar-collapsed #app-main { padding-left: 64px; }
-        html.sidebar-collapsed .dashboard-content { padding-inline: 1rem; }
-      }
-      html.sidebar-collapsed .sidebar-brand {
-        justify-content: center;
-        gap: 0;
-        margin-bottom: 1rem;
-        padding: 0 0 0.5rem;
-      }
-      html.sidebar-collapsed [data-sidebar-toggle] { display: none; }
-      html.sidebar-collapsed [data-sidebar-label],
-      html.sidebar-collapsed [data-sidebar-section],
-      html.sidebar-collapsed [data-sidebar-badge],
-      html.sidebar-collapsed [data-sidebar-chevron],
-      html.sidebar-collapsed [data-sidebar-user-avatar] { display: none; }
-      html.sidebar-collapsed .sidebar-menu-item {
-        width: 40px;
-        height: 40px;
-        justify-content: center;
-        gap: 0;
-        margin-inline: auto;
-        padding: 0;
-      }
-      html.sidebar-collapsed .sidebar-submenu { display: none; }
-      html.sidebar-collapsed [data-sidebar-tooltip] { position: relative; }
-      html.sidebar-collapsed [data-sidebar-tooltip]::after {
-        position: absolute;
-        z-index: 50;
-        top: 50%;
-        left: calc(100% + 8px);
-        padding: 6px 10px;
-        border-radius: 6px;
-        background: var(--color-slate-900);
-        color: white;
-        content: attr(data-sidebar-tooltip);
-        font-size: 12px;
-        line-height: 1.25;
-        white-space: nowrap;
-        opacity: 0;
-        pointer-events: none;
-        transform: translateY(-50%);
-        box-shadow: 0 4px 10px rgb(15 23 42 / 18%);
-        transition: opacity 120ms ease;
-      }
-      html.sidebar-collapsed [data-sidebar-tooltip]:hover::after,
-      html.sidebar-collapsed [data-sidebar-tooltip]:focus-visible::after { opacity: 1; }
-      [data-sidebar-toggle] [data-collapse-icon] { display: block; }
-      [data-sidebar-toggle] [data-expand-icon] { display: none; }
-      html.sidebar-collapsed [data-sidebar-toggle] [data-collapse-icon] { display: none; }
-      html.sidebar-collapsed [data-sidebar-toggle] [data-expand-icon] { display: block; }
-      @media (max-width: 1023.98px) {
-        #app-sidebar { display: none; }
-        #app-main { padding-left: 0; }
-      }
-      #app-sidebar [data-sidebar-chevron] { transition: transform 150ms ease; }
-      #app-sidebar [data-sidebar-parent][data-open="true"] [data-sidebar-chevron] { transform: rotate(180deg); }
-    </style>
     <script>
       try {
+        const savedTheme = localStorage.getItem("tms-theme-mode");
+        document.documentElement.dataset.theme = ["light", "dark", "system"].includes(savedTheme)
+          ? savedTheme
+          : "system";
         if (localStorage.getItem("tms-sidebar-collapsed") === "true") {
           document.documentElement.classList.add("sidebar-collapsed");
         }
-      } catch (error) {}
+      } catch (error) {
+        document.documentElement.dataset.theme = "system";
+      }
     </script>
+    <link rel="stylesheet" href="{% static 'css/app.css' %}">
   </head>
   <body class="min-h-screen bg-slate-50 text-slate-900 antialiased" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
     {% if user.is_authenticated %}
-      <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-30 hidden w-[272px] flex-col overflow-x-hidden overflow-y-auto border-r border-slate-200 bg-white px-4 py-5 lg:flex" aria-label="Điều hướng chính">
-        <div class="sidebar-brand mb-5 flex items-center justify-between gap-3 px-2">
-          <button type="button" class="flex h-10 w-14 shrink-0 items-center justify-center rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light disabled:cursor-default" data-sidebar-logo-toggle data-sidebar-tooltip="Docs Hub" aria-label="Docs Hub" disabled>
-            <img src="{% static 'images/brand-logo.png' %}" alt="" class="max-h-full max-w-full object-contain">
+      <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-30 hidden w-[17rem] flex-col overflow-x-hidden overflow-y-auto border-r border-slate-200 bg-white px-4 py-5 lg:flex" aria-label="{% trans 'Main navigation' %}">
+        <div class="sidebar-brand mb-5 flex items-center justify-between gap-2 px-0">
+          <button type="button" class="flex h-8 w-28 shrink-0 items-center justify-center rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light disabled:cursor-default" data-sidebar-logo-toggle data-sidebar-tooltip="Docs Hub" aria-label="Docs Hub" disabled>
+            <img src="{% static 'images/docshub-06-ngang-light.svg' %}" alt="Docs Hub" class="sidebar-logo-wide logo-theme-light max-h-full max-w-full object-contain">
+            <img src="{% static 'images/docshub-06-ngang-dark.svg' %}" alt="Docs Hub" class="sidebar-logo-wide logo-theme-dark max-h-full max-w-full object-contain">
+            <img src="{% static 'images/docshub-04-app-icon.svg' %}" alt="Docs Hub" class="sidebar-logo-icon hidden size-8 object-contain">
           </button>
-          <span class="min-w-0 flex-1" data-sidebar-label>
-            <span class="block truncate text-sm font-bold tracking-wide text-slate-900">Docs Hub</span>
-            <span class="block truncate text-[10px] text-slate-500">Transportation workspace</span>
-          </span>
-          <button type="button" class="flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light" data-sidebar-toggle aria-label="Collapse sidebar" aria-expanded="true" title="Toggle sidebar">
+          <button type="button" class="flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light" data-sidebar-toggle aria-label="{% trans 'Collapse sidebar' %}" aria-expanded="true" title="{% trans 'Toggle sidebar' %}">
             <svg class="size-4" data-collapse-icon viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M16 15l-3-3 3-3"/></svg>
             <svg class="size-4" data-expand-icon viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m5-6 3 3-3 3"/></svg>
           </button>
         </div>
 
-        <nav class="flex flex-1 flex-col gap-4" aria-label="Primary navigation">
+        <nav class="flex flex-1 flex-col gap-4" aria-label="{% trans 'Primary navigation' %}">
           <section aria-labelledby="documents-heading">
-            <h2 id="documents-heading" class="sidebar-section-title" data-sidebar-section>Documents</h2>
+            <h2 id="documents-heading" class="sidebar-section-title" data-sidebar-section>{% trans "Documents" %}</h2>
             <div class="sidebar-parent" data-sidebar-parent data-open="{% if request.resolver_match.namespace == 'documents' %}true{% else %}false{% endif %}">
-              <button type="button" class="sidebar-menu-item sidebar-menu-item-link sidebar-focusable relative w-full cursor-pointer justify-between text-left" data-sidebar-parent-toggle data-sidebar-tooltip="Shipment" aria-expanded="{% if request.resolver_match.namespace == 'documents' %}true{% else %}false{% endif %}">
+              <button type="button" class="sidebar-menu-item sidebar-menu-item-link sidebar-focusable relative w-full cursor-pointer justify-between text-left" data-sidebar-parent-toggle data-sidebar-tooltip="{% trans 'Shipment' %}" aria-expanded="{% if request.resolver_match.namespace == 'documents' %}true{% else %}false{% endif %}">
                 <span class="flex min-w-0 items-center gap-3">
                   <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3zM3 7l2-4h14l2 4M8 11h8"/></svg>
-                  <span data-sidebar-label>Shipment</span>
+                  <span data-sidebar-label>{% trans "Shipment" %}</span>
                 </span>
                 <svg class="size-4 shrink-0 text-slate-400" data-sidebar-chevron viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
               <div class="sidebar-submenu mt-1 {% if request.resolver_match.namespace == 'documents' %}flex{% else %}hidden{% endif %} flex-col gap-1">
-                <a href="{% url 'documents:shipment_import' %}" class="sidebar-menu-item sidebar-menu-item-link sidebar-menu-item-indented relative {% if request.resolver_match.url_name == 'shipment_import' %}sidebar-menu-item-active{% endif %}" data-sidebar-tooltip="Create Statement" {% if request.resolver_match.url_name == 'shipment_import' %}aria-current="page"{% endif %}>
+                <a href="{% url 'documents:shipment_import' %}" class="sidebar-menu-item sidebar-menu-item-link sidebar-menu-item-indented relative {% if request.resolver_match.url_name == 'shipment_import' %}sidebar-menu-item-active{% endif %}" data-sidebar-tooltip="{% trans 'Create Statement' %}" {% if request.resolver_match.url_name == 'shipment_import' %}aria-current="page"{% endif %}>
                   <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></svg>
-                  <span data-sidebar-label>Create Statement</span>
+                  <span data-sidebar-label>{% trans "Create Statement" %}</span>
                 </a>
-                <a href="{% url 'documents:shipment_statement' %}" class="sidebar-menu-item sidebar-menu-item-link sidebar-menu-item-indented relative {% if request.resolver_match.url_name == 'shipment_statement' %}sidebar-menu-item-active{% endif %}" data-sidebar-tooltip="Statement" data-statement-nav {% if request.resolver_match.url_name == 'shipment_statement' %}aria-current="page"{% endif %}>
+                <a href="{% url 'documents:print_po' %}" class="sidebar-menu-item sidebar-menu-item-link sidebar-menu-item-indented relative {% if request.resolver_match.url_name == 'print_po' %}sidebar-menu-item-active{% endif %}" data-sidebar-tooltip="{% trans 'Print PO' %}" {% if request.resolver_match.url_name == 'print_po' %}aria-current="page"{% endif %}>
+                  <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+                  <span data-sidebar-label>{% trans "Print PO" %}</span>
+                </a>
+                <a href="{% url 'documents:shipment_statement' %}" class="sidebar-menu-item sidebar-menu-item-link sidebar-menu-item-indented relative {% if request.resolver_match.url_name == 'shipment_statement' %}sidebar-menu-item-active{% endif %}" data-sidebar-tooltip="{% trans 'Statement' %}" data-statement-nav {% if request.resolver_match.url_name == 'shipment_statement' %}aria-current="page"{% endif %}>
                   <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>
-                  <span data-sidebar-label>Statement</span>
+                  <span data-sidebar-label>{% trans "Statement" %}</span>
                 </a>
               </div>
             </div>
           </section>
         </nav>
-        <div class="mt-auto flex flex-col gap-1 pt-4" aria-label="Support and account">
-          <button type="button" class="sidebar-menu-item sidebar-focusable w-full cursor-default text-left text-slate-600 disabled:cursor-default" data-sidebar-tooltip="Help" aria-label="Help" disabled>
+        <div class="mt-auto flex flex-col gap-1 pt-4" aria-label="{% trans 'Support and account' %}">
+          <button type="button" class="sidebar-menu-item sidebar-focusable w-full cursor-default text-left text-slate-600 disabled:cursor-default" data-sidebar-tooltip="{% trans 'Help' %}" aria-label="{% trans 'Help' %}" disabled>
             <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
-            <span data-sidebar-label>Help</span>
+            <span data-sidebar-label>{% trans "Help" %}</span>
           </button>
           <div class="flex min-w-0 items-center gap-2">
           <form method="post" action="{% url 'logout' %}" class="min-w-0 flex-1">
             {% csrf_token %}
-            <button type="submit" class="sidebar-menu-item sidebar-menu-item-link sidebar-focusable w-full text-left" data-sidebar-tooltip="Log out" aria-label="Log out">
+            <button type="submit" class="sidebar-menu-item sidebar-menu-item-link sidebar-focusable w-full text-left" data-sidebar-tooltip="{% trans 'Log out' %}" aria-label="{% trans 'Log out' %}">
               <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
-              <span data-sidebar-label>Log out</span>
+              <span data-sidebar-label>{% trans "Log out" %}</span>
             </button>
           </form>
             <span class="sidebar-avatar-wrap" data-sidebar-user-avatar tabindex="0" aria-describedby="sidebar-avatar-tooltip">
-              <img src="{% static 'images/avatar-default.png' %}" class="size-10 rounded-full object-cover" alt="User avatar for {{ user.get_username }}">
+                <img src="{% static 'images/avatar-default.png' %}" class="size-10 rounded-full object-cover" alt="{% blocktrans with username=user.get_username %}User avatar for {{ username }}{% endblocktrans %}">
               <span class="sidebar-avatar-tooltip" id="sidebar-avatar-tooltip" role="tooltip">
                 <span class="block break-all">{{ user.get_username }}</span>
-                <span class="mt-0.5 block text-slate-300">Nhân viên chứng từ</span>
+                <span class="mt-0.5 block text-slate-300">{% trans "Shipping documents staff" %}</span>
               </span>
             </span>
           </div>
         </div>
       </aside>
 
-      <div id="app-main" class="min-h-screen min-w-0 transition-all duration-200 lg:pl-[272px]">
     {% endif %}
+    <div id="app-main" class="min-h-screen min-w-0 transition-all duration-200{% if user.is_authenticated %} lg:pl-[17rem]{% endif %}">
+      {% if request.resolver_match.url_name != 'login' %}
+        <div class="mx-auto flex w-full items-center justify-end gap-4 px-4 py-2 sm:px-6 lg:px-8" data-interface-header>
+          {% include "partials/interface_preferences.html" %}
+        </div>
+      {% endif %}
     {% block content %}{% endblock %}
-    {% if user.is_authenticated %}</div>{% endif %}
-    <script>
-      (() => {
-        const sidebar = document.getElementById("app-sidebar");
-        const toggle = document.querySelector("[data-sidebar-toggle]");
-        const logoToggle = document.querySelector("[data-sidebar-logo-toggle]");
-        if (!sidebar || !toggle || !logoToggle) return;
-
-        const root = document.documentElement;
-        const storageKey = "tms-sidebar-collapsed";
-        const setCollapsed = (collapsed, persist = true) => {
-          root.classList.toggle("sidebar-collapsed", collapsed);
-          toggle.setAttribute("aria-expanded", String(!collapsed));
-          toggle.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
-          logoToggle.disabled = !collapsed;
-          logoToggle.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Docs Hub");
-          logoToggle.dataset.sidebarTooltip = collapsed ? "Expand sidebar" : "Docs Hub";
-          if (persist) {
-            try {
-              localStorage.setItem(storageKey, String(collapsed));
-            } catch (error) {}
-          }
-        };
-
-        setCollapsed(root.classList.contains("sidebar-collapsed"), false);
-        toggle.addEventListener("click", () => {
-          setCollapsed(!root.classList.contains("sidebar-collapsed"));
-        });
-        logoToggle.addEventListener("click", () => setCollapsed(false));
-        sidebar.querySelectorAll("[data-sidebar-parent-toggle]").forEach((button) => {
-          button.addEventListener("click", () => {
-            const parent = button.closest("[data-sidebar-parent]");
-            if (!parent) return;
-
-            if (root.classList.contains("sidebar-collapsed")) {
-              setCollapsed(false);
-              parent.dataset.open = "true";
-            } else {
-              parent.dataset.open = String(parent.dataset.open !== "true");
-            }
-            const isOpen = parent.dataset.open === "true";
-            button.setAttribute("aria-expanded", String(isOpen));
-            const submenu = parent.querySelector(".sidebar-submenu");
-            submenu.classList.toggle("hidden", !isOpen);
-            submenu.classList.toggle("flex", isOpen);
-          });
-        });
-      })();
-    </script>
-    <script>
-      (() => {
-        const storageKey = "tms-statement-return-state";
-        const navigation = performance.getEntriesByType("navigation")[0];
-        const isReload = navigation?.type === "reload";
-        const statementLink = document.querySelector("[data-statement-nav]");
-        const dateInput = document.querySelector("#statement-filter-form #statement-date");
-        const query = new URLSearchParams(window.location.search);
-
-        try {
-          if (isReload) sessionStorage.removeItem(storageKey);
-        } catch (error) {}
-
-        if (!statementLink) return;
-
-        if (dateInput) {
-          if (isReload && query.has("date")) {
-            window.location.replace(window.location.pathname);
-            return;
-          }
-
-          if (query.get("return_to_statement") === "1") {
-            window.history.replaceState(window.history.state, "", window.location.pathname);
-            try {
-              sessionStorage.removeItem(storageKey);
-            } catch (error) {}
-          }
-
-          const saveStatementState = () => {
-            const currentUrl = new URL(window.location.href);
-            const exportUrl = document.querySelector("#statement-export a")?.href;
-            const currentPage = document.querySelector('[aria-current="page"][href*="sheet="]')?.href;
-            const exportParams = new URL(exportUrl || currentUrl.href).searchParams;
-            const pageParams = new URL(currentPage || currentUrl.href).searchParams;
-            const state = {
-              date: dateInput.value,
-              sort: document.getElementById("statement-sort")?.value || "asc",
-              batch: exportParams.get("batch") || currentUrl.searchParams.get("batch"),
-              sheet: pageParams.get("sheet") || currentUrl.searchParams.get("sheet") || "0",
-            };
-            try {
-              sessionStorage.setItem(storageKey, JSON.stringify(state));
-            } catch (error) {}
-          };
-
-          saveStatementState();
-          document.addEventListener("htmx:afterSettle", saveStatementState);
-          document.getElementById("app-sidebar")?.addEventListener("click", (event) => {
-            if (event.target.closest("a[href]") && !event.target.closest("[data-statement-nav]")) {
-              saveStatementState();
-            }
-          });
-        } else {
-          try {
-            const state = JSON.parse(sessionStorage.getItem(storageKey) || "null");
-            if (!state?.date) return;
-
-            const target = new URL(statementLink.href, window.location.origin);
-            target.searchParams.set("date", state.date);
-            target.searchParams.set("sort", state.sort);
-            if (state.batch) target.searchParams.set("batch", state.batch);
-            if (state.sheet) target.searchParams.set("sheet", state.sheet);
-            target.searchParams.set("return_to_statement", "1");
-            statementLink.href = target.href;
-          } catch (error) {}
-        }
-      })();
-    </script>
+    </div>
+    <script src="{% url 'javascript-catalog' %}" defer></script>
+    <script src="{% static 'js/sidebar.js' %}" defer></script>
+    <script src="{% static 'js/statement-return.js' %}" defer></script>
+    <script src="{% static 'js/theme-preferences.js' %}" defer></script>
+    {% if request.resolver_match.url_name == 'login' %}<script src="{% static 'js/login.js' %}" defer></script>{% endif %}
     <script src="{% static 'vendor/htmx.min.js' %}" defer></script>
   </body>
 </html>

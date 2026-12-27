@@ -1,11 +1,21 @@
-from datetime import date
+import re
+from datetime import date, datetime, timedelta
+from datetime import timezone as dt_timezone
+from html import unescape
+from io import BytesIO
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from openpyxl import load_workbook
 
 from documents.models import ImportBatch, ImportSheet, Shipment, ShipmentLine
-from documents.services.shipment_statement import build_shipment_statement
+from documents.services.shipment_statement import (
+    WAREHOUSE_LONG_AN,
+    WAREHOUSE_THU_DUC,
+    build_shipment_statement,
+    warehouse_for_truck,
+)
 from documents.statement_views import _statement_page_items
 
 
@@ -183,7 +193,7 @@ class ShipmentStatementLogicTests(ShipmentStatementTestData, TestCase):
 
         self.assertEqual(row.customer_names, "A, B")
 
-    def test_adjacent_shipments_with_same_truck_show_truck_only_once(self):
+    def test_adjacent_shipments_with_same_truck_repeat_truck_for_each_shipment(self):
         first = self.create_shipment(800005)
         second = self.create_shipment(800006)
         self.add_line(first, truck="TRUCK-A")
@@ -191,7 +201,41 @@ class ShipmentStatementLogicTests(ShipmentStatementTestData, TestCase):
 
         rows = self.statement_for().rows
 
-        self.assertEqual([row.truck_code for row in rows], ["TRUCK-A", ""])
+        self.assertEqual([row.truck_code for row in rows], ["TRUCK-A", "TRUCK-A"])
+        self.assertEqual([row.warehouse_label for row in rows], ["Thủ Đức", "Thủ Đức"])
+
+    def test_warehouse_for_truck_detects_nn_suffix_as_long_an_and_defaults_thu_duc(self):
+        cases = (
+            ("50H 75556", WAREHOUSE_THU_DUC),
+            ("  50H 75556  ", WAREHOUSE_THU_DUC),
+            ("50H 76984_NN 8PL", WAREHOUSE_LONG_AN),
+            ("51C 41360_NN 22PL", WAREHOUSE_LONG_AN),
+            ("51D 05289_ NN 16PL", WAREHOUSE_LONG_AN),
+            ("50h 76984_nn 8pl", WAREHOUSE_LONG_AN),
+            ("  50H 76984_NN 8PL  ", WAREHOUSE_LONG_AN),
+        )
+        for truck_code, expected_warehouse in cases:
+            with self.subTest(truck_code=truck_code):
+                self.assertEqual(warehouse_for_truck(truck_code), expected_warehouse)
+
+    def test_adjacent_shipments_same_truck_number_different_warehouse_are_not_merged(self):
+        first = self.create_shipment(800011)
+        second = self.create_shipment(800012)
+        third = self.create_shipment(800013)
+        self.add_line(first, truck="50H 76984_NN 8PL")
+        self.add_line(second, truck="50H 76984", source_row=3)
+        self.add_line(third, truck="50H 76984", source_row=4)
+
+        rows = self.statement_for().rows
+
+        self.assertEqual(
+            [(row.truck_code, row.warehouse) for row in rows],
+            [
+                ("50H 76984", WAREHOUSE_LONG_AN),
+                ("50H 76984", WAREHOUSE_THU_DUC),
+                ("50H 76984", WAREHOUSE_THU_DUC),
+            ],
+        )
 
     def test_totals_sum_invoice_and_material_counts(self):
         first = self.create_shipment(800007)
@@ -401,7 +445,8 @@ class ShipmentStatementViewTests(ShipmentStatementTestData, TestCase):
         )
         self.assertContains(response, 'id="statement-sort-control" hx-swap-oob="outerHTML"')
         self.assertContains(response, 'value="desc" selected')
-        self.assertContains(response, '<path d="M12 5v14m-7-7 7 7 7-7" />')
+        self.assertNotContains(response, "M12 5v14m-7-7 7 7 7-7")
+        self.assertNotContains(response, "M12 19V5m-7 7 7-7 7 7")
 
     def test_switching_sheet_keeps_selected_statement_date(self):
         batch = self.create_batch(statement_date=date(2026, 11, 11))
@@ -487,7 +532,7 @@ class ShipmentStatementViewTests(ShipmentStatementTestData, TestCase):
         self.assertIn('colspan="6" rowspan="2"', table_html)
         self.assertIn('colspan="3" rowspan="2"', table_html)
         body = html.split("<tbody", 1)[1].split("</tbody>", 1)[0]
-        self.assertEqual(body.count("TRUCK-TEST-A"), 1)
+        self.assertEqual(body.count("TRUCK-TEST-A"), 2)
         totals = html.split("<tfoot", 1)[1].split("</tfoot>", 1)[0]
         for total in (5, 5, 3, 6):
             self.assertIn(f">{total}</td>", totals)
@@ -523,3 +568,101 @@ class ShipmentStatementViewTests(ShipmentStatementTestData, TestCase):
         response = self.client.get(self.url)
 
         self.assertRedirects(response, f"/accounts/login/?next={self.url}")
+
+    def test_web_statement_matches_exported_excel_cells_and_sheet_names(self):
+        vn_tz = dt_timezone(timedelta(hours=7))
+        # Intentionally differ from statement_date to confirm imported_at is ignored.
+        imported_at = datetime(2026, 12, 18, 10, 0, tzinfo=vn_tz)
+        statement_date = date(2026, 12, 20)
+        batch = ImportBatch.objects.create(
+            statement_date=statement_date,
+            source_filename="parity.xlsx",
+            file_sha256="a" * 64,
+            imported_by=self.user,
+            is_active=True,
+            sheet_count=2,
+            line_count=4,
+            shipment_count=4,
+        )
+        ImportBatch.objects.filter(pk=batch.pk).update(imported_at=imported_at)
+        batch.refresh_from_db()
+        ImportSheet.objects.create(
+            batch=batch, name="hcm", position=0, line_count=3, shipment_count=3
+        )
+        ImportSheet.objects.create(
+            batch=batch, name="MK", position=1, line_count=1, shipment_count=1
+        )
+        fixtures = [
+            ("hcm", 94001, "50H 75556", 2),
+            ("hcm", 94002, "50H 75556", 3),
+            ("hcm", 94003, "50H 76984_NN 8PL", 4),
+            ("MK", 94004, "51D 05289_ NN 16PL", 2),
+        ]
+        for source_sheet, shipment_no, truck, source_row in fixtures:
+            shipment = self.create_shipment(shipment_no, batch=batch)
+            ShipmentLine.objects.create(
+                shipment=shipment,
+                source_sheet=source_sheet,
+                source_row=source_row,
+                truck_code=truck,
+                delivery_no=95000 + shipment_no,
+                customer_name="Demo Customer",
+                material_code="1030HDC",
+                pc=1,
+            )
+
+        export_url = reverse("documents:shipment_statement_export")
+        export_response = self.client.get(
+            export_url, {"date": statement_date.isoformat(), "batch": batch.pk}
+        )
+        self.assertEqual(export_response.status_code, 200)
+        self.assertEqual(
+            export_response["Content-Disposition"],
+            'attachment; filename="BANG_KE_20.12.xlsx"',
+        )
+        workbook = load_workbook(BytesIO(export_response.content), data_only=False)
+        self.assertEqual(workbook.sheetnames, ["20.12", "20.12MK"])
+
+        for sheet_index, exported_name in enumerate(workbook.sheetnames):
+            with self.subTest(sheet=exported_name):
+                page = self.client.get(
+                    self.url,
+                    {
+                        "date": statement_date.isoformat(),
+                        "batch": batch.pk,
+                        "sheet": sheet_index,
+                    },
+                )
+                self.assertEqual(page.status_code, 200)
+                self.assertEqual(page.context["export_sheet_names"], workbook.sheetnames)
+                self.assertEqual(page.context["export_sheet_name"], exported_name)
+                html = page.content.decode()
+                excel_sheet = workbook[exported_name]
+
+                self.assertEqual(excel_sheet["E3"].value, "NGÀY: 20/12/2026")
+                self.assertIn(exported_name, html)
+                self.assertIn(excel_sheet["E3"].value, html)
+
+                tbody = html.split("<tbody", 1)[1].split("</tbody>", 1)[0]
+                web_rows = re.findall(r"<tr[^>]*>(.*?)</tr>", tbody, flags=re.S)
+                self.assertGreater(len(web_rows), 0)
+                for row_offset, tr_html in enumerate(web_rows, start=6):
+                    cells = [
+                        unescape(re.sub(r"<[^>]+>", "", cell)).strip()
+                        for cell in re.findall(r"<td[^>]*>(.*?)</td>", tr_html, flags=re.S)
+                    ]
+                    self.assertEqual(len(cells), 8)
+                    self.assertEqual(
+                        cells,
+                        [
+                            str(excel_sheet.cell(row_offset, column).value or "")
+                            for column in range(1, 9)
+                        ],
+                    )
+
+                if exported_name == "20.12":
+                    self.assertEqual(tbody.count("Thủ Đức"), 2)
+                    self.assertEqual(excel_sheet["B6"].value, "Thủ Đức")
+                    self.assertEqual(excel_sheet["B7"].value, "Thủ Đức")
+                else:
+                    self.assertNotIn("Thủ Đức", tbody)

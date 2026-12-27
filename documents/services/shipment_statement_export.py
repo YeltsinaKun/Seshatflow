@@ -1,10 +1,11 @@
 import re
-from datetime import timedelta
 from io import BytesIO
 
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, Side
 from openpyxl.utils import get_column_letter
+
+_DATE_SHEET_TITLE = re.compile(r"^\d{1,2}\.\d{1,2}(?:mk)?$", re.IGNORECASE)
 
 COLUMN_WIDTHS = {
     "A": 16.4,
@@ -25,23 +26,41 @@ THIN_BORDER = Border(
 )
 
 
-def export_date_for(statement_date):
-    """Move Saturday statement exports to the following Monday."""
-    if statement_date.weekday() == 5:
-        return statement_date + timedelta(days=2)
+def file_date_for(statement_date):
+    """Return the selected delivery date for exported file and sheet names."""
     return statement_date
 
 
-def build_statement_workbook(statement, statement_date) -> bytes:
+def export_sheet_title(source_name, statement_date):
+    """Map a source sheet name to the exported worksheet title."""
+    normalized = str(source_name).strip().casefold()
+    if "hcm" in normalized:
+        return f"{statement_date:%d.%m}"
+    if "mk" in normalized or _DATE_SHEET_TITLE.fullmatch(normalized):
+        suffix = "MK" if "mk" in normalized else ""
+        return f"{statement_date:%d.%m}{suffix}"
+    return str(source_name)
+
+
+def build_statement_workbook(statement, statement_date, *, sheet_title="BẢNG KÊ") -> bytes:
     """Build an Excel workbook from already-aggregated statement data."""
     if not statement.rows:
         raise ValueError("Cannot export an empty shipment statement.")
 
     workbook = Workbook()
     worksheet = workbook.active
-    worksheet.title = "BẢNG KÊ"
+    worksheet.title = _unique_sheet_title(sheet_title, set())
     _populate_statement_worksheet(worksheet, statement, statement_date)
     return _serialize_workbook(workbook)
+
+
+def export_sheet_titles(source_names, statement_date) -> list[str]:
+    """Return unique sanitized Excel sheet titles in source order."""
+    used_titles = set()
+    return [
+        _unique_sheet_title(export_sheet_title(name, statement_date), used_titles)
+        for name in source_names
+    ]
 
 
 def build_statement_workbook_for_sheets(sheet_statements, statement_date) -> bytes:
@@ -50,11 +69,10 @@ def build_statement_workbook_for_sheets(sheet_statements, statement_date) -> byt
     if not sheet_statements:
         raise ValueError("Cannot export a workbook without sheets.")
 
+    titles = export_sheet_titles((name for name, _ in sheet_statements), statement_date)
     workbook = Workbook()
     workbook.remove(workbook.active)
-    used_titles = set()
-    for source_name, statement in sheet_statements:
-        title = _unique_sheet_title(source_name, used_titles)
+    for title, (_, statement) in zip(titles, sheet_statements, strict=True):
         worksheet = workbook.create_sheet(title=title)
         _populate_statement_worksheet(worksheet, statement, statement_date)
     return _serialize_workbook(workbook)
@@ -62,6 +80,7 @@ def build_statement_workbook_for_sheets(sheet_statements, statement_date) -> byt
 
 def _populate_statement_worksheet(worksheet, statement, statement_date):
     """Apply the existing BẢNG KÊ layout to one worksheet."""
+    missing_trucks = [row.shipment_no for row in statement.rows if not row.truck_code]
 
     for column, width in COLUMN_WIDTHS.items():
         worksheet.column_dimensions[column].width = width
@@ -74,6 +93,13 @@ def _populate_statement_worksheet(worksheet, statement, statement_date):
     _set_text(worksheet["B1"], "BẢNG KÊ NGÀY")
     _set_text(worksheet["B3"], "HCM")
     _set_text(worksheet["E3"], f"NGÀY: {statement_date:%d/%m/%Y}")
+    if missing_trucks:
+        _set_text(
+            worksheet["H3"],
+            "CẢNH BÁO: Thiếu số xe cho shipment "
+            + ", ".join(str(shipment_no) for shipment_no in missing_trucks),
+        )
+        worksheet["H3"].alignment = Alignment(vertical="center", wrap_text=True)
     for cell, value in (("E4", "1030HDC"), ("F4", "514"), ("G4", "0720F")):
         _set_text(worksheet[cell], value)
 
@@ -89,8 +115,10 @@ def _populate_statement_worksheet(worksheet, statement, statement_date):
         _set_text(worksheet[cell], value)
 
     for row_number, row in enumerate(statement.rows, start=6):
+        warehouse_label = row.warehouse_label
         for column, value in (
-            ("A", row.truck_code),
+            ("A", row.truck_code or ""),
+            ("B", warehouse_label),
             ("C", row.shipment_no),
             ("D", row.invoice_count),
             ("E", row.crate_count),
@@ -99,7 +127,7 @@ def _populate_statement_worksheet(worksheet, statement, statement_date):
             ("H", row.customer_names),
         ):
             cell = worksheet[f"{column}{row_number}"]
-            if column in {"A", "H"}:
+            if column in {"A", "B", "H"}:
                 _set_text(cell, value)
             elif value is not None:
                 cell.value = int(value)
@@ -136,6 +164,7 @@ def _populate_statement_worksheet(worksheet, statement, statement_date):
     worksheet["H5"].alignment = Alignment(horizontal="center", vertical="center")
     for row_number in range(6, last_data_row + 1):
         worksheet[f"A{row_number}"].alignment = Alignment(horizontal="left", vertical="center")
+        worksheet[f"B{row_number}"].alignment = Alignment(horizontal="left", vertical="center")
         for column in range(3, 8):
             worksheet.cell(row_number, column).alignment = Alignment(
                 horizontal="center", vertical="center"

@@ -3,7 +3,7 @@
 Đây là nguồn sự thật cho app Documents. Các spec chi tiết nằm trong cùng thư mục `docs/`. Nếu mâu thuẫn với tài liệu cũ, file này và file chi tiết thắng.
 
 ## Phạm vi hiện tại
-- Chỉ làm app Documents: import file đơn, tô màu PO/BB, bảng kê theo sheet, và checklist thủ công.
+- Chỉ làm app Documents: import file đơn, tô màu PO/BB, in PO theo Delivery tô đỏ, bảng kê theo sheet, và checklist thủ công.
 - Đăng nhập và đăng xuất. Mọi trang yêu cầu đăng nhập.
 - Ngoài phạm vi: Orders, Dispatch, lãi/lỗ, Dashboard, Vehicles, Drivers, Customers, Reports. Các tài liệu cũ nằm trong `docs/deferred/`, không đọc và không sửa nếu không được yêu cầu.
 
@@ -12,14 +12,16 @@
 2. Tô màu PO/BB theo quy tắc trong `documents-po-bb-spec.md`. Xuất file đã tô màu.
 3. Phân tuyến HCM/MK: hiện làm thủ công, tách thành hai sheet `HCM` và `MK`. Tự động hóa để sau (chưa có spec).
 4. Import file hai sheet theo `documents-import-spec.md`.
-5. Lập bảng kê theo từng sheet theo `documents-statement-spec.md`.
-6. Hiển thị checklist thủ công theo `documents-manual-checklist.md`.
+5. In PO theo Delivery tô đỏ theo `documents-po-print-spec.md`.
+6. Lập bảng kê theo từng sheet theo `documents-statement-spec.md`.
+7. Hiển thị checklist thủ công theo `documents-manual-checklist.md`.
 
 ## Trạng thái
 | Bước | Trạng thái |
 |---|---|
 | Import (bỏ Total, alias cột, nhiều sheet) | Đã có |
 | Bảng kê theo sheet | Đã có, trừ nhãn B3 |
+| In PO | Đang triển khai |
 | Tô màu PO/BB | Chưa làm, đã có spec |
 | Phân tuyến tự động | Hoãn |
 | Checklist thủ công | Chưa làm |

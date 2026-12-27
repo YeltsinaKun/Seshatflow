@@ -1,0 +1,278 @@
+source:
+  file: "QUY_TRÌNH_KẸP_PO_VÀ_THU_CHỨNG_TỪ_đầy_đủ.xlsx"
+  sheet: "ĐH CẦN PO"
+  synced: 2026-12-21
+customers:
+  - name: "ROMEA"
+    aliases: []
+    po: true
+    bb: true
+    carry_raw: "3HĐ 3BB 1PO"
+    source_rows: [3]
+  - name: "CỔNG VÀNG (SHOGUN)"
+    aliases: ["GOLDEN GATE"]
+    po: false
+    bb: false
+    carry_raw: "2HĐ"
+    source_rows: [4]
+    alias_from_spec: ["GOLDEN GATE"]
+  - name: "MC DONALDS"
+    aliases: ["HOST HALITY"]
+    po: true
+    bb: true
+    carry_raw: "2HĐ 3BB 1PO"
+    source_rows: [5]
+  - name: "KOHNAN"
+    aliases: []
+    po: true
+    bb: true
+    carry_raw: "2HĐ 1PO 3BB"
+    source_rows: [6]
+  - name: "VINMART"
+    aliases: ["BÔNG SEN"]
+    po: true
+    bb: true
+    carry_raw: "2HĐ 3BB 1PO"
+    source_rows: [7]
+  - name: "VINMART LỚN"
+    aliases: []
+    po: true
+    bb: true
+    carry_raw: "2HĐ 3BB 1PO"
+    source_rows: [8]
+  - name: "MESA"
+    aliases: ["TXC", "TEXAS", "HACHIBAN"]
+    po: false
+    bb: true
+    carry_raw: "2HĐ 3BB"
+    source_rows: [9]
+  - name: "LOTTE"
+    aliases: []
+    po: true
+    bb: true
+    carry_raw: "2HĐ 3BB 1PO"
+    source_rows: [10]
+  - name: "EMART"
+    aliases: ["THISR RETAIL"]
+    po: true
+    bb: false
+    carry_raw: "2HĐ 1PO"
+    source_rows: [11]
+  - name: "WORDWIFE MEDIA"
+    aliases: []
+    po: false
+    bb: false
+    carry_raw: "2HĐ"
+    source_rows: [12]
+  - name: "CITIMART"
+    aliases: ["ĐÔNG HƯNG"]
+    po: true
+    bb: true
+    carry_raw: "2HĐ 3BB 1PO"
+    source_rows: [13]
+  - name: "BHX"
+    aliases: []
+    po: true
+    bb: false
+    carry_raw: "2HĐ 1PO KIỂM DATE"
+    source_rows: [14, 40]
+  - name: "SATRA"
+    aliases: []
+    match: "substring"
+    po: true
+    bb: false
+    carry_raw: "2HĐ 1PO"
+    source_rows: [15]
+    note: "Tên trong đơn chứa chữ SATRA (kể cả dính liền như SATRAFOODS) là Satra (D-014). Satra lớn chỉ xác định bằng địa chỉ cột Street; màu tô giống Satra nhỏ nên chưa dùng cho tô màu. Địa chỉ đầu tiên trong ô gốc ghi nguyên văn là SATRA CỦ CHI 1239, chưa rõ tên đường."
+    variants: [{"label": "Satra lớn", "address_any": ["SATRA CỦ CHI 1239", "460 Đ 3/2", "THÀNH THÁI", "LỮ GIA", "PHẠM HÙNG", "VÕ VĂN KIỆT"], "carry_raw": "3HĐ 1PO 1 TỜ HỘP ĐỒNG", "source_rows": [16]}]
+  - name: "AEON"
+    aliases: []
+    po: true
+    bb: false
+    exclude_if_contains: ["CGV"]
+    carry_raw: "2HĐ 1PO"
+    source_rows: [17]
+    note: "CGV chỉ là cửa hàng trong AEON nên không tính là khách AEON (D-014)."
+  - name: "DIPLOMAT DES ARTS HOTE"
+    aliases: []
+    po: true
+    bb: false
+    carry_raw: "2HĐ 1PO"
+    source_rows: [18]
+  - name: "KS ROYAL"
+    aliases: []
+    po: true
+    bb: false
+    carry_raw: "2HĐ 1PO"
+    source_rows: [19]
+  - name: "SAN HÀ"
+    aliases: []
+    po: true
+    bb: false
+    carry_raw: "3HĐ 3PO"
+    source_rows: [20]
+  - name: "MEAT WORLD"
+    aliases: []
+    po: true
+    bb: false
+    carry_raw: "2HĐ 1PO"
+    source_rows: [21]
+  - name: "NHÀ SÁCH NHÂN VĂN"
+    aliases: []
+    po: true
+    bb: false
+    carry_raw: "2HĐ 1PO"
+    source_rows: [22]
+  - name: "VINAHOME SHOP"
+    aliases: []
+    po: true
+    bb: true
+    carry_raw: "2HĐ 1PO 3BB"
+    source_rows: [23]
+  - name: "ANNAM"
+    aliases: ["SÀNH ĐIỆU"]
+    po: true
+    bb: false
+    carry_raw: "2HĐ 1PO"
+    source_rows: [24]
+  - name: "VINPEARL GOFL LEMAN"
+    aliases: ["VINMART-GS"]
+    po: true
+    bb: true
+    carry_raw: "2HĐ 4BB 2PO"
+    source_rows: [25]
+    alias_from_spec: ["VINMART-GS"]
+  - name: "SIBA"
+    aliases: []
+    po: true
+    bb: false
+    carry_raw: "2HĐ 1PO"
+    source_rows: [26]
+  - name: "PIZZA 4PS"
+    aliases: []
+    po: true
+    bb: true
+    carry_raw: "2HĐ 1PO 3BB"
+    source_rows: [27]
+  - name: "Mega"
+    aliases: []
+    po: false
+    bb: false
+    color_as: "po"
+    carry_raw: "2HĐ + 3 PGH"
+    source_rows: [28, 42]
+    note: "Ghi chú cuối sheet quy tắc: đơn Mega 3 PGH vẫn tô đỏ như PO. Chủ dự án chốt theo ghi chú (D-012). po=false vì cột mang đi chỉ có PGH."
+  - name: "SÀI GÒN HD"
+    aliases: ["MELODY", "GENSHAI"]
+    po: true
+    bb: true
+    carry_raw: "2HĐ 1PO 3BB"
+    source_rows: [29]
+  - name: "OSIFOOD"
+    aliases: []
+    po: true
+    bb: false
+    carry_raw: "2HĐ 1PO"
+    source_rows: [30, 49]
+  - name: "MK HOT POT"
+    aliases: ["đầu tư toàn cầu"]
+    po: false
+    bb: true
+    carry_raw: "2HĐ 3BB"
+    source_rows: [31]
+  - name: "BIG C"
+    aliases: ["EB", "siêu thị GO", "MINIGO"]
+    po: true
+    bb: false
+    carry_raw: "2HĐ 1PO"
+    source_rows: [32]
+  - name: "TRAM  DUNG CHAN PHUONG TRANG"
+    aliases: ["Trạm dừng chân phúc lộc."]
+    po: false
+    bb: true
+    carry_raw: "2HĐ 3BB"
+    source_rows: [33]
+  - name: "VƯỢT KỲ VỌNG"
+    aliases: []
+    po: true
+    bb: true
+    carry_raw: "2HĐ 3BB 2PO"
+    source_rows: [34]
+  - name: "MINISTOP"
+    aliases: []
+    po: false
+    bb: true
+    carry_raw: "2HĐ 3BB"
+    source_rows: [35]
+  - name: "GS25"
+    aliases: []
+    po: true
+    bb: true
+    carry_raw: "2HĐ 3BB 2PO"
+    source_rows: [36]
+  - name: "CTY CP VINA HOMESHOP"
+    aliases: ["ACE"]
+    po: true
+    bb: true
+    carry_raw: "2HĐ  2PO 3BB"
+    source_rows: [37]
+  - name: "ADEN"
+    aliases: []
+    po: false
+    bb: true
+    carry_raw: "2HĐ 1BB"
+    source_rows: [38]
+  - name: "SPICY BOX"
+    aliases: []
+    po: false
+    bb: false
+    carry_raw: "2HĐ"
+    source_rows: [39]
+  - name: "BUSY MING VIỆT NAM-KHO DC"
+    aliases: []
+    po: true
+    bb: true
+    carry_raw: "2HĐ 3BB 1PO"
+    source_rows: [41]
+  - name: "VN POST"
+    aliases: ["Bưu điện VN"]
+    po: true
+    bb: true
+    carry_raw: "2HĐ, 3BB, 1PO"
+    source_rows: [43]
+  - name: "MEDICARE"
+    aliases: []
+    po: true
+    bb: false
+    carry_raw: "2 HĐ, 1PO"
+    source_rows: [44]
+  - name: "JM MART"
+    aliases: []
+    po: true
+    bb: true
+    carry_raw: "2HĐ 3BB 1PO"
+    source_rows: [45]
+  - name: "JOYCO"
+    aliases: []
+    po: true
+    bb: true
+    carry_raw: "2HĐ 2BB 2PO"
+    source_rows: [46]
+  - name: "DV TM NGUYỄN SƠN (Bến Tre)"
+    aliases: []
+    po: false
+    bb: true
+    carry_raw: "2HĐ 2BB"
+    source_rows: [47]
+  - name: "FAMILY MART-CH TIỆN LỢI GIA ĐÌNH"
+    aliases: []
+    po: true
+    bb: false
+    carry_raw: "3HĐ 1PO"
+    source_rows: [48]
+  - name: "Coop"
+    aliases: []
+    po: true
+    bb: false
+    carry_raw: "1PO"
+    source_rows: [50]

@@ -1,0 +1,15 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: vi\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Show password"
+msgstr "Hiện mật khẩu"
+
+msgid "Hide password"
+msgstr "Ẩn mật khẩu"
+
+msgid "Expand sidebar"
+msgstr "Mở rộng thanh bên"

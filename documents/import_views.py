@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods, require_POST
 
 from documents.models import ImportBatch, ImportSheet, PendingImport, Shipment, ShipmentLine
@@ -20,7 +21,10 @@ from documents.services.shipment_import_snapshot import (
     snapshot_to_display_result,
 )
 from documents.services.shipment_store import store_shipment_import
-from documents.services.statement_date import statement_date_from_filename
+from documents.services.statement_date import (
+    statement_date_for_import,
+    statement_date_from_filename,
+)
 from documents.upload_handlers import MAX_UPLOAD_SIZE
 
 
@@ -34,7 +38,9 @@ def shipment_import(request):
     if action == "validate":
         return _validate_uploaded_workbook(request)
     if action not in {"save", "confirm", "discard"}:
-        return _render_import_result(request, error_message="Choose an import action.", status=400)
+        return _render_import_result(
+            request, error_message=_("Choose an import action."), status=400
+        )
 
     return _handle_pending_import_action(request, action)
 
@@ -43,7 +49,7 @@ def _render_import_page(request):
     today = timezone.localdate()
     context = {
         "today": today,
-        "selected_date": today.isoformat(),
+        "selected_date": statement_date_for_import().isoformat(),
         "recent_imports": _recent_imports(request.user),
     }
     pending = _get_pending_import(request.user, defer_file_data=True)
@@ -109,14 +115,14 @@ def _get_pending_import(user, *, defer_file_data=False):
 def _validate_uploaded_workbook(request):
     today = timezone.localdate()
     raw_statement_date = request.POST.get("statement_date")
-    statement_date = today if raw_statement_date is None else None
+    statement_date = statement_date_for_import() if raw_statement_date is None else None
     if raw_statement_date and raw_statement_date.strip():
         try:
             statement_date = date.fromisoformat(raw_statement_date.strip())
         except ValueError:
             return _render_import_result(
                 request,
-                error_message="Choose a valid date.",
+                error_message=_("Choose a valid date."),
                 status=400,
             )
 
@@ -126,13 +132,13 @@ def _validate_uploaded_workbook(request):
     if upload is None and any(
         getattr(handler, "oversized", False) for handler in request.upload_handlers
     ):
-        error_message = "The file is larger than the 10 MB limit."
+        error_message = _("The file is larger than the 10 MB limit.")
     elif upload is None:
-        error_message = "Choose an .xlsx file to validate."
+        error_message = _("Choose an .xlsx file to validate.")
     elif not upload.name.lower().endswith(".xlsx"):
-        error_message = "The selected file must use the .xlsx extension."
+        error_message = _("The selected file must use the .xlsx extension.")
     elif upload.size > MAX_UPLOAD_SIZE:
-        error_message = "The file is larger than the 10 MB limit."
+        error_message = _("The file is larger than the 10 MB limit.")
     else:
         filename_date = statement_date_from_filename(upload.name, today)
         file_data = upload.read()
@@ -154,7 +160,7 @@ def _validate_uploaded_workbook(request):
             status=400,
         )
 
-    pending, _ = PendingImport.objects.update_or_create(
+    pending = PendingImport.objects.update_or_create(
         user=request.user,
         defaults={
             "source_filename": upload.name[:255],
@@ -165,7 +171,7 @@ def _validate_uploaded_workbook(request):
             "result_snapshot": result_to_snapshot(result),
             "snapshot_version": SNAPSHOT_VERSION,
         },
-    )
+    )[0]
     return _render_import_result(
         request,
         filename=pending.source_filename,
@@ -187,8 +193,10 @@ def _handle_pending_import_action(request, action):
         return _render_import_result(
             request,
             error_message=(
-                "This draft is no longer available or has changed. "
-                "Reload the Import page and validate the file again."
+                _(
+                    "This draft is no longer available or has changed. Reload the Import page "
+                    "and validate the file again."
+                )
             ),
             status=400,
         )
@@ -201,7 +209,7 @@ def _handle_pending_import_action(request, action):
     if not raw_statement_date:
         return _render_import_result(
             request,
-            error_message="Choose a statement date before importing.",
+            error_message=_("Choose a delivery date before importing."),
             status=400,
         )
     try:
@@ -209,7 +217,7 @@ def _handle_pending_import_action(request, action):
     except ValueError:
         return _render_import_result(
             request,
-            error_message="Choose a valid statement date.",
+            error_message=_("Choose a valid delivery date."),
             status=400,
         )
 

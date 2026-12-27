@@ -5,6 +5,7 @@ from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseNotFou
 from django.shortcuts import render
 from django.utils import timezone
 from django.utils.http import content_disposition_header
+from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET
 
 from documents.models import ImportBatch, ShipmentLine
@@ -12,7 +13,8 @@ from documents.services.shipment_statement import build_shipment_statement
 from documents.services.shipment_statement_export import (
     build_statement_workbook,
     build_statement_workbook_for_sheets,
-    export_date_for,
+    export_sheet_title,
+    export_sheet_titles,
 )
 
 
@@ -30,7 +32,7 @@ def shipment_statement(request):
             request,
             template_name,
             {
-                "error_message": "Choose a valid date.",
+                "error_message": _("Choose a valid date."),
                 "sort_order": sort_order,
                 "is_htmx": is_htmx,
                 "can_export": False,
@@ -60,17 +62,21 @@ def shipment_statement(request):
         imported_by=request.user, statement_date=statement_date, is_active=True
     ).order_by("-imported_at", "-pk")
 
+    export_sheet_names = export_sheet_titles(sheet_names, statement_date) if sheet_names else []
+    export_sheet_name = export_sheet_names[sheet_index] if export_sheet_names else None
+
     return render(
         request,
         _statement_template(request),
         {
             "selected_date": statement_date,
-            "export_date": export_date_for(statement_date),
-            "is_saturday": statement_date.weekday() == 5,
+            "file_date": statement_date,
             "sort_order": sort_order,
             "batch": batch,
             "statement": statement,
             "statement_sheets": sheet_names,
+            "export_sheet_names": export_sheet_names,
+            "export_sheet_name": export_sheet_name,
             "sheet_index": sheet_index,
             "sheet_name": sheet_name,
             "page_items": _statement_page_items(len(sheet_names), sheet_index),
@@ -90,40 +96,42 @@ def shipment_statement_export(request):
     try:
         statement_date = date.fromisoformat(raw_date)
     except ValueError:
-        return HttpResponseBadRequest("Choose a valid date.")
+        return HttpResponseBadRequest(_("Choose a valid date."))
 
     sort_order = _statement_sort_order(request)
     raw_batch_id = request.GET.get("batch")
     batch, sheet_names = _get_statement_data(statement_date, request.user, raw_batch_id)
     batch_id = _parse_batch_id(raw_batch_id)
     if raw_batch_id is not None and (batch_id is None or batch is None or batch.pk != batch_id):
-        return HttpResponseNotFound("No shipment statement data for this batch.")
-    export_date = export_date_for(statement_date)
+        return HttpResponseNotFound(_("No shipment statement data for this batch."))
     raw_sheet_index = request.GET.get("sheet")
     if raw_sheet_index is None:
         if batch is None or not sheet_names:
-            return HttpResponseNotFound("No shipment statement data for this date.")
+            return HttpResponseNotFound(_("No shipment statement data for this date."))
         statements = [
             (sheet_name, _statement_for_sheet(batch, sheet_name, sort_order))
             for sheet_name in sheet_names
         ]
         if not any(statement and statement.rows for _, statement in statements):
-            return HttpResponseNotFound("No shipment statement data for this date.")
-        workbook_content = build_statement_workbook_for_sheets(statements, export_date)
-        filename = _statement_export_filename(export_date)
+            return HttpResponseNotFound(_("No shipment statement data for this date."))
+        workbook_content = build_statement_workbook_for_sheets(statements, statement_date)
+        filename = _statement_export_filename(statement_date)
     else:
         try:
             sheet_index = int(raw_sheet_index)
         except ValueError:
             sheet_index = 0
         if not 0 <= sheet_index < len(sheet_names):
-            return HttpResponseNotFound("No shipment statement data for this sheet.")
+            return HttpResponseNotFound(_("No shipment statement data for this sheet."))
         sheet_name = sheet_names[sheet_index]
         statement = _statement_for_sheet(batch, sheet_name, sort_order)
         if batch is None or statement is None or not statement.rows:
-            return HttpResponseNotFound("No shipment statement data for this date.")
-        workbook_content = build_statement_workbook(statement, export_date)
-        filename = _statement_export_filename(export_date)
+            return HttpResponseNotFound(_("No shipment statement data for this date."))
+        sheet_title = export_sheet_title(sheet_name, statement_date)
+        workbook_content = build_statement_workbook(
+            statement, statement_date, sheet_title=sheet_title
+        )
+        filename = _statement_export_filename(statement_date)
 
     response = HttpResponse(
         workbook_content,
@@ -200,8 +208,8 @@ def _statement_page_items(total, current):
     return items
 
 
-def _statement_export_filename(export_date):
-    return f"BANG_KE_{export_date:%d.%m}.xlsx"
+def _statement_export_filename(statement_date):
+    return f"BANG_KE_{statement_date:%d.%m}.xlsx"
 
 
 def _statement_template(request):

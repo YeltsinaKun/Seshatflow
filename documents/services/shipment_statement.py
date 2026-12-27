@@ -1,3 +1,4 @@
+import re
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -8,6 +9,21 @@ from documents.models import ShipmentLine
 CRATE_MATERIAL = "1030HDC"
 PALLET_MATERIAL = "514"
 CO2_MATERIAL = "0720F"
+WAREHOUSE_THU_DUC = "THU_DUC"
+WAREHOUSE_LONG_AN = "LONG_AN"
+_LONG_AN_SUFFIX_RE = re.compile(r"_\s*NN\b", re.IGNORECASE)
+
+
+def warehouse_for_truck(truck_code: str) -> str:
+    """Return LONG_AN when raw truck_code contains _NN (case-insensitive), else THU_DUC."""
+    cleaned = " ".join((truck_code or "").split())
+    if _LONG_AN_SUFFIX_RE.search(cleaned):
+        return WAREHOUSE_LONG_AN
+    return WAREHOUSE_THU_DUC
+
+
+def _display_truck_code(truck_code: str) -> str:
+    return (truck_code or "").split("_", maxsplit=1)[0].strip()
 
 
 @dataclass(frozen=True)
@@ -19,6 +35,12 @@ class StatementRow:
     pallet_count: int | None
     co2_count: int | None
     customer_names: str
+    warehouse: str = WAREHOUSE_LONG_AN
+
+    @property
+    def warehouse_label(self) -> str:
+        """Return the column B label shared between web preview and Excel export."""
+        return "Thủ Đức" if self.truck_code and self.warehouse == WAREHOUSE_THU_DUC else ""
 
 
 @dataclass(frozen=True)
@@ -80,34 +102,19 @@ def build_shipment_statement(
             key=lambda name: (-customer_counts[name], customer_first_rows[name]),
         )[:3]
 
+        raw_truck = first_line.truck_code.strip()
         rows.append(
             StatementRow(
-                truck_code=first_line.truck_code.strip(),
+                truck_code=_display_truck_code(raw_truck),
                 shipment_no=shipment_no,
                 invoice_count=_nonzero(len(invoices)),
                 crate_count=_nonzero(material_totals[CRATE_MATERIAL]),
                 pallet_count=_nonzero(material_totals[PALLET_MATERIAL]),
                 co2_count=_nonzero(material_totals[CO2_MATERIAL]),
                 customer_names=", ".join(top_customers),
+                warehouse=warehouse_for_truck(raw_truck),
             )
         )
-
-    previous_truck = None
-    display_rows = []
-    for row in rows:
-        truck_code = "" if row.truck_code == previous_truck else row.truck_code
-        display_rows.append(
-            StatementRow(
-                truck_code=truck_code,
-                shipment_no=row.shipment_no,
-                invoice_count=row.invoice_count,
-                crate_count=row.crate_count,
-                pallet_count=row.pallet_count,
-                co2_count=row.co2_count,
-                customer_names=row.customer_names,
-            )
-        )
-        previous_truck = row.truck_code
 
     totals = StatementTotals(
         invoice_count=_nonzero(sum(row.invoice_count or 0 for row in rows)),
@@ -115,4 +122,4 @@ def build_shipment_statement(
         pallet_count=_nonzero(sum(row.pallet_count or 0 for row in rows)),
         co2_count=_nonzero(sum(row.co2_count or 0 for row in rows)),
     )
-    return ShipmentStatement(rows=tuple(display_rows), totals=totals)
+    return ShipmentStatement(rows=tuple(rows), totals=totals)

@@ -1,0 +1,615 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: vi\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid " (scanned PDFs without text were found)"
+msgstr " (có PDF quét ảnh không có văn bản)"
+
+msgid "#"
+msgstr "#"
+
+msgid "%(count)s pages"
+msgstr "%(count)s trang"
+
+msgid "%(file)s, page(s) %(pages)s"
+msgstr "%(file)s, trang %(pages)s"
+
+msgid "Active"
+msgstr "Đang dùng"
+
+msgid "An .xlsx file can be up to 10 MB. A validated workbook stays in your draft for up to 7 days, until you import or discard it."
+msgstr "Tệp .xlsx tối đa 10 MB. Workbook đã kiểm tra sẽ được giữ trong bản nháp tối đa 7 ngày, cho đến khi bạn nhập hoặc hủy."
+
+msgid "Ascending"
+msgstr "Tăng dần"
+
+msgid "Choose a delivery date before importing."
+msgstr "Chọn ngày giao trước khi nhập."
+
+msgid "Choose a valid date."
+msgstr "Chọn ngày hợp lệ."
+
+msgid "Choose a valid delivery date."
+msgstr "Chọn ngày giao hợp lệ."
+
+msgid "Choose an .xlsx file to validate."
+msgstr "Chọn tệp .xlsx để kiểm tra."
+
+msgid "Choose an import action."
+msgstr "Chọn thao tác nhập."
+
+msgid "Choose another delivery date to view saved shipment data."
+msgstr "Chọn ngày giao khác để xem dữ liệu đơn hàng đã lưu."
+
+msgid "Choose which date to use."
+msgstr "Chọn ngày muốn sử dụng."
+
+msgid "Clear password"
+msgstr "Xóa mật khẩu"
+
+msgid "Clear username"
+msgstr "Xóa tên đăng nhập"
+
+msgid "Collapse sidebar"
+msgstr "Thu gọn thanh bên"
+
+msgid "Columns found:"
+msgstr "Cột đã tìm thấy:"
+
+msgid "Confirm and import new version"
+msgstr "Xác nhận và nhập phiên bản mới"
+
+msgid "Confirm new import"
+msgstr "Xác nhận lần nhập mới"
+
+msgid "Could not create the PDF file."
+msgstr "Không thể tạo tệp PDF."
+
+msgid "Could not find a digit group of at least 4 digits in the PO cell"
+msgstr "Không tìm thấy nhóm số có ít nhất 4 chữ số trong ô PO"
+
+msgid "Could not get a lookup key"
+msgstr "Không lấy được khóa dò"
+
+msgid "Could not read PDF: %(error)s"
+msgstr "Không đọc được PDF: %(error)s"
+
+msgid "Could not read the Excel file: %(error)s"
+msgstr "Không đọc được tệp Excel: %(error)s"
+
+msgid "Create Statement"
+msgstr "Tạo bảng kê"
+
+msgid "Customer"
+msgstr "Khách hàng"
+
+msgid "Dark"
+msgstr "Tối"
+
+msgid "Delete all imports"
+msgstr "Xóa toàn bộ lần nhập"
+
+msgid "Delivery"
+msgstr "Delivery"
+
+msgid "Delivery date"
+msgstr "Ngày giao"
+
+msgid "Delivery is required."
+msgstr "Delivery là bắt buộc."
+
+msgid "Delivery must be a positive whole number."
+msgstr "Delivery phải là số nguyên dương."
+
+msgid "Descending"
+msgstr "Giảm dần"
+
+msgid "Discard file"
+msgstr "Hủy tệp"
+
+msgid "Documents"
+msgstr "Chứng từ"
+
+msgid "Download merged PDF"
+msgstr "Tải PDF đã gộp"
+
+msgid "Draft discarded."
+msgstr "Đã hủy bản nháp."
+
+msgid "Duplicate optional column: %(column)s."
+msgstr "Cột tùy chọn bị trùng: %(column)s."
+
+msgid "Duplicate recommended column: %(column)s."
+msgstr "Cột đề xuất bị trùng: %(column)s."
+
+msgid "Duplicate required column: %(column)s."
+msgstr "Cột bắt buộc bị trùng: %(column)s."
+
+msgid "English"
+msgstr "English"
+
+msgid "Enter the PO folder path."
+msgstr "Nhập đường dẫn thư mục PO."
+
+msgid "Errors"
+msgstr "Lỗi"
+
+msgid "Errors (%(count)s)"
+msgstr "Lỗi (%(count)s)"
+
+msgid "Example: D:\\PO\\19.12"
+msgstr "Ví dụ: D:\\PO\\19.12"
+
+msgid "Excel row"
+msgstr "Dòng Excel"
+
+msgid "Export all sheets"
+msgstr "Xuất tất cả sheet"
+
+msgid "Export sheet:"
+msgstr "Sheet xuất:"
+
+msgid "Export this sheet"
+msgstr "Xuất sheet này"
+
+msgid "File"
+msgstr "Tệp"
+
+msgid "File date"
+msgstr "Ngày trong tên tệp"
+
+msgid "File date differs from selected delivery date"
+msgstr "Ngày trong tên tệp khác ngày giao đã chọn"
+
+msgid "Find POs"
+msgstr "Tìm PO"
+
+msgid "Find and merge red PO deliveries from the processed shipment workbook into one PDF in shipment order."
+msgstr "Tìm các Delivery có PO tô đỏ trong tệp đơn đã xử lý và gộp thành một PDF theo thứ tự đơn hàng."
+
+msgid "Fix the validation errors before importing."
+msgstr "Sửa các lỗi kiểm tra trước khi nhập."
+
+msgid "Folder not found: %(path)s"
+msgstr "Không tìm thấy thư mục: %(path)s"
+
+msgid "Forgot password?"
+msgstr "Quên mật khẩu?"
+
+msgid "Found"
+msgstr "Đã tìm thấy"
+
+msgid "Found %(count)s candidate files; choose one"
+msgstr "Tìm thấy %(count)s tệp phù hợp; hãy chọn một tệp"
+
+msgid "Found %(count)s unextracted .zip file(s):"
+msgstr "Tìm thấy %(count)s tệp .zip chưa giải nén:"
+
+msgid "Has errors"
+msgstr "Có lỗi"
+
+msgid "Help"
+msgstr "Trợ giúp"
+
+msgid "Identical row appears more than once: %(locations)s."
+msgstr "Dòng giống hệt xuất hiện nhiều lần: %(locations)s."
+
+msgid "Import"
+msgstr "Nhập"
+
+msgid "Imported %(shipment_count)s shipments and %(line_count)s line items for %(delivery_date)s (import #%(import_number)s)."
+msgstr "Đã nhập %(shipment_count)s đơn hàng và %(line_count)s dòng dữ liệu cho ngày %(delivery_date)s (lần nhập #%(import_number)s)."
+
+msgid "Imported at"
+msgstr "Thời gian nhập"
+
+msgid "Imported by"
+msgstr "Người nhập"
+
+msgid "Insert a MISSING PO marker page"
+msgstr "Chèn trang đánh dấu thiếu PO"
+
+msgid "Interface preferences"
+msgstr "Tùy chọn giao diện"
+
+msgid "Test application"
+msgstr "Ứng dụng thử nghiệm"
+
+msgid "Keep freight operations clear, all in one place."
+msgstr "Theo dõi hoạt động vận tải rõ ràng, tập trung tại một nơi."
+
+msgid "Keep selected date"
+msgstr "Giữ ngày đã chọn"
+
+msgid "Language"
+msgstr "Ngôn ngữ"
+
+msgid "Latest import"
+msgstr "Lần nhập mới nhất"
+
+msgid "Light"
+msgstr "Sáng"
+
+msgid "Log out"
+msgstr "Đăng xuất"
+
+msgid "Lookup key"
+msgstr "Khóa dò"
+
+msgid "Main navigation"
+msgstr "Điều hướng chính"
+
+msgid "Manual review"
+msgstr "Cần kiểm tra thủ công"
+
+msgid "Manual review (%(count)s)"
+msgstr "Cần kiểm tra thủ công (%(count)s)"
+
+msgid "Missing Vin PO pages (found %(found)s of %(expected)s)"
+msgstr "Thiếu trang PO Vin (tìm thấy %(found)s trên %(expected)s trang)"
+
+msgid "Missing required column: %(column)s."
+msgstr "Thiếu cột bắt buộc: %(column)s."
+
+msgid "Needs selection"
+msgstr "Cần chọn tệp"
+
+msgid "Next page"
+msgstr "Trang sau"
+
+msgid "No PDF file matched the lookup key"
+msgstr "Không có tệp PDF khớp khóa dò"
+
+msgid "No data for this date"
+msgstr "Không có dữ liệu cho ngày này"
+
+msgid "No data rows to preview."
+msgstr "Không có dòng dữ liệu để xem trước."
+
+msgid "No imports yet"
+msgstr "Chưa có lần nhập nào"
+
+msgid "No shipment rows in this batch"
+msgstr "Lần nhập này không có dòng đơn hàng"
+
+msgid "No shipment statement data for this batch."
+msgstr "Lần nhập này không có dữ liệu bảng kê."
+
+msgid "No shipment statement data for this date."
+msgstr "Ngày này không có dữ liệu bảng kê."
+
+msgid "No shipment statement data for this sheet."
+msgstr "Sheet này không có dữ liệu bảng kê."
+
+msgid "Not found"
+msgstr "Không tìm thấy"
+
+msgid "Original PO cell"
+msgstr "Ô PO gốc"
+
+msgid "PC must be a non-negative whole number."
+msgstr "PC phải là số nguyên không âm."
+
+msgid "PDF has no text (scanned image; OCR is not supported)"
+msgstr "PDF không có văn bản (ảnh quét; không hỗ trợ OCR)"
+
+msgid "PGH is handled by a separate feature"
+msgstr "PGH được xử lý ở chức năng riêng"
+
+msgid "PO appears in multiple files (%(files)s); %(chosen)s was prioritized."
+msgstr "PO xuất hiện trong nhiều tệp (%(files)s); đã ưu tiên %(chosen)s."
+
+msgid "PO cell is blank"
+msgstr "Ô PO đang trống"
+
+msgid "PO folder path for this delivery date"
+msgstr "Đường dẫn thư mục PO cho ngày giao này"
+
+msgid "PO list in shipment order"
+msgstr "Danh sách PO theo thứ tự đơn hàng"
+
+msgid "PO number not found in the WIN+/WINMART folder"
+msgstr "Không tìm thấy số PO trong thư mục WIN+/WINMART"
+
+msgid "Pages"
+msgstr "Số trang"
+
+msgid "Pages to print"
+msgstr "Số trang cần in"
+
+msgid "Password"
+msgstr "Mật khẩu"
+
+msgid "Path is not a folder: %(path)s"
+msgstr "Đường dẫn không phải thư mục: %(path)s"
+
+msgid "Preview (first 10 data rows)"
+msgstr "Xem trước (10 dòng dữ liệu đầu tiên)"
+
+msgid "Preview of the first ten data rows"
+msgstr "Xem trước mười dòng dữ liệu đầu tiên"
+
+msgid "Previous page"
+msgstr "Trang trước"
+
+msgid "Primary navigation"
+msgstr "Điều hướng chính"
+
+msgid "Print PO"
+msgstr "In PO"
+
+msgid "Print double-sided (insert a blank page after odd-page POs)"
+msgstr "In hai mặt (chèn trang trắng sau PO có số trang lẻ)"
+
+msgid "Processed shipment workbook (.xlsx)"
+msgstr "Tệp đơn hàng đã xử lý (.xlsx)"
+
+msgid "Processing import…"
+msgstr "Đang nhập dữ liệu…"
+
+msgid "Recent imports"
+msgstr "Lần nhập gần đây"
+
+msgid "Recommended column is missing: %(column)s."
+msgstr "Thiếu cột được đề xuất: %(column)s."
+
+msgid "Recommended columns missing:"
+msgstr "Cột đề xuất còn thiếu:"
+
+msgid "Red deliveries"
+msgstr "Delivery tô đỏ"
+
+msgid "Replaced"
+msgstr "Đã thay thế"
+
+msgid "Review sample shipments and updates in your transportation workspace."
+msgstr "Xem lại các đơn hàng mẫu và cập nhật trong không gian vận tải."
+
+msgid "Review saved shipment data by delivery date."
+msgstr "Xem dữ liệu đơn hàng đã lưu theo ngày giao."
+
+msgid "Row %(row)s:"
+msgstr "Dòng %(row)s:"
+
+msgid "Rows"
+msgstr "Số dòng"
+
+msgid "Rows / shipments"
+msgstr "Dòng / đơn hàng"
+
+msgid "Rows read"
+msgstr "Dòng đã đọc"
+
+msgid "Select the standard order file (.xlsx)."
+msgstr "Chọn tệp đơn hàng chuẩn (.xlsx)."
+
+msgid "Sheet"
+msgstr "Sheet"
+
+msgid "Sheet %(sheet_name)s"
+msgstr "Sheet %(sheet_name)s"
+
+msgid "Sheet exceeds the limit of %(limit)s data rows."
+msgstr "Sheet vượt giới hạn %(limit)s dòng dữ liệu."
+
+msgid "Sheet:"
+msgstr "Sheet:"
+
+msgid "Sheets"
+msgstr "Số sheet"
+
+msgid "Shipment"
+msgstr "Đơn hàng"
+
+msgid "Shipment %(shipment)s appears under multiple trucks: %(trucks)s."
+msgstr "Shipment %(shipment)s xuất hiện dưới nhiều xe: %(trucks)s."
+
+msgid "Shipment must be a positive whole number."
+msgstr "Shipment phải là số nguyên dương."
+
+msgid "Shipment statement"
+msgstr "Bảng kê giao hàng"
+
+msgid "Shipment statement table; scroll horizontally to view all columns"
+msgstr "Bảng kê giao hàng; cuộn ngang để xem tất cả cột"
+
+msgid "Shipment workbook (.xlsx)"
+msgstr "Tệp đơn hàng (.xlsx)"
+
+msgid "Shipments"
+msgstr "Số đơn hàng"
+
+msgid "Shipping documents staff"
+msgstr "Nhân viên chứng từ vận tải"
+
+msgid "Show password"
+msgstr "Hiện mật khẩu"
+
+msgid "Sign in"
+msgstr "Đăng nhập"
+
+msgid "Sign in to your workspace"
+msgstr "Đăng nhập vào không gian làm việc"
+
+msgid "Sort by"
+msgstr "Sắp xếp theo"
+
+msgid "Source"
+msgstr "Nguồn"
+
+msgid "Statement"
+msgstr "Bảng kê"
+
+msgid "Statement pages"
+msgstr "Các trang bảng kê"
+
+msgid "Status"
+msgstr "Trạng thái"
+
+msgid "Support and account"
+msgstr "Hỗ trợ và tài khoản"
+
+msgid "System"
+msgstr "Theo hệ thống"
+
+msgid "The Excel file exceeds the 20 MB limit."
+msgstr "Tệp Excel vượt giới hạn 20 MB."
+
+msgid "The active batch changed while you were confirming. Review the current batch details below."
+msgstr "Lần nhập đang hoạt động đã thay đổi trong khi bạn xác nhận. Hãy xem lại thông tin hiện tại bên dưới."
+
+msgid "The date in the file name is %(file_date)s, but the selected delivery date is"
+msgstr "Ngày trong tên tệp là %(file_date)s, nhưng ngày giao đã chọn là"
+
+msgid "The file %(filename)s was imported for %(formatted_date)s at %(imported_time)s by %(username)s. Save the new version and move the previous one to history?"
+msgstr "Tệp %(filename)s đã được nhập cho ngày %(formatted_date)s lúc %(imported_time)s bởi %(username)s. Lưu phiên bản mới và chuyển phiên bản trước vào lịch sử?"
+
+msgid "The file is larger than the 10 MB limit."
+msgstr "Tệp lớn hơn giới hạn 10 MB."
+
+msgid "The folder path is invalid (it cannot contain '..')."
+msgstr "Đường dẫn thư mục không hợp lệ (không được chứa '..')."
+
+msgid "The selected file must use the .xlsx extension."
+msgstr "Tệp đã chọn phải có phần mở rộng .xlsx."
+
+msgid "The uploaded order file was not found. Please select it again."
+msgstr "Không tìm thấy tệp đơn hàng đã tải lên. Hãy chọn lại tệp."
+
+msgid "The workbook could not be opened. Make sure it is a valid, unencrypted .xlsx file."
+msgstr "Không mở được workbook. Hãy đảm bảo đây là tệp .xlsx hợp lệ, không mã hóa."
+
+msgid "The workbook does not contain any sheets."
+msgstr "Workbook không có sheet nào."
+
+msgid "Theme"
+msgstr "Giao diện"
+
+msgid "This draft is no longer available or has changed. Reload the Import page and validate the file again."
+msgstr "Bản nháp không còn khả dụng hoặc đã thay đổi. Tải lại trang Import và kiểm tra lại tệp."
+
+msgid "This file has already been imported for %(formatted_date)s (import #%(active_import_number)s)."
+msgstr "Tệp này đã được nhập cho ngày %(formatted_date)s (lần nhập #%(active_import_number)s)."
+
+msgid "This page is under construction."
+msgstr "Trang này đang được xây dựng."
+
+msgid "Toggle sidebar"
+msgstr "Thu gọn hoặc mở thanh bên"
+
+msgid "Total rows removed"
+msgstr "Dòng tổng đã bỏ qua"
+
+msgid "Transport operations"
+msgstr "Hoạt động vận tải"
+
+msgid "Truck code must be %(limit)s characters or fewer."
+msgstr "Mã xe không được dài quá %(limit)s ký tự."
+
+msgid "Unique deliveries"
+msgstr "Delivery duy nhất"
+
+msgid "Unique shipments"
+msgstr "Shipment duy nhất"
+
+msgid "Upload an Excel file (.xlsx)."
+msgstr "Tải lên tệp Excel (.xlsx)."
+
+msgid "Upload workbook"
+msgstr "Tải workbook lên"
+
+msgid "Uploaded %(uploaded_time)s"
+msgstr "Tải lên lúc %(uploaded_time)s"
+
+msgid "Use a demo account created by your administrator."
+msgstr "Dùng tài khoản demo do quản trị viên tạo."
+
+msgid "Use file date"
+msgstr "Dùng ngày trong tệp"
+
+msgid "User avatar for %(username)s"
+msgstr "Ảnh đại diện của %(username)s"
+
+msgid "Username"
+msgstr "Tên đăng nhập"
+
+msgid "Using:"
+msgstr "Đang dùng:"
+
+msgid "Valid"
+msgstr "Hợp lệ"
+
+msgid "Valid rows"
+msgstr "Dòng hợp lệ"
+
+msgid "Validate and preview a warehouse shipment workbook before processing."
+msgstr "Kiểm tra và xem trước workbook đơn hàng kho trước khi xử lý."
+
+msgid "Validating workbook…"
+msgstr "Đang kiểm tra workbook…"
+
+msgid "Validation passed. Ready to import."
+msgstr "Kiểm tra thành công. Sẵn sàng nhập."
+
+msgid "Validation results"
+msgstr "Kết quả kiểm tra"
+
+msgid "Validation results will appear here."
+msgstr "Kết quả kiểm tra sẽ hiển thị tại đây."
+
+msgid "Vietnamese"
+msgstr "Tiếng Việt"
+
+msgid "View recent file import"
+msgstr "Xem các lần nhập gần đây"
+
+msgid "View statement"
+msgstr "Xem bảng kê"
+
+msgid "View statement %(delivery_date)s"
+msgstr "Xem bảng kê ngày %(delivery_date)s"
+
+msgid "Vin PDFs have no text (scanned images; OCR is not supported):"
+msgstr "PDF Vin không có văn bản (ảnh quét; không hỗ trợ OCR):"
+
+msgid "Vin PO does not end with 10 digits"
+msgstr "PO Vin không kết thúc bằng 10 chữ số"
+
+msgid "Warnings"
+msgstr "Cảnh báo"
+
+msgid "Warnings (%(count)s)"
+msgstr "Cảnh báo (%(count)s)"
+
+msgid "Welcome back"
+msgstr "Chào mừng bạn quay lại"
+
+msgid "Workbook preview table; scroll horizontally to view all columns"
+msgstr "Bảng xem trước workbook; cuộn ngang để xem tất cả cột"
+
+msgid "and %(count)s more"
+msgstr "và %(count)s mục khác"
+
+msgid "— Choose a file —"
+msgstr "— Chọn tệp —"
+
+msgid "The username or password is incorrect. Please try again."
+msgstr "Tên đăng nhập hoặc mật khẩu không đúng. Vui lòng thử lại."
+
+msgid "Expand sidebar"
+msgstr "Mở rộng thanh bên"
+
+msgid "Statement filters"
+msgstr "Bộ lọc bảng kê"
+
+msgid "Delete only your import history, shipment rows, and statement data? This will not affect other users. This cannot be undone."
+msgstr "Xóa lịch sử nhập, dòng đơn hàng và dữ liệu bảng kê của bạn? Dữ liệu của người dùng khác không bị ảnh hưởng. Thao tác này không thể hoàn tác."
+
+msgid "Light theme"
+msgstr "Giao diện sáng"
+
+msgid "Dark theme"
+msgstr "Giao diện tối"

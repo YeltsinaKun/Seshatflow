@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, date, datetime
 from io import BytesIO
 from unittest.mock import patch
 
@@ -10,6 +10,7 @@ from django.utils import timezone
 from openpyxl import Workbook
 
 from documents.models import ImportBatch, PendingImport
+from documents.services.statement_date import statement_date_for_import
 
 
 def make_workbook(rows, sheet_name="Warehouse"):
@@ -53,13 +54,56 @@ class ShipmentImportViewTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "documents/import.html")
-        self.assertContains(response, f'value="{timezone.localdate():%Y-%m-%d}"')
+        self.assertContains(response, f'value="{statement_date_for_import():%Y-%m-%d}"')
         self.assertContains(response, 'accept=".xlsx"')
         self.assertContains(response, 'hx-encoding="multipart/form-data"')
         self.assertContains(response, 'hx-target="#import-result"')
         self.assertContains(response, 'hx-trigger="change from:#workbook-file"')
         self.assertNotContains(response, ">Validate</button>")
         self.assertContains(response, 'name="csrfmiddlewaretoken"')
+
+    def test_import_page_prefills_dispatch_date_from_saigon_local_time(self):
+        with patch(
+            "documents.services.statement_date.timezone.now",
+            return_value=datetime(2026, 12, 26, 12, 0, tzinfo=UTC),
+        ):
+            response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="2026-12-27"')
+
+    def test_statement_date_uses_saigon_noon_cutoff_and_calendar_rollover(self):
+        cases = (
+            (datetime(2026, 12, 26, 4, 59, tzinfo=UTC), date(2026, 12, 26)),
+            (datetime(2026, 12, 26, 5, 0, tzinfo=UTC), date(2026, 12, 27)),
+            (datetime(2026, 12, 26, 12, 0, tzinfo=UTC), date(2026, 12, 27)),
+            (datetime(2026, 12, 26, 17, 30, tzinfo=UTC), date(2026, 12, 27)),
+            (datetime(2026, 12, 31, 12, 0, tzinfo=UTC), date(2027, 1, 1)),
+        )
+
+        for instant, expected in cases:
+            with self.subTest(instant=instant):
+                self.assertEqual(statement_date_for_import(instant), expected)
+
+    def test_upload_without_selected_date_uses_dispatch_date_default(self):
+        upload = make_upload("DON_HANG_FAKE.xlsx", [self.headers, self.valid_row])
+
+        with patch(
+            "documents.services.statement_date.timezone.now",
+            return_value=datetime(2026, 12, 26, 17, 30, tzinfo=UTC),
+        ):
+            response = self.client.post(
+                self.url,
+                {"workbook": upload, "action": "validate"},
+                HTTP_HX_REQUEST="true",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'value="2026-12-27"')
+        self.assertEqual(
+            PendingImport.objects.get(user=self.user).statement_date,
+            date(2026, 12, 27),
+        )
 
     def test_no_file_returns_400_fragment(self):
         response = self.client.post(self.url, {}, HTTP_HX_REQUEST="true")
@@ -131,7 +175,7 @@ class ShipmentImportViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(
             response,
-            "The date in the file name is 11/12/2026, but the selected statement date is",
+            "The date in the file name is 11/12/2026, but the selected delivery date is",
         )
         self.assertContains(response, "10/12/2026</span>. Choose which date to use.")
         self.assertContains(response, "Keep selected date")
@@ -149,7 +193,7 @@ class ShipmentImportViewTests(TestCase):
         self.assertContains(restored, 'value="2026-12-10"')
         self.assertContains(
             restored,
-            "The date in the file name is 11/12/2026, but the selected statement date is",
+            "The date in the file name is 11/12/2026, but the selected delivery date is",
         )
         self.assertContains(restored, "10/12/2026</span>. Choose which date to use.")
 
@@ -168,7 +212,7 @@ class ShipmentImportViewTests(TestCase):
             saved,
             f'href="{reverse("documents:shipment_statement")}?date=2026-12-10&amp;batch=',
         )
-        self.assertContains(saved, "Xem bảng kê 10/12/2026")
+        self.assertContains(saved, "View statement 10/12/2026")
         self.assertFalse(PendingImport.objects.exists())
 
     @patch("documents.import_views.timezone.localdate", return_value=date(2026, 12, 13))

@@ -1,20 +1,21 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Import · Documents · Docs Hub{% endblock %}
+{% block title %}{% trans "Import" %} · {% trans "Documents" %} · Docs Hub{% endblock %}
 
 {% block content %}
-  <main class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8" aria-labelledby="page-title">
+  <main class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8" data-fluid-content="import" aria-labelledby="page-title">
     <header class="mb-6">
-      <p class="mb-1 text-xs font-medium text-slate-500">Documents <span class="px-1">/</span> Shipment</p>
-      <h1 id="page-title" class="text-2xl font-bold tracking-tight text-slate-900">Import</h1>
-      <p class="mt-2 text-sm text-slate-600">Validate and preview a warehouse shipment workbook before processing.</p>
+      <p class="mb-1 text-xs font-medium text-slate-500">{% trans "Documents" %} <span class="px-1">/</span> {% trans "Shipment" %}</p>
+      <h1 id="page-title" class="text-2xl font-bold tracking-tight text-slate-900">{% trans "Import" %}</h1>
+      <p class="mt-2 text-sm text-slate-600" data-fluid-readable>{% trans "Validate and preview a warehouse shipment workbook before processing." %}</p>
     </header>
 
     <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6" aria-labelledby="upload-heading">
-      <h2 id="upload-heading" class="text-sm font-semibold text-slate-900">Upload workbook</h2>
-      <p class="mt-1 text-xs leading-5 text-slate-500">An .xlsx file can be up to 10 MB. A validated workbook stays in your draft for up to 7 days, until you import or discard it.</p>
+      <h2 id="upload-heading" class="text-sm font-semibold text-slate-900">{% trans "Upload workbook" %}</h2>
+      <p class="mt-1 text-xs leading-5 text-slate-500" data-fluid-readable>{% trans "An .xlsx file can be up to 10 MB. A validated workbook stays in your draft for up to 7 days, until you import or discard it." %}</p>
 
-      <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end" data-fluid-form>
         {% include "documents/partials/statement_date_input.html" with selected_date=selected_date %}
 
         <form id="shipment-import-upload-form" method="post" action="{% url 'documents:shipment_import' %}"
@@ -30,13 +31,13 @@
           {% csrf_token %}
           <input type="hidden" name="action" value="validate">
           <label for="workbook-file" class="block min-w-0">
-            <span class="mb-1.5 block text-xs font-medium text-slate-700">Shipment workbook (.xlsx)</span>
+            <span class="mb-1.5 block text-xs font-medium text-slate-700">{% trans "Shipment workbook (.xlsx)" %}</span>
             <input id="workbook-file" name="workbook" type="file" accept=".xlsx"
                    class="block min-h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white text-sm text-slate-700 file:mr-3 file:h-10 file:border-0 file:bg-slate-50 file:px-3 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-primary-light focus:outline-none focus:ring-2 focus:ring-primary-light">
           </label>
         </form>
       </div>
-      <p id="import-upload-indicator" class="htmx-indicator mt-2 text-xs text-primary" role="status">Validating workbook…</p>
+      <p id="import-upload-indicator" class="htmx-indicator mt-2 text-xs text-primary" role="status">{% trans "Validating workbook…" %}</p>
     </section>
 
     <form id="shipment-import-actions" method="post" action="{% url 'documents:shipment_import' %}"
@@ -46,13 +47,13 @@
           hx-indicator="#import-actions-indicator"
           hx-on::before-swap="if (event.detail.xhr.status === 400) event.detail.shouldSwap = true">
       {% csrf_token %}
-      <p id="import-actions-indicator" class="htmx-indicator mt-3 text-xs text-primary" role="status">Processing import…</p>
+      <p id="import-actions-indicator" class="htmx-indicator mt-3 text-xs text-primary" role="status">{% trans "Processing import…" %}</p>
       <div id="import-result" class="mt-5 min-w-0" aria-live="polite" aria-atomic="true">
         {% if result or error_message %}
           {% include "documents/partials/import_result.html" %}
         {% else %}
           <p class="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
-            Validation results will appear here.
+            {% trans "Validation results will appear here." %}
           </p>
         {% endif %}
       </div>

@@ -35,6 +35,16 @@ class SnapshotSheet:
     warning_total: int
     is_valid: bool
 
+    @property
+    def description_column_index(self):
+        for index, column in enumerate(self.preview_columns):
+            header_key = "".join(
+                character for character in column.casefold() if character.isalnum()
+            )
+            if header_key in {"description", "materialdesc"}:
+                return index
+        return -1
+
 
 @dataclass(frozen=True)
 class SnapshotResult:
