@@ -57,7 +57,7 @@ def _write_text_pdf(path: Path, page_texts: list[str]) -> None:
 
 def _build_order_xlsx(rows_by_sheet: dict[str, list[tuple]]) -> bytes:
     """rows: (delivery, name_ship, street, po, shipment, style) or 5-tuple without street.
-    style in red/yellow/plain. Colors the Delivery cell only."""
+    style in red/yellow/both/plain. Colors the Delivery cell only."""
     wb = Workbook()
     first = True
     for sheet_name, rows in rows_by_sheet.items():
@@ -79,6 +79,9 @@ def _build_order_xlsx(rows_by_sheet: dict[str, list[tuple]]) -> bytes:
             if style == "red":
                 cell.font = Font(color="FF0000")
             elif style == "yellow":
+                cell.fill = PatternFill(fill_type="solid", start_color="FFFF00", end_color="FFFF00")
+            elif style == "both":
+                cell.font = Font(color="FF0000")
                 cell.fill = PatternFill(fill_type="solid", start_color="FFFF00", end_color="FFFF00")
     buf = io.BytesIO()
     wb.save(buf)
@@ -176,7 +179,10 @@ class PrintPOServiceTests(TestCase):
             ["1226000001", "1226000002", "1226000004", "1226000005"],
         )
         self.assertEqual([d.sheet for d in deliveries], ["HCM", "HCM", "MK", "MK"])
-        self.assertEqual([d.color for d in deliveries], ["red", "yellow", "red", "red"])
+        self.assertEqual(
+            [(d.needs_po, d.needs_bb) for d in deliveries],
+            [(True, False), (False, True), (True, False), (True, False)],
+        )
         self.assertEqual(deliveries[1].street, "123 Street")
 
     def test_rejects_file_without_colored_delivery(self):
@@ -414,6 +420,61 @@ class PrintPOServiceTests(TestCase):
             self.assertEqual(report.rows[0].status, "manual")
             self.assertEqual(report.rows[0].source_label, "Xử lý tay")
 
+    def test_red_and_yellow_same_cell_both_flags(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "po.pdf", ["PO 2651061133764"])
+            xlsx = _build_order_xlsx(
+                {
+                    "HCM": [
+                        ("D1", "BIG C AN LAC", "", "NOTIEN-2651061133764-ANLAC", "S1", "both"),
+                        ("D2", "MESA", "", "PO-1111", "S1", "yellow"),
+                    ]
+                }
+            )
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+            self.assertEqual(deliveries[0].needs_po, True)
+            self.assertEqual(deliveries[0].needs_bb, True)
+            self.assertEqual(deliveries[1].needs_po, False)
+            self.assertEqual(deliveries[1].needs_bb, True)
+            scan = scan_po_folder(str(root))
+            report = match_po_deliveries(deliveries, scan, duplex=True)
+            by_deliv = {r.delivery: r for r in report.rows}
+            self.assertEqual(by_deliv["D1"].status, "found")
+            self.assertEqual(by_deliv["D2"].status, "bb_only")
+
+    def test_aeon_selected_choice_applies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "a.pdf", ["page1", "PO 123456", "page3"])
+            _write_text_pdf(root / "b.pdf", ["PO 123456", "page2"])
+            xlsx = _build_order_xlsx({"HCM": [("D1", "AEON STORE", "", "PO-123456", "S1", "red")]})
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+            scan = scan_po_folder(str(root))
+            chosen = str((root / "b.pdf").resolve())
+            report = match_po_deliveries(
+                deliveries, scan, duplex=True, selected_choices={"D1": chosen}
+            )
+            self.assertEqual(report.rows[0].status, "found")
+            self.assertEqual(report.rows[0].source_label, "b.pdf")
+            self.assertEqual(report.rows[0].pages, [1])
+
+    def test_fallback_selected_choice_applies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "a.pdf", ["PO 182461"])
+            _write_text_pdf(root / "b.pdf", ["PO 182461"])
+            xlsx = _build_order_xlsx({"HCM": [("D1", "KHAC HANG", "", "0182461", "S1", "red")]})
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+            scan = scan_po_folder(str(root))
+            chosen = str((root / "b.pdf").resolve())
+            report = match_po_deliveries(
+                deliveries, scan, duplex=True, selected_choices={"D1": chosen}
+            )
+            self.assertEqual(report.rows[0].status, "found")
+            self.assertEqual(report.rows[0].source_label, "b.pdf")
+            self.assertEqual(report.rows[0].pages, [1])
+
 
 class PrintPOViewTests(TestCase):
     def setUp(self):
@@ -435,6 +496,32 @@ class PrintPOViewTests(TestCase):
         self.assertIn("Print PO", html)
         self.assertIn('aria-current="page"', html)
         self.assertLess(html.index("Print PO"), html.index("data-statement-nav"))
+
+    def test_hx_request_returns_results_partial(self):
+        self.client.force_login(self.user)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "po.pdf", ["PO 2651061133764"])
+            xlsx_bytes = _build_order_xlsx(
+                {
+                    "HCM": [
+                        ("D1", "BIG C AN LAC", "", "NOTIEN-2651061133764-ANLAC", "S1", "red"),
+                    ]
+                }
+            )
+            upload = SimpleUploadedFile(
+                "Don_21.12.xlsx",
+                xlsx_bytes,
+                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+            resp = self.client.post(
+                reverse("documents:print_po"),
+                {"order_file": upload, "folder_path": str(root), "duplex": "on"},
+                HTTP_HX_REQUEST="true",
+            )
+            self.assertEqual(resp.status_code, 200)
+            self.assertIn("report_po", resp.context)
+            self.assertContains(resp, "D1")
 
     def test_post_and_download_pdf(self):
         self.client.force_login(self.user)
@@ -470,6 +557,31 @@ class PrintPOViewTests(TestCase):
             self.assertEqual(dl["Content-Type"], "application/pdf")
             self.assertIn("PO_21.12.pdf", dl["Content-Disposition"])
             self.assertEqual(len(PdfReader(io.BytesIO(dl.content)).pages), 2)
+
+    def test_download_unchosen_returns_400_without_translate_crash(self):
+        self.client.force_login(self.user)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "a.pdf", ["PO 182461"])
+            _write_text_pdf(root / "b.pdf", ["PO 182461"])
+            xlsx_bytes = _build_order_xlsx(
+                {"HCM": [("D1", "KHAC HANG", "", "0182461", "S1", "red")]}
+            )
+            upload = SimpleUploadedFile(
+                "Don_21.12.xlsx",
+                xlsx_bytes,
+                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+            self.client.post(
+                reverse("documents:print_po"),
+                {"order_file": upload, "folder_path": str(root)},
+                HTTP_HX_REQUEST="true",
+            )
+            dl = self.client.post(
+                reverse("documents:print_po_download"), {"folder_path": str(root)}
+            )
+            self.assertEqual(dl.status_code, 400)
+            self.assertIn("D1", dl.content.decode("utf-8"))
 
 
 class PrintPOMissingTests(TestCase):

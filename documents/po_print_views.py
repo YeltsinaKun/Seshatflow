@@ -64,10 +64,10 @@ def _output_filename(excel_name: str) -> str:
 
 
 def _deliveries_to_bb(deliveries):
-    """Map yellow OrderDeliveries to BBDeliveries preserving order."""
+    """Map BB-needed OrderDeliveries (needs_bb) to BBDeliveries preserving order."""
     bb: list[BBDelivery] = []
     for d in deliveries:
-        if d.color != "yellow":
+        if not d.needs_bb:
             continue
         bb.append(
             BBDelivery(
@@ -215,6 +215,9 @@ def print_po(request: HttpRequest) -> HttpResponse:
                     context["merged_rows"] = merged_rows
                     context["manual_rows"] = [r for r in report_po.rows if r.status == "manual"]
 
+                if request.headers.get("HX-Request") == "true":
+                    return render(request, "documents/partials/po_print_results.html", context)
+
     return render(request, "documents/print_po.html", context)
 
 
@@ -230,7 +233,7 @@ def print_po_download(request: HttpRequest) -> HttpResponse:
     include_placeholder = request.POST.get("include_placeholder") == "on"
     selected_choices = _extract_selected_choices(request.POST)
 
-    report_po, _, err = _build_reports_from_inputs(
+    report_po, _report_bb, err = _build_reports_from_inputs(
         excel_path=excel_path,
         folder_path=folder_path,
         bb_folder_path=request.POST.get("bb_folder_path", "").strip(),
@@ -238,18 +241,16 @@ def print_po_download(request: HttpRequest) -> HttpResponse:
         selected_choices=selected_choices,
     )
     if err or report_po is None:
-        _translate = _ if callable(_) else (lambda m: m)
         return HttpResponse(
-            _translate("Could not create the PDF file."),
+            _("Could not create the PDF file."),
             status=400,
             content_type="text/plain; charset=utf-8",
         )
 
     unchosen = [row.delivery for row in report_po.rows if row.status == "choose"]
     if unchosen:
-        _translate = _ if callable(_) else (lambda m: m)
         return HttpResponse(
-            _translate("Choose a file for these deliveries first: %(deliveries)s")
+            _("Choose a file for these deliveries first: %(deliveries)s")
             % {"deliveries": ", ".join(unchosen)},
             status=400,
             content_type="text/plain; charset=utf-8",

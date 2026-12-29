@@ -47,7 +47,8 @@ class OrderDelivery:
     is_vin: bool
     is_mega: bool
     lookup_key: str
-    color: str
+    needs_po: bool
+    needs_bb: bool
     key_error: str = ""
 
 
@@ -362,7 +363,8 @@ def read_colored_deliveries(file_obj: Any) -> list[OrderDelivery]:
                     continue
                 seen_deliveries.add(deliv_str)
 
-                color = "red" if is_red else "yellow"
+                needs_po = is_red
+                needs_bb = is_yellow
                 customer = (
                     str(ws.cell(row=row_idx, column=name_col).value or "").strip()
                     if name_col
@@ -395,7 +397,8 @@ def read_colored_deliveries(file_obj: Any) -> list[OrderDelivery]:
                         is_vin=is_vin,
                         is_mega=is_mega,
                         lookup_key=key,
-                        color=color,
+                        needs_po=needs_po,
+                        needs_bb=needs_bb,
                         key_error=key_error,
                     )
                 )
@@ -620,7 +623,7 @@ def match_po_deliveries(
             )
             continue
 
-        if d.color == "yellow":
+        if d.needs_bb and not d.needs_po:
             rows.append(
                 MatchRow(
                     index=d.index,
@@ -722,6 +725,14 @@ def match_po_deliveries(
                     )
                 )
                 continue
+            chosen_path = selected.get(d.delivery)
+            if chosen_path:
+                chosen_matching = [(p, pg) for p, pg in matching_files if str(p) == chosen_path]
+                if chosen_matching:
+                    pdf_path, pages = chosen_matching[0]
+                    c = _candidate_from_path(pdf_path, scan.root)
+                    rows.append(_found_row(d, c, pages=pages))
+                    continue
             if len(matching_files) == 1:
                 pdf_path, pages = matching_files[0]
                 c = _candidate_from_path(pdf_path, scan.root)
@@ -797,6 +808,14 @@ def match_po_deliveries(
                     )
                 )
                 continue
+            chosen_path = selected.get(d.delivery)
+            if chosen_path:
+                chosen_matching = [(p, pg) for p, pg in matching_files if str(p) == chosen_path]
+                if chosen_matching:
+                    pdf_path, pages = chosen_matching[0]
+                    c = _candidate_from_path(pdf_path, scan.root)
+                    rows.append(_found_row(d, c, pages=pages))
+                    continue
             if len(matching_files) == 1:
                 pdf_path, pages = matching_files[0]
                 c = _candidate_from_path(pdf_path, scan.root)
@@ -953,5 +972,5 @@ def clear_vin_cache() -> None:
 
 
 def yellow_deliveries(deliveries: list[OrderDelivery]) -> list[OrderDelivery]:
-    """Return yellow-background (BB-needed) deliveries in order."""
-    return [d for d in deliveries if d.color == "yellow"]
+    """Return BB-needed deliveries (needs_bb) in order."""
+    return [d for d in deliveries if d.needs_bb]
