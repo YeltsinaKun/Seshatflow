@@ -18,7 +18,7 @@ from documents.services.po_print import (
     PrintPOReport,
     match_po_deliveries,
     merge_po_pdf,
-    read_red_deliveries,
+    read_colored_deliveries,
     scan_po_folder,
 )
 
@@ -75,7 +75,7 @@ def _build_report_from_inputs(
         return None, str(exc)
 
     try:
-        deliveries = read_red_deliveries(excel_path)
+        deliveries = read_colored_deliveries(excel_path)
     except Exception as exc:
         return None, _("Could not read the Excel file: %(error)s") % {"error": exc}
 

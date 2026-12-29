@@ -22,7 +22,7 @@ from documents.services.po_print import (
     match_other_pdf_by_key,
     match_po_deliveries,
     merge_po_pdf,
-    read_red_deliveries,
+    read_colored_deliveries,
     scan_po_folder,
     validate_folder_path,
 )
@@ -54,8 +54,9 @@ def _write_text_pdf(path: Path, page_texts: list[str]) -> None:
         writer.write(handle)
 
 
-def _build_order_xlsx(rows_by_sheet: dict[str, list[tuple[str, str, str, str, str]]]) -> bytes:
-    """rows: (delivery, name_ship, po, shipment, style), style in red/yellow/plain."""
+def _build_order_xlsx(rows_by_sheet: dict[str, list[tuple]]) -> bytes:
+    """rows: (delivery, name_ship, street, po, shipment, style) or 5-tuple without street.
+    style in red/yellow/plain. Colors the Delivery cell only."""
     wb = Workbook()
     first = True
     for sheet_name, rows in rows_by_sheet.items():
@@ -65,9 +66,14 @@ def _build_order_xlsx(rows_by_sheet: dict[str, list[tuple[str, str, str, str, st
             first = False
         else:
             ws = wb.create_sheet(title=sheet_name)
-        ws.append(["Delivery", "Name ship", "PO", "Shipment"])
-        for row_idx, (deliv, customer, po, shipment, style) in enumerate(rows, start=2):
-            ws.append([deliv, customer, po, shipment])
+        ws.append(["Delivery", "Name ship", "Street", "PO", "Shipment"])
+        for row_idx, row in enumerate(rows, start=2):
+            if len(row) == 6:
+                deliv, customer, street, po, shipment, style = row
+            else:
+                deliv, customer, po, shipment, style = row
+                street = ""
+            ws.append([deliv, customer, street, po, shipment])
             cell = ws.cell(row=row_idx, column=1)
             if style == "red":
                 cell.font = Font(color="FF0000")
@@ -150,23 +156,37 @@ class PrintPOServiceTests(TestCase):
         xlsx = _build_order_xlsx(
             {
                 "HCM": [
-                    ("1226000001", "BIG C AN LAC", "NOTIEN-2651061133764-ANLAC", "S1", "red"),
-                    ("1226000001", "BIG C AN LAC", "NOTIEN-2651061133764-ANLAC", "S1", "red"),
-                    ("1226000002", "MESA", "PO-1111", "S1", "yellow"),
-                    ("1226000003", "GOLDEN GATE", "PO-2222", "S1", "plain"),
-                    ("1226000001 Total", "", "", "", "red"),
+                    ("1226000001", "BIG C AN LAC", "", "NOTIEN-2651061133764-ANLAC", "S1", "red"),
+                    ("1226000001", "BIG C AN LAC", "", "NOTIEN-2651061133764-ANLAC", "S1", "red"),
+                    ("1226000002", "MESA", "123 Street", "PO-1111", "S1", "yellow"),
+                    ("1226000003", "GOLDEN GATE", "", "PO-2222", "S1", "plain"),
+                    ("1226000001 Total", "", "", "", "", "red"),
                 ],
                 "MK": [
-                    ("1226000004", "KICHI-KICHI", "notien", "S2", "red"),
-                    ("1226000005", "MEGA", "12367150", "S2", "red"),
+                    ("1226000004", "KICHI-KICHI", "", "notien", "S2", "red"),
+                    ("1226000005", "MEGA", "", "12367150", "S2", "red"),
                 ],
             }
         )
-        deliveries = read_red_deliveries(io.BytesIO(xlsx))
+        deliveries = read_colored_deliveries(io.BytesIO(xlsx))
         self.assertEqual(
-            [d.delivery for d in deliveries], ["1226000001", "1226000004", "1226000005"]
+            [d.delivery for d in deliveries], ["1226000001", "1226000002", "1226000004", "1226000005"]
         )
-        self.assertEqual([d.sheet for d in deliveries], ["HCM", "MK", "MK"])
+        self.assertEqual([d.sheet for d in deliveries], ["HCM", "HCM", "MK", "MK"])
+        self.assertEqual([d.color for d in deliveries], ["red", "yellow", "red", "red"])
+        self.assertEqual(deliveries[1].street, "123 Street")
+
+    def test_rejects_file_without_colored_delivery(self):
+        xlsx = _build_order_xlsx(
+            {
+                "HCM": [
+                    ("1226000001", "BIG C AN LAC", "", "PO-1111", "S1", "plain"),
+                ],
+            }
+        )
+        with self.assertRaises(ValueError) as ctx:
+            read_colored_deliveries(io.BytesIO(xlsx))
+        self.assertIn("File chưa tô màu", str(ctx.exception))
 
     def test_vin_indexing_and_duplex_merge(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -205,7 +225,7 @@ class PrintPOServiceTests(TestCase):
                     ]
                 }
             )
-            deliveries = read_red_deliveries(io.BytesIO(xlsx))
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
             scan = scan_po_folder(str(root))
             report = match_po_deliveries(deliveries, scan, duplex=True)
 
@@ -307,7 +327,7 @@ class PrintPOMissingTests(TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "PO_225005.pdf").write_bytes(b"not a pdf")
-            deliveries = read_red_deliveries(
+            deliveries = read_colored_deliveries(
                 io.BytesIO(
                     _build_order_xlsx({"HCM": [("D1", "SATRA", "P-005665005", "S1", "red")]})
                 )

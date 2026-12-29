@@ -39,11 +39,13 @@ class OrderDelivery:
     sheet: str
     delivery: str
     customer: str
+    street: str
     po_raw: str
     shipment: str
     is_vin: bool
     is_mega: bool
     lookup_key: str
+    color: str
     key_error: str = ""
 
 
@@ -131,6 +133,17 @@ def _is_red_font(cell: Any) -> bool:
     return rgb.endswith("FF0000") and rgb != "000000"
 
 
+def _is_yellow_fill(cell: Any) -> bool:
+    fill = getattr(cell, "fill", None)
+    if fill is None:
+        return False
+    fg = getattr(fill, "fgColor", None)
+    if fg is None or getattr(fg, "type", None) != "rgb":
+        return False
+    rgb = str(fg.rgb or "").strip().upper()
+    return rgb.endswith("FFFF00") and rgb != "000000"
+
+
 def _is_total_row(value: Any) -> bool:
     if value is None:
         return False
@@ -188,11 +201,16 @@ def _resolve_headers(ws: Any) -> dict[str, int]:
             headers["po"] = col_idx
         elif norm in ("shipment", "chuyen", "so chuyen"):
             headers["shipment"] = col_idx
+        elif norm in ("street", "dia chi", "địa chỉ"):
+            headers["street"] = col_idx
     return headers
 
 
-def read_red_deliveries(file_obj: Any) -> list[OrderDelivery]:
-    """Read red-font Deliveries from HCM and MK sheets in order, deduplicating Delivery codes."""
+def read_colored_deliveries(file_obj: Any) -> list[OrderDelivery]:
+    """Read red and yellow Deliveries from HCM and MK sheets in order, deduplicating Delivery codes.
+
+    Red font => needs PO. Yellow fill => needs BB. Raises ValueError if no colored Delivery exists.
+    """
     wb = load_workbook(file_obj, data_only=True)
     seen_deliveries: set[str] = set()
     deliveries: list[OrderDelivery] = []
@@ -207,6 +225,7 @@ def read_red_deliveries(file_obj: Any) -> list[OrderDelivery]:
             if not deliv_col:
                 continue
             name_col = headers.get("name_ship")
+            street_col = headers.get("street")
             po_col = headers.get("po")
             ship_col = headers.get("shipment")
 
@@ -217,7 +236,10 @@ def read_red_deliveries(file_obj: Any) -> list[OrderDelivery]:
                     continue
                 if _is_total_row(raw_deliv):
                     continue
-                if not _is_red_font(deliv_cell):
+
+                is_red = _is_red_font(deliv_cell)
+                is_yellow = _is_yellow_fill(deliv_cell)
+                if not (is_red or is_yellow):
                     continue
 
                 deliv_str = str(raw_deliv).strip()
@@ -227,18 +249,22 @@ def read_red_deliveries(file_obj: Any) -> list[OrderDelivery]:
                     continue
                 seen_deliveries.add(deliv_str)
 
+                color = "red" if is_red else "yellow"
                 customer = (
                     str(ws.cell(row=row_idx, column=name_col).value or "").strip()
                     if name_col
+                    else ""
+                )
+                street = (
+                    str(ws.cell(row=row_idx, column=street_col).value or "").strip()
+                    if street_col
                     else ""
                 )
                 po_raw = (
                     str(ws.cell(row=row_idx, column=po_col).value or "").strip() if po_col else ""
                 )
                 shipment = (
-                    str(ws.cell(row=row_idx, column=ship_col).value or "").strip()
-                    if ship_col
-                    else ""
+                    str(ws.cell(row=row_idx, column=ship_col).value or "").strip() if ship_col else ""
                 )
                 key, is_vin, is_mega, key_error = compute_lookup_key(po_raw, customer)
 
@@ -248,16 +274,21 @@ def read_red_deliveries(file_obj: Any) -> list[OrderDelivery]:
                         sheet=sheet_name.strip(),
                         delivery=deliv_str,
                         customer=customer,
+                        street=street,
                         po_raw=po_raw,
                         shipment=shipment,
                         is_vin=is_vin,
                         is_mega=is_mega,
                         lookup_key=key,
+                        color=color,
                         key_error=key_error,
                     )
                 )
     finally:
         wb.close()
+
+    if not deliveries:
+        raise ValueError(_("File chưa tô màu"))
 
     return deliveries
 
