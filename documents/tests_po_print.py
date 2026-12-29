@@ -522,6 +522,64 @@ class PrintPOViewTests(TestCase):
             self.assertEqual(resp.status_code, 200)
             self.assertIn("report_po", resp.context)
             self.assertContains(resp, "D1")
+            self.assertNotIn("<html", resp.content.decode("utf-8"))
+
+    def test_hx_request_without_file_returns_partial_not_full_html(self):
+        self.client.force_login(self.user)
+        resp = self.client.post(
+            reverse("documents:print_po"),
+            {"folder_path": str(tempfile.mkdtemp()), "duplex": "on"},
+            HTTP_HX_REQUEST="true",
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("report_po", resp.context)
+        self.assertNotIn("<html", resp.content.decode("utf-8"))
+
+    def test_merged_rows_red_and_yellow_shows_bb_file(self):
+        self.client.force_login(self.user)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "po.pdf", ["PO 2651061133764"])
+            _write_text_pdf(root / "bb.pdf", ["So giao nhan: 1226257683"])
+            _write_text_pdf(root / "bb2.pdf", ["So giao nhan: 1226257684"])
+            xlsx_bytes = _build_order_xlsx(
+                {
+                    "HCM": [
+                        (
+                            "1226257683",
+                            "BIG C AN LAC",
+                            "",
+                            "NOTIEN-2651061133764-ANLAC",
+                            "S1",
+                            "both",
+                        ),
+                        ("1226257684", "MESA", "", "PO-1111", "S1", "yellow"),
+                    ]
+                }
+            )
+            upload = SimpleUploadedFile(
+                "Don_21.12.xlsx",
+                xlsx_bytes,
+                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+            resp = self.client.post(
+                reverse("documents:print_po"),
+                {
+                    "order_file": upload,
+                    "folder_path": str(root),
+                    "bb_folder_path": str(root),
+                    "duplex": "on",
+                },
+                HTTP_HX_REQUEST="true",
+            )
+            self.assertEqual(resp.status_code, 200)
+            merged = resp.context["merged_rows"]
+            by_deliv = {item["row"].delivery: item for item in merged}
+            self.assertEqual(by_deliv["1226257683"]["row"].status, "found")
+            self.assertIsNotNone(by_deliv["1226257683"]["bb_row"])
+            self.assertEqual(by_deliv["1226257683"]["bb_row"].bb_file, "bb.pdf")
+            self.assertEqual(by_deliv["1226257684"]["row"].status, "bb_only")
+            self.assertEqual(by_deliv["1226257684"]["bb_row"].bb_file, "bb2.pdf")
 
     def test_post_and_download_pdf(self):
         self.client.force_login(self.user)

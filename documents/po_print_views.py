@@ -207,16 +207,13 @@ def print_po(request: HttpRequest) -> HttpResponse:
                     context["bb_unrecognized"] = bb_unrecognized
                     merged_rows = []
                     for row in report_po.rows:
-                        if row.status == "bb_only":
-                            bb_row = bb_by_delivery.get(row.delivery)
-                        else:
-                            bb_row = None
+                        bb_row = bb_by_delivery.get(row.delivery)
                         merged_rows.append({"row": row, "bb_row": bb_row})
                     context["merged_rows"] = merged_rows
                     context["manual_rows"] = [r for r in report_po.rows if r.status == "manual"]
 
-                if request.headers.get("HX-Request") == "true":
-                    return render(request, "documents/partials/po_print_results.html", context)
+    if request.headers.get("HX-Request") == "true":
+        return render(request, "documents/partials/po_print_results.html", context)
 
     return render(request, "documents/print_po.html", context)
 
