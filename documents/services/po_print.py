@@ -15,7 +15,7 @@ from openpyxl import load_workbook
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ContentStream, DecodedStreamObject, DictionaryObject, NameObject
 
-from documents.services.pdf_text import read_pdf_text
+from documents.services.pdf_text import read_pdf_page_texts, read_pdf_text
 
 TARGET_SHEETS = ("HCM", "MK")
 VIN_FOLDER_NAMES = frozenset({"win+", "winmart"})
@@ -70,6 +70,7 @@ class MatchRow:
     shipment: str
     lookup_key: str
     status: str  # "found" | "choose" | "manual" | "pgh"
+    street: str = ""
     source_label: str = ""
     file_path: str = ""
     pages: list[int] = field(default_factory=list)
@@ -246,6 +247,19 @@ def _match_po_in_pdf(po_raw: str, pdf_path: Path) -> bool:
     return key in _text_digit_keys(text)
 
 
+def _matching_pages_in_pdf(po_raw: str, pdf_path: Path) -> list[int]:
+    """Trả về danh sách trang (1-based) chứa khóa PO trong nội dung PDF."""
+    key = _content_lookup_key(po_raw)
+    if not key:
+        return []
+    page_texts = read_pdf_page_texts(pdf_path)
+    pages: list[int] = []
+    for idx, text in enumerate(page_texts, start=1):
+        if key in _text_digit_keys(text):
+            pages.append(idx)
+    return pages
+
+
 def _candidate_from_path(pdf_path: Path, root: Path) -> CandidateFile:
     try:
         rel_path = str(pdf_path.relative_to(root))
@@ -264,7 +278,12 @@ def _candidate_from_path(pdf_path: Path, root: Path) -> CandidateFile:
     )
 
 
-def _found_row(d: OrderDelivery, c: CandidateFile) -> MatchRow:
+def _found_row(
+    d: OrderDelivery,
+    c: CandidateFile,
+    pages: list[int] | None = None,
+    warning: str = "",
+) -> MatchRow:
     return MatchRow(
         index=d.index,
         sheet=d.sheet,
@@ -276,8 +295,9 @@ def _found_row(d: OrderDelivery, c: CandidateFile) -> MatchRow:
         status="found",
         source_label=c.name,
         file_path=c.path,
-        pages=list(range(1, c.page_count + 1)),
-        page_count=c.page_count,
+        pages=pages if pages is not None else list(range(1, c.page_count + 1)),
+        page_count=len(pages) if pages is not None else c.page_count,
+        warning=warning,
     )
 
 
@@ -688,21 +708,51 @@ def match_po_deliveries(
 
         # Non-Vin customers
         if _is_aeon_customer(d.customer):
-            matched_path = None
+            # AEON: dò nội dung từng trang, không dựa vào tên file
+            matching_files: list[tuple[Path, list[int]]] = []
             for pdf_path in scan.other_pdfs:
-                if _match_po_in_pdf(d.po_raw, pdf_path):
-                    matched_path = pdf_path
-                    break
-            if matched_path is None:
+                pages = _matching_pages_in_pdf(d.po_raw, pdf_path)
+                if pages:
+                    matching_files.append((pdf_path, pages))
+            if not matching_files:
                 rows.append(
                     _manual_row(
                         d,
-                        _("Xin sale") if _is_xin_sale_customer(d.customer) else _("Xu ly tay"),
+                        _("Xin sale") if _is_xin_sale_customer(d.customer) else _("Xử lý tay"),
                     )
                 )
                 continue
-            c = _candidate_from_path(matched_path, scan.root)
-            rows.append(_found_row(d, c))
+            if len(matching_files) == 1:
+                pdf_path, pages = matching_files[0]
+                c = _candidate_from_path(pdf_path, scan.root)
+                total_pages_pdf = len(PdfReader(str(pdf_path)).pages)
+                warning = ""
+                if len(pages) < total_pages_pdf:
+                    warning = _("Chỉ lấy %(matched)s của %(total)s trang") % {
+                        "matched": len(pages),
+                        "total": total_pages_pdf,
+                    }
+                rows.append(_found_row(d, c, pages=pages, warning=warning))
+                continue
+            # Nhiều file cùng khớp nội dung: Cần chọn
+            candidates = [
+                _candidate_from_path(pdf_path, scan.root) for pdf_path, _ in matching_files
+            ]
+            rows.append(
+                MatchRow(
+                    index=d.index,
+                    sheet=d.sheet,
+                    delivery=d.delivery,
+                    customer=d.customer,
+                    po_raw=d.po_raw,
+                    shipment=d.shipment,
+                    lookup_key=d.lookup_key,
+                    status="choose",
+                    reason=_("Found %(count)s candidate files; choose one")
+                    % {"count": len(candidates)},
+                    candidates=candidates,
+                )
+            )
             continue
 
         candidates = match_other_pdf_by_key(d.lookup_key, scan.other_pdfs, scan.root)
@@ -733,21 +783,50 @@ def match_po_deliveries(
                 continue
 
         if len(candidates) == 0:
-            matched_path = None
+            # Fallback: dò nội dung từng trang
+            matching_files = []
             for pdf_path in scan.other_pdfs:
-                if _match_po_in_pdf(d.po_raw, pdf_path):
-                    matched_path = pdf_path
-                    break
-            if matched_path is None:
+                pages = _matching_pages_in_pdf(d.po_raw, pdf_path)
+                if pages:
+                    matching_files.append((pdf_path, pages))
+            if not matching_files:
                 rows.append(
                     _manual_row(
                         d,
-                        _("Xin sale") if _is_xin_sale_customer(d.customer) else _("Xu ly tay"),
+                        _("Xin sale") if _is_xin_sale_customer(d.customer) else _("Xử lý tay"),
                     )
                 )
                 continue
-            c = _candidate_from_path(matched_path, scan.root)
-            rows.append(_found_row(d, c))
+            if len(matching_files) == 1:
+                pdf_path, pages = matching_files[0]
+                c = _candidate_from_path(pdf_path, scan.root)
+                total_pages_pdf = len(PdfReader(str(pdf_path)).pages)
+                warning = ""
+                if len(pages) < total_pages_pdf:
+                    warning = _("Chỉ lấy %(matched)s của %(total)s trang") % {
+                        "matched": len(pages),
+                        "total": total_pages_pdf,
+                    }
+                rows.append(_found_row(d, c, pages=pages, warning=warning))
+                continue
+            candidates = [
+                _candidate_from_path(pdf_path, scan.root) for pdf_path, _ in matching_files
+            ]
+            rows.append(
+                MatchRow(
+                    index=d.index,
+                    sheet=d.sheet,
+                    delivery=d.delivery,
+                    customer=d.customer,
+                    po_raw=d.po_raw,
+                    shipment=d.shipment,
+                    lookup_key=d.lookup_key,
+                    status="choose",
+                    reason=_("Found %(count)s candidate files; choose one")
+                    % {"count": len(candidates)},
+                    candidates=candidates,
+                )
+            )
             continue
 
         if len(candidates) == 1 and candidates[0].page_count > 0:
@@ -764,7 +843,7 @@ def match_po_deliveries(
                     shipment=d.shipment,
                     lookup_key=d.lookup_key,
                     status="manual",
-                    source_label=_("Xu ly tay"),
+                    source_label=_("Xử lý tay"),
                     reason=_("Could not read PDF: %(error)s") % {"error": candidates[0].name},
                 )
             )
@@ -871,3 +950,8 @@ def merge_po_pdf(
 def clear_vin_cache() -> None:
     """Clear in-memory Vin PDF parse cache (useful for tests)."""
     _VIN_FILE_CACHE.clear()
+
+
+def yellow_deliveries(deliveries: list[OrderDelivery]) -> list[OrderDelivery]:
+    """Return yellow-background (BB-needed) deliveries in order."""
+    return [d for d in deliveries if d.color == "yellow"]

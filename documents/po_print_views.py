@@ -1,4 +1,4 @@
-"""Views for the Print PO page (HTMX + PDF download)."""
+"""Views for the Print Documents page (HTMX + PDF download)."""
 
 from __future__ import annotations
 
@@ -14,8 +14,8 @@ from django.shortcuts import render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
 
+from documents.services.bb_print import BBDelivery, match_bb_deliveries, scan_bb_folder
 from documents.services.po_print import (
-    PrintPOReport,
     match_po_deliveries,
     merge_po_pdf,
     read_colored_deliveries,
@@ -26,9 +26,11 @@ MAX_EXCEL_UPLOAD_BYTES = 20 * 1024 * 1024  # 20 MB
 SESSION_EXCEL_KEY = "print_po_excel_path"
 SESSION_EXCEL_NAME_KEY = "print_po_excel_name"
 SESSION_FOLDER_KEY = "print_po_folder_path"
+SESSION_BB_FOLDER_KEY = "print_po_bb_folder_path"
 SESSION_DUPLEX_KEY = "print_po_duplex"
 SESSION_PLACEHOLDER_KEY = "print_po_placeholder"
 DATE_IN_NAME_RE = re.compile(r"(\d{2}[.\-_]\d{2})")
+EINVOICE_URL_TEMPLATE = "https://einvoice.coca-cola.com.vn/tra-cuu-hoa-don/#delivery={}"
 
 
 def _save_temp_excel(uploaded_file) -> str:
@@ -61,31 +63,69 @@ def _output_filename(excel_name: str) -> str:
     return f"PO_{datetime.now().strftime('%d.%m')}.pdf"
 
 
-def _build_report_from_inputs(
+def _deliveries_to_bb(deliveries):
+    """Map yellow OrderDeliveries to BBDeliveries preserving order."""
+    bb: list[BBDelivery] = []
+    for d in deliveries:
+        if d.color != "yellow":
+            continue
+        bb.append(
+            BBDelivery(
+                index=d.index,
+                sheet=d.sheet,
+                delivery=d.delivery,
+                customer=d.customer,
+                street=d.street,
+                po_raw=d.po_raw,
+                shipment=d.shipment,
+            )
+        )
+    return bb
+
+
+def _build_reports_from_inputs(
     excel_path: str,
     folder_path: str,
+    bb_folder_path: str,
     duplex: bool,
     selected_choices: dict[str, str] | None = None,
-) -> tuple[PrintPOReport | None, str | None]:
+):
+    """Build PO and BB reports from inputs. Returns (report_po, report_bb, error)."""
     if not excel_path or not os.path.isfile(excel_path):
-        return None, _("The uploaded order file was not found. Please select it again.")
+        return None, None, _("The uploaded order file was not found. Please select it again.")
     try:
         scan = scan_po_folder(folder_path)
     except ValueError as exc:
-        return None, str(exc)
+        return None, None, str(exc)
 
     try:
         deliveries = read_colored_deliveries(excel_path)
     except Exception as exc:
-        return None, _("Could not read the Excel file: %(error)s") % {"error": exc}
+        return None, None, _("Could not read the Excel file: %(error)s") % {"error": exc}
 
-    report = match_po_deliveries(
+    report_po = match_po_deliveries(
         deliveries=deliveries,
         scan=scan,
         duplex=duplex,
         selected_choices=selected_choices,
     )
-    return report, None
+    street_by_delivery = {d.delivery: d.street for d in deliveries}
+    for row in report_po.rows:
+        row.street = street_by_delivery.get(row.delivery, "")
+
+    report_bb = None
+    bb_error = None
+    if bb_folder_path.strip():
+        try:
+            bb_files = scan_bb_folder(bb_folder_path)
+        except ValueError as exc:
+            bb_files = []
+            bb_error = str(exc)
+        bb_deliveries = _deliveries_to_bb(deliveries)
+        report_bb = match_bb_deliveries(bb_deliveries, bb_files)
+        report_bb.bb_error = bb_error
+
+    return report_po, report_bb, None
 
 
 @login_required
@@ -94,19 +134,23 @@ def print_po(request: HttpRequest) -> HttpResponse:
     context: dict = {
         "excel_name": request.session.get(SESSION_EXCEL_NAME_KEY, ""),
         "folder_path": request.session.get(SESSION_FOLDER_KEY, ""),
+        "bb_folder_path": request.session.get(SESSION_BB_FOLDER_KEY, ""),
         "duplex": request.session.get(SESSION_DUPLEX_KEY, True),
         "include_placeholder": request.session.get(SESSION_PLACEHOLDER_KEY, False),
-        "report": None,
+        "report_po": None,
+        "report_bb": None,
         "error": None,
     }
 
     if request.method == "POST":
         folder_path = request.POST.get("folder_path", "").strip()
+        bb_folder_path = request.POST.get("bb_folder_path", "").strip()
         duplex = request.POST.get("duplex") == "on"
         include_placeholder = request.POST.get("include_placeholder") == "on"
         selected_choices = _extract_selected_choices(request.POST)
 
         context["folder_path"] = folder_path
+        context["bb_folder_path"] = bb_folder_path
         context["duplex"] = duplex
         context["include_placeholder"] = include_placeholder
 
@@ -137,21 +181,39 @@ def print_po(request: HttpRequest) -> HttpResponse:
                 context["error"] = _("Select the standard order file (.xlsx).")
             else:
                 request.session[SESSION_FOLDER_KEY] = folder_path
+                request.session[SESSION_BB_FOLDER_KEY] = bb_folder_path
                 request.session[SESSION_DUPLEX_KEY] = duplex
                 request.session[SESSION_PLACEHOLDER_KEY] = include_placeholder
-                report, err = _build_report_from_inputs(
+                report_po, report_bb, err = _build_reports_from_inputs(
                     excel_path=excel_path,
                     folder_path=folder_path,
+                    bb_folder_path=bb_folder_path,
                     duplex=duplex,
                     selected_choices=selected_choices,
                 )
-                context["report"] = report
+                context["report_po"] = report_po
+                context["report_bb"] = report_bb
                 context["error"] = err
-                if report is not None:
-                    context["manual_rows"] = [r for r in report.rows if r.status == "manual"]
-
-        if request.headers.get("HX-Request") == "true":
-            return render(request, "documents/partials/po_print_results.html", context)
+                if report_po is not None:
+                    bb_by_delivery = {}
+                    bb_unrecognized = []
+                    if report_bb is not None:
+                        for r in report_bb.rows:
+                            if r.status == "unrecognized":
+                                bb_unrecognized.append(r)
+                            else:
+                                bb_by_delivery[r.delivery] = r
+                    context["bb_by_delivery"] = bb_by_delivery
+                    context["bb_unrecognized"] = bb_unrecognized
+                    merged_rows = []
+                    for row in report_po.rows:
+                        if row.status == "bb_only":
+                            bb_row = bb_by_delivery.get(row.delivery)
+                        else:
+                            bb_row = None
+                        merged_rows.append({"row": row, "bb_row": bb_row})
+                    context["merged_rows"] = merged_rows
+                    context["manual_rows"] = [r for r in report_po.rows if r.status == "manual"]
 
     return render(request, "documents/print_po.html", context)
 
@@ -168,30 +230,33 @@ def print_po_download(request: HttpRequest) -> HttpResponse:
     include_placeholder = request.POST.get("include_placeholder") == "on"
     selected_choices = _extract_selected_choices(request.POST)
 
-    report, err = _build_report_from_inputs(
+    report_po, _, err = _build_reports_from_inputs(
         excel_path=excel_path,
         folder_path=folder_path,
+        bb_folder_path=request.POST.get("bb_folder_path", "").strip(),
         duplex=duplex,
         selected_choices=selected_choices,
     )
-    if err or report is None:
+    if err or report_po is None:
+        _translate = _ if callable(_) else (lambda m: m)
         return HttpResponse(
-            err or _("Could not create the PDF file."),
+            _translate("Could not create the PDF file."),
             status=400,
             content_type="text/plain; charset=utf-8",
         )
 
-    unchosen = [row.delivery for row in report.rows if row.status == "choose"]
+    unchosen = [row.delivery for row in report_po.rows if row.status == "choose"]
     if unchosen:
+        _translate = _ if callable(_) else (lambda m: m)
         return HttpResponse(
-            _("Choose a file for these deliveries first: %(deliveries)s")
+            _translate("Choose a file for these deliveries first: %(deliveries)s")
             % {"deliveries": ", ".join(unchosen)},
             status=400,
             content_type="text/plain; charset=utf-8",
         )
 
     pdf_bytes, _page_count = merge_po_pdf(
-        rows=report.rows,
+        rows=report_po.rows,
         duplex=duplex,
         include_missing_placeholder=include_placeholder,
     )

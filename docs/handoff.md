@@ -1,7 +1,7 @@
 # Bàn giao phiên
 
 ## Cập nhật lần cuối
-2026-12-27.
+2026-12-29.
 
 ## Trạng thái app
 - Import, bảng kê, Print PO và lựa chọn ngôn ngữ/theme đã có trong UI.
@@ -18,9 +18,17 @@
 - Server local đang chạy tại `http://127.0.0.1:8000/` để chủ dự án xem UI.
 
 ## Bước tiếp theo
-1. Chủ dự án xem Login, Import, Statement và Print PO ở Light/Dark, rồi báo điểm cần chỉnh.
-2. Chạy lại hai test `core.tests_verify_ui.VerifyUiBrowserTests` trong môi trường Chromium hoạt động.
-3. Khi kiểm trực quan và test browser hoàn tất, cập nhật trạng thái phiếu 007/008 và handoff.
+1. Chạy `.\check.ps1` đầy đủ (test + lint + format + makemigrations) trước khi báo xong phiếu 011.
+2. verify-ui ở các cỡ 911/1366/1536/1920 (chỉ chụp ảnh 1093 theo D-007; lỗi color-contrast/region là chung base template/môi trường, không do trang mới).
+3. Chủ dự án xem In chứng từ, rồi báo điểm cần chỉnh.
+4. Khi hoàn tất, cập nhật trạng thái phiếu 011 và handoff.
+
+## Phần đã làm (phiếu 011 - In chứng từ, 2026-12-29)
+- Trang In chứng từ giữ URL cũ `/documents/shipment/print-po/`, thêm ô nhập folder BB, nút "Quét lại BB", bảng gộp PO + BB (cột STT, sheet, Delivery, khách, Street, số PO, PO, BB), Delivery là link e-invoice mở tab mới và copy số, BB hiện tên file/thiếu/trùng/liệt kê file không đọc được, thanh tóm tắt (red/found/needs selection/manual/BB files/pages).
+- Quy tắc PO: AEON dò nội dung từng trang (chỉ lấy trang khớp + cảnh báo); khách khác dò tên file rồi mới dò nội dung; toàn bộ cụm số, bỏ số 0 đầu, so trọn cụm, không khớp một phần; Vin giữ nguyên; Vin/JMart/Pizza 4P's/San Hà không thấy → "Xin sale"; khác → "Xử lý tay"; Mega → "PGH"; dòng chỉ vàng không dò PO, không vào PDF PO ghép.
+- Dùng chung module đọc text PDF có cache theo (đường dẫn, thời điểm sửa file) tại documents/services/pdf_text.py.
+- i18n: thêm msgid vào locale/vi/LC_MESSAGES/django.po; `.mo` giữ bản cũ (cần `msgfmt`/`manage.py compilemessages` khi cập nhật catalog, `msgfmt` không có trong PATH máy này).
+- Test: 190 tests OK. Lint/format pass. verify-ui chụp ảnh 1093px tại docs/screenshots/print-po/1093.png.
 
 ## Đang chờ chủ dự án
 - Không có câu hỏi nghiệp vụ; chưa dùng mặc định chờ xác nhận.

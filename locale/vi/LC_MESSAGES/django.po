@@ -613,3 +613,54 @@ msgstr "Giao diện sáng"
 
 msgid "Dark theme"
 msgstr "Giao diện tối"
+
+msgid "Xin sale"
+msgstr "Xin sale"
+
+msgid "Xử lý tay"
+msgstr "Xử lý tay"
+
+msgid "Chỉ lấy %(matched)s của %(total)s trang"
+msgstr "Chỉ lấy %(matched)s của %(total)s trang"
+
+msgid "Print Documents"
+msgstr "In chứng từ"
+
+msgid "Upload the processed shipment workbook, enter the PO and BB folders, then find and merge PO and BB documents in shipment order."
+msgstr "Tải lên tệp đơn đã xử lý, nhập thư mục PO và BB, sau đó tìm và gộp PO và BB theo thứ tự đơn hàng."
+
+msgid "BB folder path for this delivery date"
+msgstr "Đường dẫn thư mục BB cho ngày giao này"
+
+msgid "Example: D:\BB\19.12"
+msgstr "Ví dụ: D:\BB\19.12"
+
+msgid "Find PO and BB"
+msgstr "Tìm PO và BB"
+
+msgid "Rescan BB folder"
+msgstr "Quét lại thư mục BB"
+
+msgid "BB detail"
+msgstr "Chi tiết BB"
+
+msgid "BB files"
+msgstr "Tệp BB"
+
+msgid "Not scanned"
+msgstr "Chưa quét"
+
+msgid "Unrecognized"
+msgstr "Không nhận ra"
+
+msgid "Street"
+msgstr "Đường"
+
+msgid "BB"
+msgstr "BB"
+
+msgid "Missing"
+msgstr "Thiếu"
+
+msgid "Duplicate"
+msgstr "Trùng"

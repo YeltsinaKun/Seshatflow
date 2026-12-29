@@ -349,7 +349,7 @@ class PrintPOServiceTests(TestCase):
             self.assertEqual(by_deliv["D2"].source_label, "Xin sale")
             self.assertEqual(by_deliv["D3"].source_label, "Xin sale")
             self.assertEqual(by_deliv["D4"].source_label, "Xin sale")
-            self.assertEqual(by_deliv["D5"].source_label, "Xu ly tay")
+            self.assertEqual(by_deliv["D5"].source_label, "Xử lý tay")
 
     def test_mega_pgh(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -379,7 +379,40 @@ class PrintPOServiceTests(TestCase):
             by_deliv = {r.delivery: r for r in report.rows}
             self.assertEqual(by_deliv["D1"].status, "found")
             self.assertEqual(by_deliv["D2"].status, "bb_only")
-            self.assertEqual(by_deliv["D3"].source_label, "Xu ly tay")
+            self.assertEqual(by_deliv["D3"].source_label, "Xử lý tay")
+
+    def test_aeon_partial_pages_warning(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "aeon.pdf", ["page1", "PO 123456", "page3"])
+            xlsx = _build_order_xlsx({"HCM": [("D1", "AEON STORE", "", "PO-123456", "S1", "red")]})
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+            scan = scan_po_folder(str(root))
+            report = match_po_deliveries(deliveries, scan, duplex=True)
+            self.assertEqual(report.rows[0].status, "found")
+            self.assertEqual(report.rows[0].pages, [2])
+            self.assertIn("Chỉ lấy", report.rows[0].warning)
+
+    def test_multiple_files_content_match_choose(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "a.pdf", ["PO 182461"])
+            _write_text_pdf(root / "b.pdf", ["PO 182461"])
+            xlsx = _build_order_xlsx({"HCM": [("D1", "KHAC HANG", "", "0182461", "S1", "red")]})
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+            scan = scan_po_folder(str(root))
+            report = match_po_deliveries(deliveries, scan, duplex=True)
+            self.assertEqual(report.rows[0].status, "choose")
+            self.assertEqual(len(report.rows[0].candidates), 2)
+
+    def test_manual_xu_ly_tay_diacritics(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            xlsx = _build_order_xlsx({"HCM": [("D1", "SATRA", "", "PO-9999", "S1", "red")]})
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+            scan = scan_po_folder(str(tmp))
+            report = match_po_deliveries(deliveries, scan, duplex=True)
+            self.assertEqual(report.rows[0].status, "manual")
+            self.assertEqual(report.rows[0].source_label, "Xử lý tay")
 
 
 class PrintPOViewTests(TestCase):

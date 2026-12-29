@@ -55,6 +55,7 @@ class BBReport:
     missing_count: int = 0
     duplicate_count: int = 0
     unrecognized_count: int = 0
+    bb_error: str = ""
 
 
 def scan_bb_folder(raw_path: str) -> list[BBFile]:
