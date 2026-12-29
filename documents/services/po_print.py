@@ -264,7 +264,9 @@ def read_colored_deliveries(file_obj: Any) -> list[OrderDelivery]:
                     str(ws.cell(row=row_idx, column=po_col).value or "").strip() if po_col else ""
                 )
                 shipment = (
-                    str(ws.cell(row=row_idx, column=ship_col).value or "").strip() if ship_col else ""
+                    str(ws.cell(row=row_idx, column=ship_col).value or "").strip()
+                    if ship_col
+                    else ""
                 )
                 key, is_vin, is_mega, key_error = compute_lookup_key(po_raw, customer)
 
@@ -501,6 +503,23 @@ def match_po_deliveries(
                     status="pgh",
                     source_label="PGH",
                     reason=d.key_error or _("PGH is handled by a separate feature"),
+                )
+            )
+            continue
+
+        if d.color == "yellow":
+            rows.append(
+                MatchRow(
+                    index=d.index,
+                    sheet=d.sheet,
+                    delivery=d.delivery,
+                    customer=d.customer,
+                    po_raw=d.po_raw,
+                    shipment=d.shipment,
+                    lookup_key="",
+                    status="bb_only",
+                    source_label="—",
+                    reason="",
                 )
             )
             continue

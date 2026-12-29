@@ -170,7 +170,8 @@ class PrintPOServiceTests(TestCase):
         )
         deliveries = read_colored_deliveries(io.BytesIO(xlsx))
         self.assertEqual(
-            [d.delivery for d in deliveries], ["1226000001", "1226000002", "1226000004", "1226000005"]
+            [d.delivery for d in deliveries],
+            ["1226000001", "1226000002", "1226000004", "1226000005"],
         )
         self.assertEqual([d.sheet for d in deliveries], ["HCM", "HCM", "MK", "MK"])
         self.assertEqual([d.color for d in deliveries], ["red", "yellow", "red", "red"])
@@ -249,6 +250,56 @@ class PrintPOServiceTests(TestCase):
             pdf_bytes_single, total_single = merge_po_pdf(report.rows, duplex=False)
             self.assertEqual(total_single, 6)
             self.assertEqual(len(PdfReader(io.BytesIO(pdf_bytes_single)).pages), 6)
+
+    def test_yellow_only_delivery_not_po(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            xlsx = _build_order_xlsx(
+                {
+                    "HCM": [
+                        (
+                            "1226000001",
+                            "BIG C AN LAC",
+                            "",
+                            "NOTIEN-2651061133764-ANLAC",
+                            "S1",
+                            "red",
+                        ),
+                        ("1226000002", "MESA", "123 Street", "PO-1111", "S1", "yellow"),
+                    ],
+                }
+            )
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+            scan = scan_po_folder(tmp)
+            report = match_po_deliveries(deliveries, scan, duplex=True)
+
+            by_deliv = {r.delivery: r for r in report.rows}
+            self.assertEqual(by_deliv["1226000002"].status, "bb_only")
+            self.assertEqual(by_deliv["1226000002"].source_label, "—")
+            self.assertEqual(by_deliv["1226000002"].reason, "")
+
+    def test_merge_po_pdf_skips_yellow_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            xlsx = _build_order_xlsx(
+                {
+                    "HCM": [
+                        (
+                            "1226000001",
+                            "BIG C AN LAC",
+                            "",
+                            "NOTIEN-2651061133764-ANLAC",
+                            "S1",
+                            "red",
+                        ),
+                        ("1226000002", "MESA", "123 Street", "PO-1111", "S1", "yellow"),
+                    ],
+                }
+            )
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+            scan = scan_po_folder(tmp)
+            report = match_po_deliveries(deliveries, scan, duplex=True)
+            pdf_bytes, total_pages = merge_po_pdf(report.rows, duplex=True)
+            self.assertEqual(total_pages, 0)
+            self.assertEqual(len(PdfReader(io.BytesIO(pdf_bytes)).pages), 0)
 
 
 class PrintPOViewTests(TestCase):
