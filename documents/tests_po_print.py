@@ -15,6 +15,7 @@ from openpyxl.styles import Font, PatternFill
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ContentStream, DecodedStreamObject, DictionaryObject, NameObject
 
+from documents.services.pdf_text import clear_pdf_text_cache
 from documents.services.po_print import (
     clear_vin_cache,
     compute_lookup_key,
@@ -127,6 +128,7 @@ class PrintPOKeyTests(TestCase):
 class PrintPOServiceTests(TestCase):
     def setUp(self):
         clear_vin_cache()
+        clear_pdf_text_cache()
 
     def test_filename_matching_excludes_datetime(self):
         cands = extract_filename_digit_candidates("12367150_20261219_070021_105616.pdf")
@@ -300,6 +302,84 @@ class PrintPOServiceTests(TestCase):
             pdf_bytes, total_pages = merge_po_pdf(report.rows, duplex=True)
             self.assertEqual(total_pages, 0)
             self.assertEqual(len(PdfReader(io.BytesIO(pdf_bytes)).pages), 0)
+
+    def test_aeon_content_search_page_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "aeon_invoice.pdf", ["page 1", "PO 123456"])
+            xlsx = _build_order_xlsx({"HCM": [("D1", "AEON STORE", "", "PO-123456", "S1", "red")]})
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+            scan = scan_po_folder(str(root))
+            report = match_po_deliveries(deliveries, scan, duplex=True)
+            self.assertEqual(report.rows[0].status, "found")
+            self.assertEqual(report.rows[0].source_label, "aeon_invoice.pdf")
+
+    def test_content_key_full_group_zero_stripped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "a.pdf", ["so 90182461"])
+            _write_text_pdf(root / "b.pdf", ["so 01824610"])
+            _write_text_pdf(root / "c.pdf", ["so 182461"])
+            xlsx = _build_order_xlsx({"HCM": [("D1", "KHAC HANG", "", "0182461", "S1", "red")]})
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+            scan = scan_po_folder(str(root))
+            report = match_po_deliveries(deliveries, scan, duplex=True)
+            self.assertEqual(report.rows[0].status, "found")
+            self.assertEqual(report.rows[0].source_label, "c.pdf")
+
+    def test_xin_sale_and_xu_ly_tay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            xlsx = _build_order_xlsx(
+                {
+                    "HCM": [
+                        ("D1", "VINMART LA", "", "4204586846", "S1", "red"),
+                        ("D2", "JM MART", "", "PO-1234", "S1", "red"),
+                        ("D3", "Pizza 4P's", "", "PO-5678", "S1", "red"),
+                        ("D4", "SAN HA", "", "PO-9012", "S1", "red"),
+                        ("D5", "BIG C AN LAC", "", "PO-3456", "S1", "red"),
+                    ]
+                }
+            )
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+            scan = scan_po_folder(str(root))
+            report = match_po_deliveries(deliveries, scan, duplex=True)
+            by_deliv = {r.delivery: r for r in report.rows}
+            self.assertEqual(by_deliv["D1"].source_label, "Xin sale")
+            self.assertEqual(by_deliv["D2"].source_label, "Xin sale")
+            self.assertEqual(by_deliv["D3"].source_label, "Xin sale")
+            self.assertEqual(by_deliv["D4"].source_label, "Xin sale")
+            self.assertEqual(by_deliv["D5"].source_label, "Xu ly tay")
+
+    def test_mega_pgh(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            xlsx = _build_order_xlsx({"HCM": [("D1", "MEGA", "", "12367150", "S1", "red")]})
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+            scan = scan_po_folder(str(tmp))
+            report = match_po_deliveries(deliveries, scan, duplex=True)
+            self.assertEqual(report.rows[0].status, "pgh")
+            self.assertEqual(report.rows[0].source_label, "PGH")
+
+    def test_colored_routes_red_yellow_both(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "po.pdf", ["PO 2651061133764"])
+            xlsx = _build_order_xlsx(
+                {
+                    "HCM": [
+                        ("D1", "BIG C AN LAC", "", "NOTIEN-2651061133764-ANLAC", "S1", "red"),
+                        ("D2", "MESA", "", "PO-1111", "S1", "yellow"),
+                        ("D3", "SATRA", "", "P-005665005", "S1", "red"),
+                    ]
+                }
+            )
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+            scan = scan_po_folder(str(root))
+            report = match_po_deliveries(deliveries, scan, duplex=True)
+            by_deliv = {r.delivery: r for r in report.rows}
+            self.assertEqual(by_deliv["D1"].status, "found")
+            self.assertEqual(by_deliv["D2"].status, "bb_only")
+            self.assertEqual(by_deliv["D3"].source_label, "Xu ly tay")
 
 
 class PrintPOViewTests(TestCase):

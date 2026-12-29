@@ -10,11 +10,11 @@ from pypdf import PdfWriter
 
 from documents.services.bb_print import (
     BBDelivery,
-    _delivery_from_bb_text,
     clear_bb_cache,
     match_bb_deliveries,
     scan_bb_folder,
 )
+from documents.services.pdf_text import delivery_from_bb_text
 
 
 def _write_text_pdf(path: Path, page_texts: list[str]) -> None:
@@ -141,6 +141,6 @@ class BBServiceTests(TestCase):
             self.assertEqual(f1.delivery, "1226257683")
 
     def test_delivery_from_bb_text_has_diacritics(self):
-        self.assertEqual(_delivery_from_bb_text("Số giao nhận: 1226257683"), "1226257683")
-        self.assertEqual(_delivery_from_bb_text("So giao nhan: 9999999999"), "9999999999")
-        self.assertIsNone(_delivery_from_bb_text("Khong co so giao nhan"))
+        self.assertEqual(delivery_from_bb_text("Số giao nhận: 1226257683"), "1226257683")
+        self.assertEqual(delivery_from_bb_text("So giao nhan: 9999999999"), "9999999999")
+        self.assertIsNone(delivery_from_bb_text("Khong co so giao nhan"))

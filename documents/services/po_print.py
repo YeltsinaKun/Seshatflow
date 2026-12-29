@@ -15,6 +15,8 @@ from openpyxl import load_workbook
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ContentStream, DecodedStreamObject, DictionaryObject, NameObject
 
+from documents.services.pdf_text import read_pdf_text
+
 TARGET_SHEETS = ("HCM", "MK")
 VIN_FOLDER_NAMES = frozenset({"win+", "winmart"})
 VIN_PREFERRED_HINTS = ("po la", "kho la")
@@ -186,6 +188,97 @@ def compute_lookup_key(po_raw: str, customer: str) -> tuple[str, bool, bool, str
             _("Could not find a digit group of at least 4 digits in the PO cell"),
         )
     return groups[-1][-4:], False, False, ""
+
+
+def _is_aeon_customer(customer: str) -> bool:
+    norm = _normalize_text(customer)
+    return "aeon" in norm and "cgv" not in norm
+
+
+def _is_xin_sale_customer(customer: str) -> bool:
+    norm = _normalize_text(customer)
+    nospace = norm.replace(" ", "")
+    return any(
+        alias in nospace
+        for alias in ("vinmart", "winmart", "bongsen", "jmart", "jmmart", "pizza4p", "sanha")
+    )
+
+
+def _manual_row(d: OrderDelivery, source_label: str) -> MatchRow:
+    return MatchRow(
+        index=d.index,
+        sheet=d.sheet,
+        delivery=d.delivery,
+        customer=d.customer,
+        po_raw=d.po_raw,
+        shipment=d.shipment,
+        lookup_key=d.lookup_key,
+        status="manual",
+        source_label=source_label,
+        reason="",
+    )
+
+
+def _content_lookup_key(po_raw: str) -> str:
+    groups = [g for g in DIGIT_GROUP_RE.findall(po_raw or "") if len(g) >= 4]
+    if not groups:
+        return ""
+    key = groups[-1].lstrip("0")
+    return key or groups[-1]
+
+
+def _text_digit_keys(text: str) -> set[str]:
+    keys: set[str] = set()
+    for g in DIGIT_GROUP_RE.findall(text or ""):
+        if len(g) >= 4:
+            k = g.lstrip("0") or g
+            keys.add(k)
+    return keys
+
+
+def _match_po_in_pdf(po_raw: str, pdf_path: Path) -> bool:
+    key = _content_lookup_key(po_raw)
+    if not key:
+        return False
+    text = read_pdf_text(pdf_path)
+    if not text:
+        return False
+    return key in _text_digit_keys(text)
+
+
+def _candidate_from_path(pdf_path: Path, root: Path) -> CandidateFile:
+    try:
+        rel_path = str(pdf_path.relative_to(root))
+    except ValueError:
+        rel_path = pdf_path.name
+    try:
+        page_count = len(PdfReader(str(pdf_path)).pages)
+    except Exception:
+        page_count = 0
+    return CandidateFile(
+        path=str(pdf_path),
+        name=pdf_path.name,
+        relative_path=rel_path,
+        cluster_len=0,
+        page_count=page_count,
+    )
+
+
+def _found_row(d: OrderDelivery, c: CandidateFile) -> MatchRow:
+    return MatchRow(
+        index=d.index,
+        sheet=d.sheet,
+        delivery=d.delivery,
+        customer=d.customer,
+        po_raw=d.po_raw,
+        shipment=d.shipment,
+        lookup_key=d.lookup_key,
+        status="found",
+        source_label=c.name,
+        file_path=c.path,
+        pages=list(range(1, c.page_count + 1)),
+        page_count=c.page_count,
+    )
 
 
 def _resolve_headers(ws: Any) -> dict[str, int]:
@@ -526,16 +619,9 @@ def match_po_deliveries(
 
         if d.key_error or not d.lookup_key:
             rows.append(
-                MatchRow(
-                    index=d.index,
-                    sheet=d.sheet,
-                    delivery=d.delivery,
-                    customer=d.customer,
-                    po_raw=d.po_raw,
-                    shipment=d.shipment,
-                    lookup_key=d.lookup_key,
-                    status="manual",
-                    reason=d.key_error or _("Could not get a lookup key"),
+                _manual_row(
+                    d,
+                    _("Xin sale") if _is_xin_sale_customer(d.customer) else _("Xu ly tay"),
                 )
             )
             continue
@@ -543,22 +629,7 @@ def match_po_deliveries(
         if d.is_vin:
             entries = vin_index.get(d.lookup_key, [])
             if not entries:
-                reason = _("PO number not found in the WIN+/WINMART folder")
-                if scanned_pdfs:
-                    reason += _(" (scanned PDFs without text were found)")
-                rows.append(
-                    MatchRow(
-                        index=d.index,
-                        sheet=d.sheet,
-                        delivery=d.delivery,
-                        customer=d.customer,
-                        po_raw=d.po_raw,
-                        shipment=d.shipment,
-                        lookup_key=d.lookup_key,
-                        status="manual",
-                        reason=reason,
-                    )
-                )
+                rows.append(_manual_row(d, _("Xin sale")))
                 continue
 
             warning = ""
@@ -615,23 +686,26 @@ def match_po_deliveries(
             )
             continue
 
-        # Non-Vin customers: match by filename digit clusters ending with key
-        candidates = match_other_pdf_by_key(d.lookup_key, scan.other_pdfs, scan.root)
-        if len(candidates) == 0:
-            rows.append(
-                MatchRow(
-                    index=d.index,
-                    sheet=d.sheet,
-                    delivery=d.delivery,
-                    customer=d.customer,
-                    po_raw=d.po_raw,
-                    shipment=d.shipment,
-                    lookup_key=d.lookup_key,
-                    status="manual",
-                    reason=_("No PDF file matched the lookup key"),
+        # Non-Vin customers
+        if _is_aeon_customer(d.customer):
+            matched_path = None
+            for pdf_path in scan.other_pdfs:
+                if _match_po_in_pdf(d.po_raw, pdf_path):
+                    matched_path = pdf_path
+                    break
+            if matched_path is None:
+                rows.append(
+                    _manual_row(
+                        d,
+                        _("Xin sale") if _is_xin_sale_customer(d.customer) else _("Xu ly tay"),
+                    )
                 )
-            )
+                continue
+            c = _candidate_from_path(matched_path, scan.root)
+            rows.append(_found_row(d, c))
             continue
+
+        candidates = match_other_pdf_by_key(d.lookup_key, scan.other_pdfs, scan.root)
 
         # Check explicit user choice if provided
         chosen_path = selected.get(d.delivery)
@@ -658,31 +732,27 @@ def match_po_deliveries(
                 )
                 continue
 
-        if len(candidates) > 1:
-            long_candidates = [c for c in candidates if c.cluster_len >= 7]
-            if len(long_candidates) == 1:
-                candidates = long_candidates
-            elif len(long_candidates) > 1:
-                candidates = long_candidates
+        if len(candidates) == 0:
+            matched_path = None
+            for pdf_path in scan.other_pdfs:
+                if _match_po_in_pdf(d.po_raw, pdf_path):
+                    matched_path = pdf_path
+                    break
+            if matched_path is None:
+                rows.append(
+                    _manual_row(
+                        d,
+                        _("Xin sale") if _is_xin_sale_customer(d.customer) else _("Xu ly tay"),
+                    )
+                )
+                continue
+            c = _candidate_from_path(matched_path, scan.root)
+            rows.append(_found_row(d, c))
+            continue
 
         if len(candidates) == 1 and candidates[0].page_count > 0:
             c = candidates[0]
-            rows.append(
-                MatchRow(
-                    index=d.index,
-                    sheet=d.sheet,
-                    delivery=d.delivery,
-                    customer=d.customer,
-                    po_raw=d.po_raw,
-                    shipment=d.shipment,
-                    lookup_key=d.lookup_key,
-                    status="found",
-                    source_label=c.name,
-                    file_path=c.path,
-                    pages=list(range(1, c.page_count + 1)),
-                    page_count=c.page_count,
-                )
-            )
+            rows.append(_found_row(d, c))
         elif len(candidates) == 1:
             rows.append(
                 MatchRow(
@@ -694,6 +764,7 @@ def match_po_deliveries(
                     shipment=d.shipment,
                     lookup_key=d.lookup_key,
                     status="manual",
+                    source_label=_("Xu ly tay"),
                     reason=_("Could not read PDF: %(error)s") % {"error": candidates[0].name},
                 )
             )

@@ -1,22 +1,15 @@
-"""Print BB service: read BB folder, extract text PDF with cache, match by So giao nhan."""
+"""Print BB service: read BB folder, extract text PDF with shared cache, match by So giao nhan."""
 
 from __future__ import annotations
 
 import os
-import re
-import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
 from django.utils.translation import gettext as _
-from pypdf import PdfReader
 
+from documents.services.pdf_text import delivery_from_bb_text, read_pdf_text
 from documents.services.po_print import validate_folder_path
-
-SO_GIAO_NHAN_RE = re.compile(r"giao\s*nhan\s*:\s*(\d{10})", re.IGNORECASE)
-
-# In-memory cache keyed by (resolved_path, mtime_ns)
-_BB_TEXT_CACHE: dict[tuple[str, int], str] = {}
 
 
 @dataclass(frozen=True)
@@ -64,50 +57,6 @@ class BBReport:
     unrecognized_count: int = 0
 
 
-def _extract_bb_text(pdf_path: Path) -> tuple[str, str | None, bool]:
-    """Return (text, error, scanned_no_text). Text cached by (path, mtime_ns)."""
-    resolved = str(pdf_path.resolve())
-    mtime_ns = pdf_path.stat().st_mtime_ns
-    cache_key = (resolved, mtime_ns)
-    cached = _BB_TEXT_CACHE.get(cache_key)
-    if cached is not None:
-        return cached
-
-    try:
-        reader = PdfReader(resolved)
-    except Exception as exc:
-        result = "", _("Could not read PDF: %(error)s") % {"error": exc}, False
-        _BB_TEXT_CACHE[cache_key] = result
-        return result
-
-    parts: list[str] = []
-    any_text = False
-    for page in reader.pages:
-        text = page.extract_text() or ""
-        if text:
-            any_text = True
-            parts.append(text)
-
-    text = "\n".join(parts)
-    if not any_text and len(reader.pages) > 0:
-        result = "", "", True
-    else:
-        result = text, None, False
-
-    _BB_TEXT_CACHE[cache_key] = result
-    return result
-
-
-def _delivery_from_bb_text(text: str) -> str | None:
-    nfkd = unicodedata.normalize("NFKD", text)
-    plain = "".join(ch for ch in nfkd if not unicodedata.combining(ch))
-    plain = plain.replace("Đ", "D").replace("đ", "d").lower()
-    match = SO_GIAO_NHAN_RE.search(plain)
-    if not match:
-        return None
-    return match.group(1)
-
-
 def scan_bb_folder(raw_path: str) -> list[BBFile]:
     """Scan BB folder (direct level only), read each PDF and extract So giao nhan."""
     root = validate_folder_path(raw_path)
@@ -124,14 +73,15 @@ def scan_bb_folder(raw_path: str) -> list[BBFile]:
         except ValueError:
             rel_path = Path(fname)
 
-        text, error, scanned_no_text = _extract_bb_text(fpath)
-        delivery: str | None = None
-        if error:
+        text = read_pdf_text(fpath)
+        if text == "":
             delivery = None
-        elif scanned_no_text:
-            delivery = None
+            scanned_no_text = False
+            error = ""
         else:
-            delivery = _delivery_from_bb_text(text)
+            delivery = delivery_from_bb_text(text)
+            scanned_no_text = delivery is None
+            error = ""
 
         files.append(
             BBFile(
@@ -139,7 +89,7 @@ def scan_bb_folder(raw_path: str) -> list[BBFile]:
                 name=fname,
                 relative_path=str(rel_path),
                 delivery=delivery,
-                error=error or "",
+                error=error,
                 scanned_no_text=scanned_no_text,
             )
         )
@@ -148,8 +98,10 @@ def scan_bb_folder(raw_path: str) -> list[BBFile]:
 
 
 def clear_bb_cache() -> None:
-    """Clear in-memory BB PDF text cache (useful for tests)."""
-    _BB_TEXT_CACHE.clear()
+    """Clear shared PDF text cache (useful for tests)."""
+    from documents.services.pdf_text import clear_pdf_text_cache
+
+    clear_pdf_text_cache()
 
 
 def match_bb_deliveries(deliveries: list[BBDelivery], bb_files: list[BBFile]) -> BBReport:
