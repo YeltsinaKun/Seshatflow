@@ -181,6 +181,15 @@ def print_po_download(request: HttpRequest) -> HttpResponse:
             content_type="text/plain; charset=utf-8",
         )
 
+    unchosen = [row.delivery for row in report.rows if row.status == "choose"]
+    if unchosen:
+        return HttpResponse(
+            _("Choose a file for these deliveries first: %(deliveries)s")
+            % {"deliveries": ", ".join(unchosen)},
+            status=400,
+            content_type="text/plain; charset=utf-8",
+        )
+
     pdf_bytes, _page_count = merge_po_pdf(
         rows=report.rows,
         duplex=duplex,

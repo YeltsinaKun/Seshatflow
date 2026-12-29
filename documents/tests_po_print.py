@@ -286,3 +286,51 @@ class PrintPOViewTests(TestCase):
             self.assertEqual(dl["Content-Type"], "application/pdf")
             self.assertIn("PO_21.12.pdf", dl["Content-Disposition"])
             self.assertEqual(len(PdfReader(io.BytesIO(dl.content)).pages), 2)
+
+
+class PrintPOMissingTests(TestCase):
+    def setUp(self):
+        clear_vin_cache()
+        user = get_user_model().objects.create_user(username="staff_missing")
+        self.client.force_login(user)
+
+    def _search(self, root: Path) -> None:
+        xlsx = _build_order_xlsx({"HCM": [("D1", "SATRA", "P-005665005", "S1", "red")]})
+        response = self.client.post(
+            reverse("documents:print_po"),
+            {"order_file": SimpleUploadedFile("Don_21.12.xlsx", xlsx), "folder_path": str(root)},
+            HTTP_HX_REQUEST="true",
+        )
+        self.assertEqual(response.status_code, 200)
+
+    def test_broken_pdf_is_manual_and_gets_placeholder(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "PO_225005.pdf").write_bytes(b"not a pdf")
+            deliveries = read_red_deliveries(
+                io.BytesIO(
+                    _build_order_xlsx({"HCM": [("D1", "SATRA", "P-005665005", "S1", "red")]})
+                )
+            )
+            report = match_po_deliveries(deliveries, scan_po_folder(str(root)))
+
+            self.assertEqual(report.rows[0].status, "manual")
+            self.assertIn("PO_225005.pdf", report.rows[0].reason)
+            _, pages = merge_po_pdf(report.rows, include_missing_placeholder=True)
+            self.assertEqual(pages, 2)
+
+    def test_download_is_blocked_until_file_is_chosen(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "a_225005.pdf", ["A"])
+            _write_text_pdf(root / "b_335005.pdf", ["B"])
+            self._search(root)
+            url = reverse("documents:print_po_download")
+
+            blocked = self.client.post(url, {"folder_path": str(root)})
+            self.assertContains(blocked, "D1", status_code=400)
+
+            chosen = str((root / "a_225005.pdf").resolve())
+            ok = self.client.post(url, {"folder_path": str(root), "choice_D1": chosen})
+            self.assertEqual(ok.status_code, 200)
+            self.assertEqual(ok["Content-Type"], "application/pdf")

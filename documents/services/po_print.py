@@ -587,7 +587,7 @@ def match_po_deliveries(
         chosen_path = selected.get(d.delivery)
         if chosen_path:
             matching_choice = [c for c in candidates if c.path == chosen_path]
-            if matching_choice:
+            if matching_choice and matching_choice[0].page_count > 0:
                 c = matching_choice[0]
                 rows.append(
                     MatchRow(
@@ -615,7 +615,7 @@ def match_po_deliveries(
             elif len(long_candidates) > 1:
                 candidates = long_candidates
 
-        if len(candidates) == 1:
+        if len(candidates) == 1 and candidates[0].page_count > 0:
             c = candidates[0]
             rows.append(
                 MatchRow(
@@ -631,6 +631,20 @@ def match_po_deliveries(
                     file_path=c.path,
                     pages=list(range(1, c.page_count + 1)),
                     page_count=c.page_count,
+                )
+            )
+        elif len(candidates) == 1:
+            rows.append(
+                MatchRow(
+                    index=d.index,
+                    sheet=d.sheet,
+                    delivery=d.delivery,
+                    customer=d.customer,
+                    po_raw=d.po_raw,
+                    shipment=d.shipment,
+                    lookup_key=d.lookup_key,
+                    status="manual",
+                    reason=_("Could not read PDF: %(error)s") % {"error": candidates[0].name},
                 )
             )
         else:
