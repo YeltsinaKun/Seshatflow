@@ -263,7 +263,6 @@ def print_po(request: HttpRequest) -> HttpResponse:
                         bb_row = bb_by_delivery.get(row.delivery)
                         merged_rows.append({"row": row, "bb_row": bb_row})
                     context["merged_rows"] = merged_rows
-                    context["manual_rows"] = [r for r in report_po.rows if r.status == "manual"]
                     read_errors = list(report_po.read_errors or [])
                     if report_bb is not None:
                         read_errors.extend(report_bb.read_errors or [])

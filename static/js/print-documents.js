@@ -43,4 +43,13 @@
       }
     });
   });
+
+  const errorBtn = document.getElementById("pdf-error-btn");
+  const errorDialog = document.getElementById("pdf-error-dialog");
+  if (errorBtn && errorDialog) {
+    errorBtn.addEventListener("click", () => errorDialog.showModal());
+    errorDialog.addEventListener("click", (ev) => {
+      if (ev.target === errorDialog) errorDialog.close();
+    });
+  }
 })();

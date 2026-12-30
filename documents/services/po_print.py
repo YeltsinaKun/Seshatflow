@@ -665,7 +665,7 @@ def match_po_deliveries(
             rows.append(
                 _manual_row(
                     d,
-                    _("Xin sale") if _is_xin_sale_customer(d.customer) else _("Xu ly tay"),
+                    _("Xin sale") if _is_xin_sale_customer(d.customer) else _("Xử lý tay"),
                 )
             )
             continue
