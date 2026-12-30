@@ -237,7 +237,6 @@ html[data-theme="system"] {
   left: 0.125rem;
   width: 1.75rem;
   height: 1.75rem;
-  transition: transform 180ms ease;
 }
 
 .theme-toggle[data-theme-current="dark"] .theme-toggle-thumb {
