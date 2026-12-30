@@ -272,7 +272,7 @@ html[data-theme="dark"] .theme-toggle [data-theme-toggle="light"] {
 
 html[data-theme="dark"] .theme-toggle [data-theme-toggle="dark"],
 html[data-theme="dark"] .theme-toggle [aria-pressed="true"] {
-  color: #ffffff;
+  color: var(--color-slate-50);
 }
 
 html[data-theme="dark"] .theme-toggle button[aria-pressed="false"]:hover {
@@ -291,7 +291,7 @@ html[data-theme="dark"] .theme-toggle button[aria-pressed="false"]:hover {
   }
 
   html[data-theme="system"] .theme-toggle [data-theme-toggle="dark"] {
-    color: #ffffff;
+    color: var(--color-slate-50);
   }
 
   html[data-theme="system"] .theme-toggle button[aria-pressed="false"]:hover {
