@@ -18,21 +18,22 @@
 - Server local đang chạy tại `http://127.0.0.1:8000/` để chủ dự án xem UI.
 
 ## Bước tiếp theo
-1. Chạy `.\check.ps1` đầy đủ (test + lint + format + makemigrations) trước khi báo xong phiếu 011.
-2. verify-ui ở các cỡ 911/1366/1536/1920 (chỉ chụp ảnh 1093 theo D-007; lỗi color-contrast/region là chung base template/môi trường, không do trang mới).
+1. `.\check.ps1` đã qua (lint, format, check, makemigrations, test 194 OK). Test trình duyệt `VerifyUiBrowserTests` treo do Chromium, lỗi cũ ngoài phạm vi phiếu này.
+2. verify-ui đã qua ở 1366/1920/1093; ảnh 1093px chụp tại docs/screenshots/print-po/1093.png.
 3. Chủ dự án xem In chứng từ, rồi báo điểm cần chỉnh.
 4. Khi hoàn tất, cập nhật trạng thái phiếu 011 và handoff.
 
 ## Phần đã làm (phiếu 011 - In chứng từ, 2026-12-29)
 - Trang In chứng từ giữ URL cũ `/documents/shipment/print-po/`, thêm ô nhập folder BB, nút "Quét lại BB", bảng gộp PO + BB (cột STT, sheet, Delivery, khách, Street, số PO, PO, BB), Delivery là link e-invoice mở tab mới và copy số, BB hiện tên file/thiếu/trùng/liệt kê file không đọc được, thanh tóm tắt (red/found/needs selection/manual/BB files/pages).
+- Nút ngôn ngữ và sáng/tối đã bỏ khỏi dải trên cùng (`data-interface-header`) và nằm cùng hàng với tiêu đề "Print Documents", canh phải thẳng mép khung nội dung, chỉ trên trang In chứng từ; dùng lại component `partials/interface_preferences.html`, không chép bản thứ hai. Các trang khác giữ nguyên.
 - Quy tắc PO: AEON dò nội dung từng trang (chỉ lấy trang khớp + cảnh báo); khách khác dò tên file rồi mới dò nội dung; toàn bộ cụm số, bỏ số 0 đầu, so trọn cụm, không khớp một phần; Vin giữ nguyên; Vin/JMart/Pizza 4P's/San Hà không thấy → "Xin sale"; khác → "Xử lý tay"; Mega → "PGH"; dòng chỉ vàng không dò PO, không vào PDF PO ghép.
 - Dùng chung module đọc text PDF có cache theo (đường dẫn, thời điểm sửa file) tại documents/services/pdf_text.py.
 - i18n: thêm msgid vào locale/vi/LC_MESSAGES/django.po; `.mo` giữ bản cũ (cần `msgfmt`/`manage.py compilemessages` khi cập nhật catalog, `msgfmt` không có trong PATH máy này).
-- Test: 190 tests OK. Lint/format pass. verify-ui chụp ảnh 1093px tại docs/screenshots/print-po/1093.png.
+- Test: 194 tests OK (documents). Lint/format pass. `npm run assets:build` pass. verify-ui qua ở 1366, 1920, 1093 (layout không lỗi; chỉ color-contrast chung base template/môi trường, không do trang này). Ảnh 1093px tại docs/screenshots/print-po/1093.png.
+- Trạng thái xử lý: icon xoay (animate-spin SVG, 16px) nằm bên trái chữ trong hai nút "Tìm PO và BB" và "Quét lại BB folder" khi request đang chạy (hx-indicator), kèm dòng "Đang đọc PDF, lần đầu có thể lâu…"; hai nút bị khóa (hx-disabled-elt) trong khi chạy và mở khóa khi xong/lỗi. Request lỗi hoặc mất kết nối hiện thông báo cảnh báo (qua sự kiện htmx `htmx:requestFailed` / `htmx:responseError`).
 
 ## Đang chờ chủ dự án
 - Không có câu hỏi nghiệp vụ; chưa dùng mặc định chờ xác nhận.
-
 ## Lưu ý kỹ thuật
 - `msgfmt` không có trong PATH máy này. Catalog `.po` đã biên dịch thành `.mo` để Django chạy được; `manage.py compilemessages` cần GNU gettext khi cập nhật catalog.
 

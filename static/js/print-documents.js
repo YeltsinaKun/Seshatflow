@@ -52,4 +52,19 @@
       if (ev.target === errorDialog) errorDialog.close();
     });
   }
+
+  const hxError = document.getElementById("print-po-htmx-error");
+  const form = document.querySelector('form[hx-post]');
+  if (hxError && form) {
+    const hideError = () => hxError.classList.add("hidden");
+    form.addEventListener("htmx:beforeRequest", hideError);
+    document.body.addEventListener("htmx:requestFailed", () => {
+      hxError.textContent = hxError.dataset.errorMsg ?? "";
+      hxError.classList.remove("hidden");
+    });
+    document.body.addEventListener("htmx:responseError", () => {
+      hxError.textContent = hxError.dataset.errorMsg ?? "";
+      hxError.classList.remove("hidden");
+    });
+  }
 })();

@@ -4,11 +4,17 @@
 
 {% block content %}
 <main class="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+  {% block page_interface_header %}{% endblock %}
   <header class="mb-6 flex flex-col gap-1">
-    <h1 class="text-xl font-semibold text-slate-900">{% trans "Print Documents" %}</h1>
-    <p class="text-sm text-slate-600">
-      {% trans "Upload the processed shipment workbook, enter the PO and BB folders, then find and merge PO and BB documents in shipment order" %}
-    </p>
+    <div class="flex items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-semibold text-slate-900">{% trans "Print Documents" %}</h1>
+        <p class="text-sm text-slate-600">
+          {% trans "Upload the processed shipment workbook, enter the PO and BB folders, then find and merge PO and BB documents in shipment order." %}
+        </p>
+      </div>
+      {% include "partials/interface_preferences.html" %}
+    </div>
   </header>
 
   <section class="mb-6 rounded-xl border border-slate-200 bg-white p-5">
@@ -20,10 +26,12 @@
       hx-target="#print-documents-results"
       hx-swap="innerHTML"
       hx-encoding="multipart/form-data"
+      hx-disabled-elt="#find-po-btn, #rescan-bb-btn"
       class="grid grid-cols-1 gap-4 md:grid-cols-2"
     >
       {% csrf_token %}
-      <div class="flex flex-col gap-2">
+      <div id="print-po-htmx-error" class="hidden mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert" data-error-msg="{% trans "Không kết nối được máy chủ hoặc mất kết nối. Vui lòng thử lại." %}"></div>
+      <div class="flex flex-col gap-1.5">
         <label for="order_file" class="text-sm font-medium text-slate-700">
           {% trans "Processed shipment workbook (.xlsx)" %}
         </label>
@@ -123,11 +131,21 @@
         </label>
 
         <button
+          id="find-po-btn"
           type="submit"
           name="action"
           value="find"
           class="ml-auto inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
         >
+          <svg
+            class="size-4 animate-spin htmx-indicator mr-2"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity="0.25" />
+            <path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+          </svg>
           {% trans "Find PO and BB" %}
         </button>
 
@@ -138,8 +156,20 @@
           value="rescan_bb"
           class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light {% if not bb_enabled %}hidden{% endif %}"
         >
+          <svg
+            class="size-4 animate-spin htmx-indicator mr-2"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity="0.25" />
+            <path d="M12 3a9 9 0 0 1 9 9" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+          </svg>
           {% trans "Rescan BB folder" %}
         </button>
+      </div>
+      <div class="htmx-indicator text-sm text-slate-500 mt-2">
+        {% trans "Đang đọc PDF, lần đầu có thể lâu…" %}
       </div>
     </form>
   </section>
