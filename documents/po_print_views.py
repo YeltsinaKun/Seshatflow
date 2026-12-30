@@ -16,6 +16,8 @@ from django.views.decorators.http import require_http_methods
 
 from documents.services.bb_print import BBDelivery, match_bb_deliveries, scan_bb_folder
 from documents.services.po_print import (
+    MatchRow,
+    PrintPOReport,
     match_po_deliveries,
     merge_po_pdf,
     read_colored_deliveries,
@@ -83,6 +85,34 @@ def _deliveries_to_bb(deliveries):
     return bb
 
 
+def _pending_match_rows(deliveries):
+    """Build pending MatchRow rows from deliveries (no folder lookup yet)."""
+    rows: list[MatchRow] = []
+    for d in deliveries:
+        rows.append(
+            MatchRow(
+                index=d.index,
+                sheet=d.sheet,
+                delivery=d.delivery,
+                customer=d.customer,
+                street=d.street,
+                po_raw=d.po_raw,
+                shipment=d.shipment,
+                lookup_key=d.lookup_key,
+                status="pending",
+                source_label="",
+            )
+        )
+    return rows
+
+
+def _pending_report(deliveries, read_errors=None):
+    return PrintPOReport(
+        rows=_pending_match_rows(deliveries),
+        read_errors=list(read_errors or []),
+    )
+
+
 def _build_reports_from_inputs(
     excel_path: str,
     folder_path: str,
@@ -90,40 +120,54 @@ def _build_reports_from_inputs(
     duplex: bool,
     selected_choices: dict[str, str] | None = None,
 ):
-    """Build PO and BB reports from inputs. Returns (report_po, report_bb, error)."""
+    """Build PO and BB reports from inputs.
+
+    The Excel file is always read so the delivery list can be shown even when no
+    PO/BB folder is provided. Folder lookup is optional: a missing folder leaves
+    PO/BB columns empty; an invalid folder keeps the list and reports the error
+    above it.
+    Returns (report_po, report_bb, error). error is only set for Excel problems.
+    """
     if not excel_path or not os.path.isfile(excel_path):
         return None, None, _("The uploaded order file was not found. Please select it again.")
-    try:
-        scan = scan_po_folder(folder_path)
-    except ValueError as exc:
-        return None, None, str(exc)
-
     try:
         deliveries = read_colored_deliveries(excel_path)
     except Exception as exc:
         return None, None, _("Could not read the Excel file: %(error)s") % {"error": exc}
 
-    report_po = match_po_deliveries(
-        deliveries=deliveries,
-        scan=scan,
-        duplex=duplex,
-        selected_choices=selected_choices,
-    )
+    read_errors: list[str] = []
+
+    # PO lookup (only when a PO folder is provided)
+    report_po = _pending_report(deliveries)
+    if folder_path.strip():
+        try:
+            scan = scan_po_folder(folder_path)
+        except ValueError as exc:
+            scan = None
+            read_errors.append(str(exc))
+        if scan is not None:
+            report_po = match_po_deliveries(
+                deliveries=deliveries,
+                scan=scan,
+                duplex=duplex,
+                selected_choices=selected_choices,
+            )
+            read_errors.extend(report_po.read_errors or [])
     street_by_delivery = {d.delivery: d.street for d in deliveries}
     for row in report_po.rows:
         row.street = street_by_delivery.get(row.delivery, "")
 
+    # BB lookup (only when a BB folder is provided)
     report_bb = None
-    bb_error = None
     if bb_folder_path.strip():
         try:
             bb_files = scan_bb_folder(bb_folder_path)
         except ValueError as exc:
             bb_files = []
-            bb_error = str(exc)
+            read_errors.append(str(exc))
         bb_deliveries = _deliveries_to_bb(deliveries)
         report_bb = match_bb_deliveries(bb_deliveries, bb_files)
-        report_bb.bb_error = bb_error
+        read_errors.extend(report_bb.read_errors or [])
 
     return report_po, report_bb, None
 
@@ -230,6 +274,12 @@ def print_po_download(request: HttpRequest) -> HttpResponse:
     folder_path = request.POST.get("folder_path", "").strip() or request.session.get(
         SESSION_FOLDER_KEY, ""
     )
+    if not folder_path:
+        return HttpResponse(
+            _("Chọn folder PO trước khi tải PDF."),
+            status=400,
+            content_type="text/plain; charset=utf-8",
+        )
     duplex = request.POST.get("duplex") == "on"
     include_placeholder = request.POST.get("include_placeholder") == "on"
     selected_choices = _extract_selected_choices(request.POST)

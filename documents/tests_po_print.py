@@ -671,6 +671,44 @@ class PrintPOViewTests(TestCase):
             self.assertEqual(by_deliv["1226257684"]["row"].status, "bb_only")
             self.assertEqual(by_deliv["1226257684"]["bb_row"].bb_file, "bb2.pdf")
 
+    def test_upload_without_folder_shows_all_rows(self):
+        self.client.force_login(self.user)
+        with tempfile.TemporaryDirectory():
+            xlsx_bytes = _build_order_xlsx(
+                {
+                    "HCM": [
+                        (
+                            "1226000001",
+                            "BIG C AN LAC",
+                            "",
+                            "NOTIEN-2651061133764-ANLAC",
+                            "S1",
+                            "red",
+                        ),
+                        ("1226000002", "MESA", "", "PO-1111", "S1", "yellow"),
+                    ],
+                }
+            )
+            upload = SimpleUploadedFile(
+                "Don_21.12.xlsx",
+                xlsx_bytes,
+                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+            resp = self.client.post(
+                reverse("documents:print_po"),
+                {"order_file": upload, "duplex": "on"},
+                HTTP_HX_REQUEST="true",
+            )
+        self.assertEqual(resp.status_code, 200)
+        merged = resp.context["merged_rows"]
+        self.assertEqual(len(merged), 2)
+        by_deliv = {item["row"].delivery: item for item in merged}
+        self.assertEqual(by_deliv["1226000001"]["row"].status, "pending")
+        self.assertIsNone(by_deliv["1226000001"]["bb_row"])
+        self.assertEqual(by_deliv["1226000002"]["row"].status, "pending")
+        self.assertIsNone(by_deliv["1226000002"]["bb_row"])
+        self.assertNotIn("<html", resp.content.decode("utf-8"))
+
     def test_post_and_download_pdf(self):
         self.client.force_login(self.user)
         with tempfile.TemporaryDirectory() as tmp:

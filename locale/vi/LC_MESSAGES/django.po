@@ -664,3 +664,6 @@ msgstr "Thiếu"
 
 msgid "Duplicate"
 msgstr "Trùng"
+
+msgid "Not yet"
+msgstr "Chưa dò"
