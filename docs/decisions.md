@@ -70,3 +70,6 @@ Lý do: code `match_other_pdf_by_key` trong `documents/services/po_print.py` kh�
 
 ## D-020 (2026-12-30) Quản lý công việc bằng docs/tasks/, không dùng GitHub Issues
 Công việc cho repo này quản lý bằng `docs/tasks/NNN-*.md`, theo `docs/skills/task-brief.md`. Không dùng GitHub Issues, không dùng nhãn triage. Xem `docs/agents/issue-tracker.md`.
+
+## D-021 (2026-12-30) Nút giao diện trên hàng tiêu đề trang In chứng từ
+Trang In chứng từ (`/documents/shipment/print-po/`) bỏ dải trên cùng `data-interface-header` (nút ngôn ngữ + sáng/tối) và đưa hai nút đó vào cùng hàng với tiêu đề "Print Documents", canh phải thẳng mép khung nội dung. Áp dụng qua block `page_interface_header` trong `templates/base.html`; trang print-po override block bằng rỗng và include `partials/interface_preferences.html` trong hàng tiêu đề. Các trang khác giữ nguyên. Không chép lại component nút. Menu ngôn ngữ (`absolute right-0`) mở sang trái, không bị che hay tràn màn hình.

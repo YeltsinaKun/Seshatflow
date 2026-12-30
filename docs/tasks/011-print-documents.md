@@ -1,6 +1,6 @@
 # 011 — Trang In chứng từ: danh sách PO và BB
 
-Trạng thái: nháp
+Trạng thái: xong
 Người viết: Claude, ngày: 2026-12-29
 
 Chủ dự án giao phiếu này là đã duyệt các thay đổi quy tắc ở đây so với `documents-po-print-spec.md` và `documents-bb-print-spec.md`. Phiếu khác spec thì theo phiếu, ghi một mục vào `docs/decisions.md`. Coder không sửa hai spec đó.

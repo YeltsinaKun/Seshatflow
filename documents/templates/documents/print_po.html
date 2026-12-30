@@ -4,11 +4,17 @@
 
 {% block content %}
 <main class="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
+  {% block page_interface_header %}{% endblock %}
   <header class="mb-6 flex flex-col gap-1">
-    <h1 class="text-xl font-semibold text-slate-900">{% trans "Print Documents" %}</h1>
-    <p class="text-sm text-slate-600">
-      {% trans "Upload the processed shipment workbook, enter the PO and BB folders, then find and merge PO and BB documents in shipment order." %}
-    </p>
+    <div class="flex items-center justify-between gap-4">
+      <div>
+        <h1 class="text-xl font-semibold text-slate-900">{% trans "Print Documents" %}</h1>
+        <p class="text-sm text-slate-600">
+          {% trans "Upload the processed shipment workbook, enter the PO and BB folders, then find and merge PO and BB documents in shipment order." %}
+        </p>
+      </div>
+      {% include "partials/interface_preferences.html" %}
+    </div>
   </header>
 
   <section class="mb-6 rounded-xl border border-slate-200 bg-white p-5">

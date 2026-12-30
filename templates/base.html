@@ -96,9 +96,11 @@
     {% endif %}
     <div id="app-main" class="min-h-screen min-w-0 transition-all duration-200{% if user.is_authenticated %} lg:pl-[17rem]{% endif %}">
       {% if request.resolver_match.url_name != 'login' %}
+        {% block page_interface_header %}
         <div class="mx-auto flex w-full items-center justify-end gap-4 px-4 py-2 sm:px-6 lg:px-8" data-interface-header>
           {% include "partials/interface_preferences.html" %}
         </div>
+        {% endblock %}
       {% endif %}
     {% block content %}{% endblock %}
     </div>
