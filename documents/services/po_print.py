@@ -15,7 +15,11 @@ from openpyxl import load_workbook
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import ContentStream, DecodedStreamObject, DictionaryObject, NameObject
 
-from documents.services.pdf_text import read_pdf_page_texts, read_pdf_text
+from documents.services.pdf_text import (
+    pdf_error_messages,
+    read_pdf_page_texts,
+    read_pdf_text,
+)
 
 VIN_FOLDER_NAMES = frozenset({"win+", "winmart"})
 VIN_PREFERRED_HINTS = ("po la", "kho la")
@@ -86,6 +90,8 @@ class VinFileParseResult:
     file_name: str
     scanned_no_text: bool = False
     error: str = ""
+    # 1-based page numbers that failed extract_text (kept as empty text).
+    error_pages: list[int] = field(default_factory=list)
     # po_number -> {page_num (1-based): expected_total_pages_or_None}
     po_pages: dict[str, dict[int, int | None]] = field(default_factory=dict)
 
@@ -106,6 +112,7 @@ class PrintPOReport:
     other_files: list[str] = field(default_factory=list)
     scanned_pdfs: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    read_errors: list[str] = field(default_factory=list)
     total_red: int = 0
     found_count: int = 0
     choose_count: int = 0
@@ -237,27 +244,27 @@ def _text_digit_keys(text: str) -> set[str]:
     return keys
 
 
-def _match_po_in_pdf(po_raw: str, pdf_path: Path) -> bool:
+def _match_po_in_pdf(po_raw: str, pdf_path: Path) -> tuple[bool, list[int]]:
     key = _content_lookup_key(po_raw)
     if not key:
-        return False
-    text = read_pdf_text(pdf_path)
+        return False, []
+    text, error_pages = read_pdf_text(pdf_path)
     if not text:
-        return False
-    return key in _text_digit_keys(text)
+        return False, error_pages
+    return key in _text_digit_keys(text), error_pages
 
 
-def _matching_pages_in_pdf(po_raw: str, pdf_path: Path) -> list[int]:
-    """Trả về danh sách trang (1-based) chứa khóa PO trong nội dung PDF."""
+def _matching_pages_in_pdf(po_raw: str, pdf_path: Path) -> tuple[list[int], list[int]]:
+    """Trả về (danh sách trang 1-based chứa khóa PO, danh sách trang lỗi đọc)."""
     key = _content_lookup_key(po_raw)
     if not key:
-        return []
-    page_texts = read_pdf_page_texts(pdf_path)
+        return [], []
+    page_texts, error_pages = read_pdf_page_texts(pdf_path)
     pages: list[int] = []
     for idx, text in enumerate(page_texts, start=1):
         if key in _text_digit_keys(text):
             pages.append(idx)
-    return pages
+    return pages, error_pages
 
 
 def _candidate_from_path(pdf_path: Path, root: Path) -> CandidateFile:
@@ -486,7 +493,11 @@ def _parse_vin_pdf(pdf_path: Path) -> VinFileParseResult:
 
     any_text = False
     for page_idx, page in enumerate(reader.pages, start=1):
-        text = (page.extract_text() or "").strip()
+        try:
+            text = (page.extract_text() or "").strip()
+        except Exception:
+            text = ""
+            parsed.error_pages.append(page_idx)
         if text:
             any_text = True
 
@@ -526,6 +537,8 @@ def build_vin_index(
     index: dict[str, list[tuple[VinFileParseResult, list[int], int | None]]] = {}
     scanned_pdfs: list[str] = []
 
+    vin_read_errors: list[str] = []
+
     for pdf_path in vin_pdfs:
         parsed = _parse_vin_pdf(pdf_path)
         if parsed.scanned_no_text:
@@ -533,6 +546,8 @@ def build_vin_index(
             continue
         if parsed.error:
             continue
+        if parsed.error_pages:
+            vin_read_errors.extend(pdf_error_messages(parsed.file_name, parsed.error_pages))
 
         for po_num, page_map in parsed.po_pages.items():
             pdf_pages = sorted(page_map.keys())
@@ -540,7 +555,7 @@ def build_vin_index(
             expected_total = max(expected_totals) if expected_totals else None
             index.setdefault(po_num, []).append((parsed, pdf_pages, expected_total))
 
-    return index, scanned_pdfs
+    return index, scanned_pdfs, vin_read_errors
 
 
 def _is_vin_preferred(file_name: str) -> bool:
@@ -606,7 +621,9 @@ def match_po_deliveries(
 ) -> PrintPOReport:
     """Match all red Deliveries against scanned PO folder."""
     selected = selected_choices or {}
-    vin_index, scanned_pdfs = build_vin_index(scan.vin_pdfs)
+    read_errors: list[str] = []
+    vin_index, scanned_pdfs, vin_read_errors = build_vin_index(scan.vin_pdfs)
+    read_errors.extend(vin_read_errors)
 
     rows: list[MatchRow] = []
     for d in deliveries:
@@ -718,7 +735,9 @@ def match_po_deliveries(
             # AEON: dò nội dung từng trang, không dựa vào tên file
             matching_files: list[tuple[Path, list[int]]] = []
             for pdf_path in scan.other_pdfs:
-                pages = _matching_pages_in_pdf(d.po_raw, pdf_path)
+                pages, err_pages = _matching_pages_in_pdf(d.po_raw, pdf_path)
+                if err_pages:
+                    read_errors.extend(pdf_error_messages(pdf_path.name, err_pages))
                 if pages:
                     matching_files.append((pdf_path, pages))
             if not matching_files:
@@ -740,7 +759,10 @@ def match_po_deliveries(
             if len(matching_files) == 1:
                 pdf_path, pages = matching_files[0]
                 c = _candidate_from_path(pdf_path, scan.root)
-                total_pages_pdf = len(PdfReader(str(pdf_path)).pages)
+                try:
+                    total_pages_pdf = len(PdfReader(str(pdf_path)).pages)
+                except Exception:
+                    total_pages_pdf = len(pages)
                 warning = ""
                 if len(pages) < total_pages_pdf:
                     warning = _("Chỉ lấy %(matched)s của %(total)s trang") % {
@@ -801,7 +823,9 @@ def match_po_deliveries(
             # Fallback: dò nội dung từng trang
             matching_files = []
             for pdf_path in scan.other_pdfs:
-                pages = _matching_pages_in_pdf(d.po_raw, pdf_path)
+                pages, err_pages = _matching_pages_in_pdf(d.po_raw, pdf_path)
+                if err_pages:
+                    read_errors.extend(pdf_error_messages(pdf_path.name, err_pages))
                 if pages:
                     matching_files.append((pdf_path, pages))
             if not matching_files:
@@ -823,7 +847,10 @@ def match_po_deliveries(
             if len(matching_files) == 1:
                 pdf_path, pages = matching_files[0]
                 c = _candidate_from_path(pdf_path, scan.root)
-                total_pages_pdf = len(PdfReader(str(pdf_path)).pages)
+                try:
+                    total_pages_pdf = len(PdfReader(str(pdf_path)).pages)
+                except Exception:
+                    total_pages_pdf = len(pages)
                 warning = ""
                 if len(pages) < total_pages_pdf:
                     warning = _("Chỉ lấy %(matched)s của %(total)s trang") % {
@@ -906,6 +933,7 @@ def match_po_deliveries(
         pgh_count=sum(1 for r in rows if r.status == "pgh"),
         total_pages=total_pages,
         duplex=duplex,
+        read_errors=read_errors,
     )
 
 
@@ -945,8 +973,16 @@ def merge_po_pdf(
         if row.status == "found" and row.file_path and row.pages:
             reader = reader_cache.get(row.file_path)
             if reader is None:
-                reader = PdfReader(row.file_path)
-                reader_cache[row.file_path] = reader
+                try:
+                    reader = PdfReader(row.file_path)
+                except Exception:
+                    reader_cache[row.file_path] = None
+                    reader = None
+                else:
+                    reader_cache[row.file_path] = reader
+
+            if reader is None:
+                continue
 
             added = 0
             last_page = None

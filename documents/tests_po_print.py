@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -12,7 +13,8 @@ from django.test import TestCase
 from django.urls import reverse
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
-from pypdf import PdfReader, PdfWriter
+from pypdf import PageObject, PdfReader, PdfWriter
+from pypdf.errors import PdfReadError
 from pypdf.generic import ContentStream, DecodedStreamObject, DictionaryObject, NameObject
 
 from documents.services.pdf_text import clear_pdf_text_cache
@@ -578,6 +580,50 @@ class PrintPOViewTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertIn("report_po", resp.context)
         self.assertNotIn("<html", resp.content.decode("utf-8"))
+
+    def test_pdf_page_read_error_does_not_crash(self):
+        self.client.force_login(self.user)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "po.pdf", ["PO 2651061133764", "page 2"])
+            xlsx_bytes = _build_order_xlsx(
+                {
+                    "HCM": [
+                        ("D1", "BIG C AN LAC", "", "NOTIEN-2651061133764-ANLAC", "S1", "red"),
+                    ]
+                }
+            )
+            upload = SimpleUploadedFile(
+                "Don_21.12.xlsx",
+                xlsx_bytes,
+                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+
+            original_extract = PageObject.extract_text
+
+            def fake_extract(self):
+                if self.page_number == 1:
+                    raise PdfReadError("Unexpected end of stream")
+                return original_extract(self)
+
+            with patch.object(PageObject, "extract_text", fake_extract):
+                resp = self.client.post(
+                    reverse("documents:print_po"),
+                    {
+                        "order_file": upload,
+                        "folder_path": str(root),
+                        "duplex": "on",
+                    },
+                    HTTP_HX_REQUEST="true",
+                )
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "D1")
+        merged = resp.context["merged_rows"]
+        self.assertEqual(merged[0]["row"].status, "found")
+        self.assertEqual(merged[0]["row"].pages, [1])
+        errors_text = " ".join(resp.context["read_errors"])
+        self.assertIn("po.pdf", errors_text)
+        self.assertIn("trang 2", errors_text)
 
     def test_merged_rows_red_and_yellow_shows_bb_file(self):
         self.client.force_login(self.user)
