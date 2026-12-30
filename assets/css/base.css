@@ -32,10 +32,10 @@ body::-webkit-scrollbar-corner { background: transparent; }
 #app-main { transition: padding-left 200ms ease; }
 @media (min-width: 1921px) {
   [data-fluid-content="import"] {
-    max-width: min(90rem, calc(25vw + 72rem - 480px));
+    max-width: none;
   }
   [data-fluid-content="statement"] {
-    max-width: min(110rem, calc(100vw - 2rem));
+    max-width: none;
   }
   [data-fluid-content="placeholder"] {
     max-width: min(82rem, calc(25vw + 64rem - 480px));

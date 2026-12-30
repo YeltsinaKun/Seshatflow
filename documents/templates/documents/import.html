@@ -5,7 +5,7 @@
 {% block page_interface_header %}{% endblock %}
 
 {% block content %}
-  <main class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8" data-fluid-content="import" aria-labelledby="page-title">
+  <main class="mx-auto w-full max-w-none px-4 py-6 sm:px-6 lg:px-8" data-fluid-content="import" aria-labelledby="page-title">
     <header class="mb-6 flex items-start justify-between gap-4">
       <div class="min-w-0">
         <p class="mb-1 text-xs font-medium text-slate-500">{% trans "Documents" %} <span class="px-1">/</span> {% trans "Shipment" %}</p>
@@ -21,7 +21,7 @@
       <h2 id="upload-heading" class="text-sm font-semibold text-slate-900">{% trans "Upload workbook" %}</h2>
       <p class="mt-1 text-xs leading-5 text-slate-500" data-fluid-readable>{% trans "An .xlsx file can be up to 10 MB. A validated workbook stays in your draft for up to 7 days, until you import or discard it." %}</p>
 
-      <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end" data-fluid-form>
+      <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
         {% include "documents/partials/statement_date_input.html" with selected_date=selected_date %}
 
         <form id="shipment-import-upload-form" method="post" action="{% url 'documents:shipment_import' %}"
