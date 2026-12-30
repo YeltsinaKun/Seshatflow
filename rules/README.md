@@ -1,6 +1,6 @@
 # rules/
 
-Chứa dữ liệu quy tắc theo khách. Do Claude sinh từ file quy tắc (xem `docs/skills/rules-sync.md`), chủ dự án duyệt rồi commit. **Agent không tự sửa các file ở đây.** Chưa có `customers.yml`: nó được tạo lần đầu khi chạy `rules-sync`.
+Chứa dữ liệu quy tắc theo khách. Do Claude sinh từ file quy tắc (xem `docs/skills/rules-sync.md`), chủ dự án duyệt rồi commit. **Agent không tự sửa các file ở đây.**
 
 ## `customers.yml`
 ```yaml

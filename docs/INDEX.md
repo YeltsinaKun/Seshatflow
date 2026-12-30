@@ -10,6 +10,8 @@ Mở đúng file cho việc đang làm, không đọc cả thư mục.
 | `documents-spec.md` | Tổng quan app, luồng xử lý, bảng trạng thái |
 | `documents-import-spec.md` | Sửa phần import file đơn |
 | `documents-po-bb-spec.md` | Sửa phần tô màu PO/BB |
+| `documents-po-print-spec.md` | Sửa phần in PO |
+| `documents-bb-print-spec.md` | Sửa phần in BB |
 | `documents-statement-spec.md` | Sửa phần bảng kê giao hàng |
 | `documents-manual-checklist.md` | Sửa checklist thủ công |
 | `ui-spec.md` | Sửa sidebar, responsive, quy tắc kỹ thuật giao diện |

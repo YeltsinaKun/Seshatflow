@@ -5,7 +5,7 @@ How the engineering skills should consume this repo's domain documentation when 
 ## Before exploring, read these
 
 - **`docs/glossary.md`**: the single-context glossary for this repo (PO, BB, HĐ, PGH, Delivery, MK…), referenced by `docs/INDEX.md`.
-- **`docs/adr/`**: read ADRs that touch the area you're about to work in.
+- **`docs/decisions.md`**: the single decision log file. Read decisions that touch the area you're about to work in. Do not re-litigate recorded decisions.
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
 
@@ -17,9 +17,7 @@ Single-context repo:
 /
 ├── docs/
 │   ├── glossary.md
-│   └── adr/
-│       ├── 0001-...
-│       └── 0002-...
+│   └── decisions.md
 └── src/
 ```
 
@@ -29,8 +27,8 @@ When your output names a domain concept (in an issue title, a refactor proposal,
 
 If the concept you need isn't in the glossary yet, that's a signal: either you're inventing language the project doesn't use (reconsider) or there's a real gap (note it for `/domain-modeling`).
 
-## Flag ADR conflicts
+## Flag decision conflicts
 
-If your output contradicts an existing ADR, surface it explicitly rather than silently overriding:
+If your output contradicts an existing decision, surface it explicitly rather than silently overriding:
 
-> _Contradicts ADR-0007 (event-sourced orders), but worth reopening because…_
+> _Contradicts D-012 (Mega red like PO), but worth reopening because…_

@@ -63,3 +63,10 @@ Quy tắc PO: AEON dò nội dung từng trang (chỉ lấy trang khớp + cản
 
 ## D-018 (2026-12-30) Nút gạt "Đã có BB? Tìm local" mặc định TẮT (phiếu 011)
 Thêm checkbox "Đã có BB? Tìm local" trên trang In chứng từ, mặc định tắt, nhớ lựa chọn vào session. Tắt: ẩn ô nhập folder BB, không đọc PDF BB, cột BB để trống ("—"), trạng thái hàng là "Chưa dò". Bật: hiện ô folder BB và quét BB như trước. Chỉ có một trong hai folder PO/BB thì dò phần đó. Thay cho quy tắc trước luôn đọc BB khi có folder BB.
+
+## D-019 (2026-12-30) Bỏ luật ưu tiên cụm từ 7 số khi dò PO
+Trong `documents-po-print-spec.md` §6, bỏ luật "ưu tiên ứng viên có cụm khớp dài từ 7 số". Nếu nhiều file cùng khớp khóa PO → status "Cần chọn", hiện danh sách để người dùng chọn.
+Lý do: code `match_other_pdf_by_key` trong `documents/services/po_print.py` không có luật ưu tiên cụm từ 7 số, chỉ lấy cluster dài nhất; spec phải khớp code.
+
+## D-020 (2026-12-30) Quản lý công việc bằng docs/tasks/, không dùng GitHub Issues
+Công việc cho repo này quản lý bằng `docs/tasks/NNN-*.md`, theo `docs/skills/task-brief.md`. Không dùng GitHub Issues, không dùng nhãn triage. Xem `docs/agents/issue-tracker.md`.

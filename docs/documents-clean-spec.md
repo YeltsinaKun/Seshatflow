@@ -59,7 +59,7 @@ Nhận file đơn thô từ điều phối, trả về file xlsx đã làm sạc
 - File sau làm sạch đi qua Import không lỗi.
 - Ô bắt đầu bằng `=` không thành công thức trong file xuất.
 - Sidebar: nhãn Clean có mặt, đứng đầu nhóm Shipment, `aria-current` khi ở trang Clean, nhóm cha mở sẵn.
-- Giao diện kiểm tra ở 1366 px và 390 px, ảnh lưu vào `docs/screenshots/clean/`.
+- Giao diện kiểm tra ở 911/1093/1366/1536/1920 px, ảnh lưu 1093 px vào `docs/screenshots/clean/`.
 
 ## 8. Ngoài phạm vi lần này
 - Số lượng chứng từ cần in, kiểm tra chữ ký và mộc.

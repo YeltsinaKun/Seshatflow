@@ -14,11 +14,11 @@ Delivery không tô đỏ (kể cả chỉ tô vàng) **không thuộc phạm vi
 ## 3. Đầu vào
 | Đầu vào | Mô tả |
 |---|---|
-| Đơn chuẩn đã tô màu (.xlsx) | Hai sheet `HCM`, `MK`, header ở dòng 1. Cột dùng: Delivery, Name ship, PO, Shipment. Dòng `<số> Total` bỏ qua |
+| Đơn chuẩn đã tô màu (.xlsx) | Mọi sheet đang hiển thị có cột Delivery, header ở dòng 1. Cột dùng: Delivery, Name ship, PO, Shipment. Dòng `<số> Total` bỏ qua |
 | Folder PO của ngày | Người dùng nhập đường dẫn. App đọc **đệ quy** mọi thư mục con, chỉ đọc, không ghi |
 
 - Delivery đỏ nhận diện bằng **màu chữ ô Delivery** (`#FF0000`), không tính lại bằng quy tắc, vì người dùng có thể sửa tay file sau khi tô. Mỗi Delivery chỉ có một ô được tô (dòng đầu tiên); dòng trùng mã bên dưới bỏ qua.
-- Thứ tự duyệt: sheet theo thứ tự trong file (HCM rồi MK), trong sheet từ trên xuống. **(chờ xác nhận)**
+- Thứ tự duyệt: mọi sheet đang hiển thị có cột Delivery, theo thứ tự trong file, trong sheet từ trên xuống. **(chờ xác nhận)**
 - Cấu trúc folder PO thực tế (mẫu ngày 19.12) gồm nhiều thư mục con từ các đợt tải mail, nên **không giả định tên thư mục**:
   - `19.12\19.12\` tên file dạng `<số PO>_<ngày>_<giờ>_<mã>.pdf` (có cả PO Mega)
   - `19.12 (1)\` tên file chứa số PO và tên cửa hàng (Satra...)
@@ -35,7 +35,7 @@ Delivery không tô đỏ (kể cả chỉ tô vàng) **không thuộc phạm vi
 
 - Không lấy được khóa (ví dụ ô PO chỉ ghi `notien`) thì dòng chuyển sang trạng thái **Xử lý tay**, không đoán.
 - Ô PO của Vin phải khớp `\d{10}$`, nếu không thì **Xử lý tay**.
-- Delivery của **Mega** không dò trong bước này. Hiện nhãn "PGH, làm ở tính năng riêng" và không đưa vào PDF. **(chờ xác nhận)**
+- Delivery của **Mega** không dò PO trong bước này. Ghi nhãn "PGH", làm ở tính năng riêng, không đưa vào PDF. **(chờ xác nhận)**
 
 ## 5. Dò PO của Vin
 - Tập file: **mọi file PDF nằm trong thư mục có tên `WIN+` hoặc `WINMART`** (không phân biệt hoa thường, ở bất kỳ cấp nào). Không giới hạn ở tên có `PO LA`: file Vin theo kho (`PO LA 17.12`, `PO MKD 17.12`, `PO SP 18.12`, `PO KHO LA`, `PO KHO HCM`, `WM+ ...`) và số PO chỉ nằm ở một file, nên dò trên toàn bộ tập.
@@ -48,8 +48,8 @@ Delivery không tô đỏ (kể cả chỉ tô vàng) **không thuộc phạm vi
 ## 6. Dò PO của khách khác
 - Bước 1, theo tên file: file PDF có một **cụm số liên tiếp kết thúc bằng khóa**. Không khớp chuỗi con tùy ý. Lý do: tên như `12367150_20261219_070021_105616.pdf` chứa nhiều chuỗi 4 số của ngày giờ (`2026`, `1219`, `0700`...) và khớp chuỗi con sẽ nhận nhầm.
 - Loại các cụm số là ngày giờ trong tên file (dạng `20261219`, `070021`, `19_12_2026`) khỏi ứng viên.
-- 1 ứng viên: dùng. 0: **Xử lý tay**. Nhiều: ưu tiên ứng viên có cụm khớp dài từ 7 số, còn nhiều nữa thì **Cần chọn** và hiện danh sách.
-- 33 trên 96 file PDF của ngày mẫu có tên không chứa số nào (AEON, Coop, Lotte, `mnt`, `CK`, `GO ...`). Với các khách này bước 1 không dò được. Bước 2 (đọc nội dung PDF, tìm cụm số đầy đủ trong ô PO) **chờ xác nhận** vì chưa có mẫu ô PO của các khách này. Trước mắt đưa vào **Xử lý tay**.
+- 1 ứng viên: dùng. 0: **Xử lý tay**. Nhiều: **Cần chọn** và hiện danh sách.
+- 33 trên 96 file PDF của ngày mẫu có tên không chứa số nào (AEON, Coop, Lotte, `mnt`, `CK`, `GO ...`). Với các khách này bước 1 không dò được. Bước 2: đọc nội dung từng trang PDF, tìm cụm số đầy đủ trong ô PO (AEON: tìm trong nội dung từng trang, không dựa vào tên file).
 - File PDF thì ghép vào PDF xuất. File khác PDF: chỉ liệt kê.
 - Đường dẫn folder phải chuẩn hóa, chỉ đọc trong folder đó (chống path traversal).
 
@@ -62,14 +62,14 @@ Delivery không tô đỏ (kể cả chỉ tô vàng) **không thuộc phạm vi
 1. Chọn file đơn chuẩn và nhập đường dẫn folder PO.
 2. Bảng theo thứ tự đơn, mỗi Delivery đỏ một dòng: STT, sheet, Delivery, khách, ô PO gốc, khóa dò, nguồn (tên file hoặc "file, trang"), số trang, trạng thái (Tìm thấy, Cần chọn, Xử lý tay).
 3. Thanh tóm tắt: tổng Delivery đỏ, đã tìm thấy, cần chọn, xử lý tay, số trang sẽ in.
-4. Nút tải **một file PDF** ghép theo thứ tự đơn: `PO_dd.mm.pdf`.
+4. Nút tải **một file PDF** ghép theo thứ tự đơn: `PO_dd.mm.pdf`. Chỉ xuất PDF ghép PO, không xuất PDF ghép BB.
 5. Mục "Xử lý tay" liệt kê riêng, kèm lý do.
 - Giao diện theo `ui-spec.md` (HTMX, không cuộn ngang, kiểm tra 1920/1366/390 px).
 
 ## 9. Ngoài phạm vi
 - PGH của Mega (tính năng riêng, làm sau).
 - OCR cho PDF quét ảnh.
-- AEON (tải từ cổng B2B) và các khách có tên file không chứa số, cho tới khi có mẫu.
+- Các khách có tên file không chứa số (Coop, Lotte, `mnt`, `CK`, `GO ...`), cho tới khi có mẫu.
 - Biên bản BB: xem `documents-bb-print-spec.md`.
 
 ## 10. Kiểm thử tối thiểu (dữ liệu tạo trong test case, không dùng file thật)

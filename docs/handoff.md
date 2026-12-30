@@ -35,4 +35,10 @@
 
 ## Lưu ý kỹ thuật
 - `msgfmt` không có trong PATH máy này. Catalog `.po` đã biên dịch thành `.mo` để Django chạy được; `manage.py compilemessages` cần GNU gettext khi cập nhật catalog.
+
+## Công việc chưa làm (từ APPLY.md, đã xóa)
+
+- Script ẩn danh file Excel.
+- Nhật ký mỗi lần chạy của app (D-008) và việc app đọc `rules/customers.yml`: cần phiếu riêng sau khi có file quy tắc.
+- Cấu hình chặn đọc file ở Codex và Antigravity.
 - `static/css/app.css` là file build bị ignore; không commit.

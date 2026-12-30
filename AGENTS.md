@@ -23,7 +23,7 @@ Docs Hub là tool nội bộ cho nhân viên chứng từ kho vận: import file
 ## Xong nghĩa là
 1. `.\check.ps1` qua. Báo kết quả, không báo xong khi chưa qua.
 2. Golden test qua (khi đã có).
-3. Đổi giao diện: chạy `verify-ui` (khi đã có; kiểm 911, 1093, 1366, 1536, 1920 px) và chụp một ảnh ở 1093 px vào `docs/screenshots/<tên-màn>/`. Giao diện phải tự thích ứng theo chiều rộng, không làm riêng cho một cỡ.
+3. Đổi giao diện: chạy `verify-ui` (kiểm 911, 1093, 1366, 1536, 1920 px) và chụp một ảnh ở 1093 px vào `docs/screenshots/<tên-màn>/`. Giao diện phải tự thích ứng theo chiều rộng, không làm riêng cho một cỡ.
 4. Cập nhật `docs/handoff.md`; có quyết định mới thì thêm vào `docs/decisions.md`.
 5. Báo cáo cuối, ngắn: đã làm gì, mục "chờ xác nhận" nào đã dùng mặc định, chỗ nào code lệch phiếu.
 
@@ -62,3 +62,13 @@ Docs Hub là tool nội bộ cho nhân viên chứng từ kho vận: import file
 ## Ngoài phạm vi
 - Orders, Dispatch, lãi/lỗ, Dashboard, Vehicles, Drivers, Customers, Reports. Phần TMS cũ nằm ở nhánh `archive/tms`.
 - Phân tuyến HCM/MK tự động, số lượng chứng từ cần in, tracking, bản đồ, thanh toán, đa người dùng, SPA.
+
+## Agent skills
+
+### Issue tracker
+
+Cong viec quan ly bang `docs/tasks/NNN-*.md`, khong dung GitHub Issues. Xem cac phieu viec trong `docs/tasks/`.
+
+### Domain docs
+
+Layout mot nguon ngu: glossary tai `docs/glossary.md`, quyet dinh tai `docs/decisions.md` (file). Xem `docs/agents/domain.md`.
