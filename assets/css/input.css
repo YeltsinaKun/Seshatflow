@@ -239,6 +239,20 @@ html[data-theme="system"] {
   height: 1.75rem;
 }
 
+.theme-toggle.is-ready .theme-toggle-thumb {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.theme-toggle button {
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.theme-toggle button[aria-pressed="false"]:hover {
+  color: var(--color-slate-900);
+  background-color: rgb(15 23 42 / 0.06);
+}
+
 .theme-toggle[data-theme-current="dark"] .theme-toggle-thumb {
   transform: translateX(100%);
 }
@@ -261,6 +275,11 @@ html[data-theme="dark"] .theme-toggle [aria-pressed="true"] {
   color: var(--color-slate-50);
 }
 
+html[data-theme="dark"] .theme-toggle button[aria-pressed="false"]:hover {
+  color: var(--color-slate-100);
+  background-color: rgb(255 255 255 / 0.08);
+}
+
 @media (prefers-color-scheme: dark) {
   html[data-theme="system"] .theme-toggle-thumb {
     background-color: var(--color-slate-700);
@@ -273,6 +292,11 @@ html[data-theme="dark"] .theme-toggle [aria-pressed="true"] {
 
   html[data-theme="system"] .theme-toggle [data-theme-toggle="dark"] {
     color: var(--color-slate-50);
+  }
+
+  html[data-theme="system"] .theme-toggle button[aria-pressed="false"]:hover {
+    color: var(--color-slate-100);
+    background-color: rgb(255 255 255 / 0.08);
   }
 }
 
