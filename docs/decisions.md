@@ -60,3 +60,6 @@ Quy tắc PO: AEON dò nội dung từng trang (chỉ lấy trang khớp + cản
 
 ## D-017 (2026-12-30) Đọc Delivery từ mọi sheet visible (phiếu 011)
 `read_colored_deliveries` không lọc theo tên sheet HCM/MK nữa. Đọc mọi sheet đang hiện (`sheet_state == "visible"`) có cột Delivery ở dòng 1, theo thứ tự sheet trong file, deduplicate mã Delivery. Tên sheet có thể bất kỳ (ví dụ "29.12", "29.12MK"). Không sheet nào có cột Delivery → báo "Không tìm thấy cột Delivery". Có cột Delivery nhưng không ô nào tô màu đỏ/vàng → báo "File chưa tô màu". Thay cho quy tắc trước chỉ đọc sheet HCM và MK.
+
+## D-018 (2026-12-30) Nút gạt "Đã có BB? Tìm local" mặc định TẮT (phiếu 011)
+Thêm checkbox "Đã có BB? Tìm local" trên trang In chứng từ, mặc định tắt, nhớ lựa chọn vào session. Tắt: ẩn ô nhập folder BB, không đọc PDF BB, cột BB để trống ("—"), trạng thái hàng là "Chưa dò". Bật: hiện ô folder BB và quét BB như trước. Chỉ có một trong hai folder PO/BB thì dò phần đó. Thay cho quy tắc trước luôn đọc BB khi có folder BB.

@@ -29,6 +29,7 @@ SESSION_EXCEL_KEY = "print_po_excel_path"
 SESSION_EXCEL_NAME_KEY = "print_po_excel_name"
 SESSION_FOLDER_KEY = "print_po_folder_path"
 SESSION_BB_FOLDER_KEY = "print_po_bb_folder_path"
+SESSION_BB_ENABLED_KEY = "print_po_bb_enabled"
 SESSION_DUPLEX_KEY = "print_po_duplex"
 SESSION_PLACEHOLDER_KEY = "print_po_placeholder"
 DATE_IN_NAME_RE = re.compile(r"(\d{2}[.\-_]\d{2})")
@@ -117,6 +118,7 @@ def _build_reports_from_inputs(
     excel_path: str,
     folder_path: str,
     bb_folder_path: str,
+    bb_enabled: bool,
     duplex: bool,
     selected_choices: dict[str, str] | None = None,
 ):
@@ -157,9 +159,9 @@ def _build_reports_from_inputs(
     for row in report_po.rows:
         row.street = street_by_delivery.get(row.delivery, "")
 
-    # BB lookup (only when a BB folder is provided)
+    # BB lookup (only when BB toggle is on and a BB folder is provided)
     report_bb = None
-    if bb_folder_path.strip():
+    if bb_enabled and bb_folder_path.strip():
         try:
             bb_files = scan_bb_folder(bb_folder_path)
         except ValueError as exc:
@@ -179,6 +181,7 @@ def print_po(request: HttpRequest) -> HttpResponse:
         "excel_name": request.session.get(SESSION_EXCEL_NAME_KEY, ""),
         "folder_path": request.session.get(SESSION_FOLDER_KEY, ""),
         "bb_folder_path": request.session.get(SESSION_BB_FOLDER_KEY, ""),
+        "bb_enabled": request.session.get(SESSION_BB_ENABLED_KEY, False),
         "duplex": request.session.get(SESSION_DUPLEX_KEY, True),
         "include_placeholder": request.session.get(SESSION_PLACEHOLDER_KEY, False),
         "report_po": None,
@@ -189,12 +192,14 @@ def print_po(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
         folder_path = request.POST.get("folder_path", "").strip()
         bb_folder_path = request.POST.get("bb_folder_path", "").strip()
+        bb_enabled = request.POST.get("bb_enabled") == "on"
         duplex = request.POST.get("duplex") == "on"
         include_placeholder = request.POST.get("include_placeholder") == "on"
         selected_choices = _extract_selected_choices(request.POST)
 
         context["folder_path"] = folder_path
         context["bb_folder_path"] = bb_folder_path
+        context["bb_enabled"] = bb_enabled
         context["duplex"] = duplex
         context["include_placeholder"] = include_placeholder
 
@@ -226,12 +231,14 @@ def print_po(request: HttpRequest) -> HttpResponse:
             else:
                 request.session[SESSION_FOLDER_KEY] = folder_path
                 request.session[SESSION_BB_FOLDER_KEY] = bb_folder_path
+                request.session[SESSION_BB_ENABLED_KEY] = bb_enabled
                 request.session[SESSION_DUPLEX_KEY] = duplex
                 request.session[SESSION_PLACEHOLDER_KEY] = include_placeholder
                 report_po, report_bb, err = _build_reports_from_inputs(
                     excel_path=excel_path,
                     folder_path=folder_path,
                     bb_folder_path=bb_folder_path,
+                    bb_enabled=bb_enabled,
                     duplex=duplex,
                     selected_choices=selected_choices,
                 )
@@ -280,6 +287,7 @@ def print_po_download(request: HttpRequest) -> HttpResponse:
             status=400,
             content_type="text/plain; charset=utf-8",
         )
+    bb_enabled = request.session.get(SESSION_BB_ENABLED_KEY, False)
     duplex = request.POST.get("duplex") == "on"
     include_placeholder = request.POST.get("include_placeholder") == "on"
     selected_choices = _extract_selected_choices(request.POST)
@@ -288,6 +296,7 @@ def print_po_download(request: HttpRequest) -> HttpResponse:
         excel_path=excel_path,
         folder_path=folder_path,
         bb_folder_path=request.POST.get("bb_folder_path", "").strip(),
+        bb_enabled=bb_enabled,
         duplex=duplex,
         selected_choices=selected_choices,
     )

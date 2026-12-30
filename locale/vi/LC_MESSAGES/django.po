@@ -667,3 +667,6 @@ msgstr "Trùng"
 
 msgid "Not yet"
 msgstr "Chưa dò"
+
+msgid "Đã có BB? Tìm local"
+msgstr "Đã có BB? Tìm local"

@@ -658,6 +658,7 @@ class PrintPOViewTests(TestCase):
                     "order_file": upload,
                     "folder_path": str(root),
                     "bb_folder_path": str(root),
+                    "bb_enabled": "on",
                     "duplex": "on",
                 },
                 HTTP_HX_REQUEST="true",
@@ -708,6 +709,47 @@ class PrintPOViewTests(TestCase):
         self.assertEqual(by_deliv["1226000002"]["row"].status, "pending")
         self.assertIsNone(by_deliv["1226000002"]["bb_row"])
         self.assertNotIn("<html", resp.content.decode("utf-8"))
+
+    def test_bb_toggle_off_does_not_scan_bb(self):
+        self.client.force_login(self.user)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "bb.pdf", ["So giao nhan: 1226000002"])
+            xlsx_bytes = _build_order_xlsx(
+                {
+                    "HCM": [
+                        (
+                            "1226000001",
+                            "BIG C AN LAC",
+                            "",
+                            "NOTIEN-2651061133764-ANLAC",
+                            "S1",
+                            "red",
+                        ),
+                        ("1226000002", "MESA", "", "PO-1111", "S1", "yellow"),
+                    ],
+                }
+            )
+            upload = SimpleUploadedFile(
+                "Don_21.12.xlsx",
+                xlsx_bytes,
+                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+            resp = self.client.post(
+                reverse("documents:print_po"),
+                {
+                    "order_file": upload,
+                    "bb_folder_path": str(root),
+                    # bb_enabled NOT sent => OFF
+                    "duplex": "on",
+                },
+                HTTP_HX_REQUEST="true",
+            )
+        self.assertEqual(resp.status_code, 200)
+        merged = resp.context["merged_rows"]
+        by_deliv = {item["row"].delivery: item for item in merged}
+        self.assertEqual(by_deliv["1226000002"]["row"].status, "pending")
+        self.assertIsNone(by_deliv["1226000002"]["bb_row"])
 
     def test_post_and_download_pdf(self):
         self.client.force_login(self.user)

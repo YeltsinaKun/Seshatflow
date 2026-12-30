@@ -55,6 +55,18 @@
       </div>
 
       <div class="flex flex-col gap-1.5 md:col-span-2 lg:col-span-1">
+        <label class="inline-flex items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            name="bb_enabled"
+            {% if bb_enabled %}checked{% endif %}
+            class="size-4 rounded border-slate-300 text-primary focus:ring-primary-light"
+          >
+          {% trans "Đã có BB? Tìm local" %}
+        </label>
+      </div>
+
+      <div class="flex flex-col gap-1.5 md:col-span-2 lg:col-span-1 {% if not bb_enabled %}hidden{% endif %}">
         <label for="bb_folder_path" class="text-sm font-medium text-slate-700">
           {% trans "BB folder path for this delivery date" %}
         </label>
