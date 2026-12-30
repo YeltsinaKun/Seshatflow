@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import re
 import tempfile
 from pathlib import Path
@@ -10,7 +11,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import RequestFactory, TestCase
 from django.urls import reverse
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
@@ -18,6 +19,7 @@ from pypdf import PageObject, PdfReader, PdfWriter
 from pypdf.errors import PdfReadError
 from pypdf.generic import ContentStream, DecodedStreamObject, DictionaryObject, NameObject
 
+from documents.po_print_views import print_po_browse_folder
 from documents.services.pdf_text import clear_pdf_text_cache
 from documents.services.po_print import (
     clear_vin_cache,
@@ -764,6 +766,30 @@ class PrintPOViewTests(TestCase):
         m = re.search(r'<button[^>]*value="rescan_bb"[^>]*>', html)
         self.assertIsNotNone(m)
         self.assertIn("hidden", m.group(0))
+
+    def test_browse_folder_returns_chosen_path(self):
+        factory = RequestFactory()
+        request = factory.post(reverse("documents:print_po_browse_folder"))
+        request.user = self.user
+        request.META["REMOTE_ADDR"] = "127.0.0.1"
+        request._dont_enforce_csrf_checks = True
+        with patch("documents.po_print_views.subprocess.run") as mock_run:
+            mock_run.return_value.stdout = "D:\\PO\\21.12"
+            resp = print_po_browse_folder(request)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(json.loads(resp.content)["path"], "D:\\PO\\21.12")
+        mock_run.assert_called_once()
+
+    def test_browse_folder_rejects_non_localhost(self):
+        factory = RequestFactory()
+        request = factory.post(reverse("documents:print_po_browse_folder"))
+        request.user = self.user
+        request.META["REMOTE_ADDR"] = "203.0.113.5"
+        request._dont_enforce_csrf_checks = True
+        with patch("documents.po_print_views.subprocess.run") as mock_run:
+            resp = print_po_browse_folder(request)
+        self.assertEqual(resp.status_code, 403)
+        mock_run.assert_not_called()
 
     def test_post_and_download_pdf(self):
         self.client.force_login(self.user)

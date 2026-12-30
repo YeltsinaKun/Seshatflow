@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import os
 import re
+import subprocess
+import sys
 import tempfile
 from datetime import datetime
 from pathlib import Path
 
 from django.contrib.auth.decorators import login_required
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_http_methods
@@ -327,3 +329,42 @@ def print_po_download(request: HttpRequest) -> HttpResponse:
     response = HttpResponse(pdf_bytes, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response
+
+
+@login_required
+@require_http_methods(["POST"])
+def print_po_browse_folder(request: HttpRequest) -> HttpResponse:
+    """Mở hộp thoại chọn thư mục Windows (tkinter) và trả về đường dẫn.
+
+    Chỉ nhận request từ localhost (127.0.0.1 / ::1), yêu cầu đăng nhập và CSRF.
+    Hủy hộp thoại thì trả về chuỗi rỗng (giữ nguyên ô trên giao diện).
+    """
+    client_ip = request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[
+        0
+    ].strip() or request.META.get("REMOTE_ADDR", "")
+    if client_ip not in ("127.0.0.1", "::1", "localhost"):
+        return HttpResponse("Forbidden", status=403, content_type="text/plain; charset=utf-8")
+
+    script = (
+        "import tkinter as tk\n"
+        "from tkinter import filedialog\n"
+        "root = tk.Tk()\n"
+        "root.withdraw()\n"
+        "root.attributes('-topmost', True)\n"
+        "try:\n"
+        "    path = filedialog.askdirectory(title='Chon thu muc')\n"
+        "finally:\n"
+        "    root.destroy()\n"
+        "print(path or '')\n"
+    )
+    try:
+        result = subprocess.run(  # noqa: S603
+            [sys.executable, "-c", script],
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+    except Exception as exc:
+        return JsonResponse({"error": str(exc)}, status=500)
+
+    return JsonResponse({"path": result.stdout.strip()})

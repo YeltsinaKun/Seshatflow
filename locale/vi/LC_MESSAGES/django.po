@@ -670,3 +670,6 @@ msgstr "Chưa dò"
 
 msgid "Đã có BB? Tìm local"
 msgstr "Đã có BB? Tìm local"
+
+msgid "Duyệt…"
+msgstr "Duyệt…"

@@ -32,7 +32,7 @@
           name="order_file"
           type="file"
           accept=".xlsx"
-          class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-xs file:font-medium file:text-slate-700 hover:file:bg-slate-200"
+          class="block min-h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white text-sm text-slate-700 file:mr-3 file:h-10 file:border-0 file:bg-slate-50 file:px-3 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-primary-light focus:outline-none focus:ring-2 focus:ring-primary-light"
         >
         {% if excel_name %}
           <p class="text-xs text-slate-500">{% trans "Using:" %} <span class="font-medium text-slate-700">{{ excel_name }}</span></p>
@@ -43,20 +43,55 @@
         <label for="folder_path" class="text-sm font-medium text-slate-700">
           {% trans "PO folder path for this delivery date" %}
         </label>
-        <input
-          id="folder_path"
-          name="folder_path"
-          type="text"
-          value="{{ folder_path }}"
-          placeholder="{% trans 'Example: D:\PO\19.12' %}"
-          required
-          class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-light"
-        >
+        <div class="flex items-center gap-2">
+          <input
+            id="folder_path"
+            name="folder_path"
+            type="text"
+            value="{{ folder_path }}"
+            placeholder="{% trans 'Example: D:\PO\19.12' %}"
+            required
+            class="flex-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-light"
+          >
+          <button
+            type="button"
+            data-browse-folder="folder_path"
+            data-browse-url="{% url 'documents:print_po_browse_folder' %}"
+            class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
+          >
+            {% trans "Duyệt…" %}
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-1.5 md:col-span-2 lg:col-span-1 {% if not bb_enabled %}hidden{% endif %}" id="bb-folder-row">
+        <label for="bb_folder_path" class="text-sm font-medium text-slate-700">
+          {% trans "BB folder path for this delivery date" %}
+        </label>
+        <div class="flex items-center gap-2">
+          <input
+            id="bb_folder_path"
+            name="bb_folder_path"
+            type="text"
+            value="{{ bb_folder_path }}"
+            placeholder="{% trans 'Example: D:\BB\19.12' %}"
+            class="flex-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-light"
+          >
+          <button
+            type="button"
+            data-browse-folder="bb_folder_path"
+            data-browse-url="{% url 'documents:print_po_browse_folder' %}"
+            class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
+          >
+            {% trans "Duyệt…" %}
+          </button>
+        </div>
       </div>
 
       <div class="flex flex-col gap-1.5 md:col-span-2 lg:col-span-1">
         <label class="inline-flex items-center gap-2 text-sm text-slate-700">
           <input
+            id="bb-toggle"
             type="checkbox"
             name="bb_enabled"
             {% if bb_enabled %}checked{% endif %}
@@ -64,20 +99,6 @@
           >
           {% trans "Đã có BB? Tìm local" %}
         </label>
-      </div>
-
-      <div class="flex flex-col gap-1.5 md:col-span-2 lg:col-span-1 {% if not bb_enabled %}hidden{% endif %}">
-        <label for="bb_folder_path" class="text-sm font-medium text-slate-700">
-          {% trans "BB folder path for this delivery date" %}
-        </label>
-        <input
-          id="bb_folder_path"
-          name="bb_folder_path"
-          type="text"
-          value="{{ bb_folder_path }}"
-          placeholder="{% trans 'Example: D:\BB\19.12' %}"
-          class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-light"
-        >
       </div>
 
       <div class="flex flex-wrap items-center gap-6 md:col-span-2">
@@ -111,6 +132,7 @@
         </button>
 
         <button
+          id="rescan-bb-btn"
           type="submit"
           name="action"
           value="rescan_bb"
@@ -125,5 +147,6 @@
   <div id="print-documents-results">
     {% include "documents/partials/po_print_results.html" %}
   </div>
+  <script src="{% static 'js/print-documents.js' %}" defer></script>
 </main>
 {% endblock %}
