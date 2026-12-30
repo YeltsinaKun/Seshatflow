@@ -249,8 +249,14 @@ html[data-theme="system"] {
 
 html[data-theme="dark"] .theme-toggle-thumb {
   background-color: var(--color-slate-700);
+  transform: translateX(100%);
 }
 
+html[data-theme="dark"] .theme-toggle [data-theme-toggle="light"] {
+  color: var(--color-slate-500);
+}
+
+html[data-theme="dark"] .theme-toggle [data-theme-toggle="dark"],
 html[data-theme="dark"] .theme-toggle [aria-pressed="true"] {
   color: var(--color-slate-50);
 }
