@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import re
 import tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -539,9 +540,9 @@ class PrintPOViewTests(TestCase):
         resp = self.client.get(reverse("documents:print_po"))
         self.assertEqual(resp.status_code, 200)
         html = resp.content.decode("utf-8")
-        self.assertIn("Print PO", html)
+        self.assertIn("Print Documents", html)
         self.assertIn('aria-current="page"', html)
-        self.assertLess(html.index("Print PO"), html.index("data-statement-nav"))
+        self.assertLess(html.index("Print Documents"), html.index("data-statement-nav"))
 
     def test_hx_request_returns_results_partial(self):
         self.client.force_login(self.user)
@@ -750,6 +751,19 @@ class PrintPOViewTests(TestCase):
         by_deliv = {item["row"].delivery: item for item in merged}
         self.assertEqual(by_deliv["1226000002"]["row"].status, "pending")
         self.assertIsNone(by_deliv["1226000002"]["bb_row"])
+
+    def test_bb_toggle_off_hides_rescan_button_and_folder_input(self):
+        self.client.force_login(self.user)
+        resp = self.client.get(reverse("documents:print_po"))
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        # BB folder input hidden (toggle default OFF)
+        self.assertIn("md:col-span-2 lg:col-span-1 hidden", html)
+        self.assertIn('id="bb_folder_path"', html)
+        # Rescan BB button present but hidden
+        m = re.search(r'<button[^>]*value="rescan_bb"[^>]*>', html)
+        self.assertIsNotNone(m)
+        self.assertIn("hidden", m.group(0))
 
     def test_post_and_download_pdf(self):
         self.client.force_login(self.user)

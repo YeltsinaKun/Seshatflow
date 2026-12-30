@@ -57,9 +57,9 @@
                   <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></svg>
                   <span data-sidebar-label>{% trans "Create Statement" %}</span>
                 </a>
-                <a href="{% url 'documents:print_po' %}" class="sidebar-menu-item sidebar-menu-item-link sidebar-menu-item-indented relative {% if request.resolver_match.url_name == 'print_po' %}sidebar-menu-item-active{% endif %}" data-sidebar-tooltip="{% trans 'Print PO' %}" {% if request.resolver_match.url_name == 'print_po' %}aria-current="page"{% endif %}>
+                <a href="{% url 'documents:print_po' %}" class="sidebar-menu-item sidebar-menu-item-link sidebar-menu-item-indented relative {% if request.resolver_match.url_name == 'print_po' %}sidebar-menu-item-active{% endif %}" data-sidebar-tooltip="{% trans 'Print Documents' %}" {% if request.resolver_match.url_name == 'print_po' %}aria-current="page"{% endif %}>
                   <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
-                  <span data-sidebar-label>{% trans "Print PO" %}</span>
+                  <span data-sidebar-label>{% trans "Print Documents" %}</span>
                 </a>
                 <a href="{% url 'documents:shipment_statement' %}" class="sidebar-menu-item sidebar-menu-item-link sidebar-menu-item-indented relative {% if request.resolver_match.url_name == 'shipment_statement' %}sidebar-menu-item-active{% endif %}" data-sidebar-tooltip="{% trans 'Statement' %}" data-statement-nav {% if request.resolver_match.url_name == 'shipment_statement' %}aria-current="page"{% endif %}>
                   <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>

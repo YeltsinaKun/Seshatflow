@@ -287,7 +287,9 @@ def print_po_download(request: HttpRequest) -> HttpResponse:
             status=400,
             content_type="text/plain; charset=utf-8",
         )
-    bb_enabled = request.session.get(SESSION_BB_ENABLED_KEY, False)
+    bb_enabled = request.POST.get("bb_enabled") == "on" or request.session.get(
+        SESSION_BB_ENABLED_KEY, False
+    )
     duplex = request.POST.get("duplex") == "on"
     include_placeholder = request.POST.get("include_placeholder") == "on"
     selected_choices = _extract_selected_choices(request.POST)
