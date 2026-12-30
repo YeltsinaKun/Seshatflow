@@ -673,3 +673,9 @@ msgstr "Đã có BB? Tìm local"
 
 msgid "Duyệt…"
 msgstr "Duyệt…"
+
+msgid "Đang đọc PDF, lần đầu có thể lâu…"
+msgstr "Đang đọc PDF, lần đầu có thể lâu…"
+
+msgid "Không kết nối được máy chủ hoặc mất kết nối. Vui lòng thử lại."
+msgstr "Không kết nối được máy chủ hoặc mất kết nối. Vui lòng thử lại."

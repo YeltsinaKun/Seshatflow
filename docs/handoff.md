@@ -30,6 +30,7 @@
 - Dùng chung module đọc text PDF có cache theo (đường dẫn, thời điểm sửa file) tại documents/services/pdf_text.py.
 - i18n: thêm msgid vào locale/vi/LC_MESSAGES/django.po; `.mo` giữ bản cũ (cần `msgfmt`/`manage.py compilemessages` khi cập nhật catalog, `msgfmt` không có trong PATH máy này).
 - Test: 194 tests OK (documents). Lint/format pass. `npm run assets:build` pass. verify-ui qua ở 1366, 1920, 1093 (layout không lỗi; chỉ color-contrast chung base template/môi trường, không do trang này). Ảnh 1093px tại docs/screenshots/print-po/1093.png.
+- Trạng thái xử lý: icon xoay (animate-spin SVG, 16px) nằm bên trái chữ trong hai nút "Tìm PO và BB" và "Quét lại BB folder" khi request đang chạy (hx-indicator), kèm dòng "Đang đọc PDF, lần đầu có thể lâu…"; hai nút bị khóa (hx-disabled-elt) trong khi chạy và mở khóa khi xong/lỗi. Request lỗi hoặc mất kết nối hiện thông báo cảnh báo (qua sự kiện htmx `htmx:requestFailed` / `htmx:responseError`).
 
 ## Đang chờ chủ dự án
 - Không có câu hỏi nghiệp vụ; chưa dùng mặc định chờ xác nhận.
