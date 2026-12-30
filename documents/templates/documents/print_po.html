@@ -7,7 +7,7 @@
   <header class="mb-6 flex flex-col gap-1">
     <h1 class="text-xl font-semibold text-slate-900">{% trans "Print Documents" %}</h1>
     <p class="text-sm text-slate-600">
-      {% trans "Upload the processed shipment workbook, enter the PO and BB folders, then find and merge PO and BB documents in shipment order." %}
+      {% trans "Upload the processed shipment workbook, enter the PO and BB folders, then find and merge PO and BB documents in shipment order" %}
     </p>
   </header>
 
@@ -23,7 +23,7 @@
       class="grid grid-cols-1 gap-4 md:grid-cols-2"
     >
       {% csrf_token %}
-      <div class="flex flex-col gap-1.5">
+      <div class="flex flex-col gap-2">
         <label for="order_file" class="text-sm font-medium text-slate-700">
           {% trans "Processed shipment workbook (.xlsx)" %}
         </label>
@@ -39,7 +39,7 @@
         {% endif %}
       </div>
 
-      <div class="flex flex-col gap-1.5">
+      <div class="flex flex-col gap-2">
         <label for="folder_path" class="text-sm font-medium text-slate-700">
           {% trans "PO folder path for this delivery date" %}
         </label>
@@ -57,14 +57,14 @@
             type="button"
             data-browse-folder="folder_path"
             data-browse-url="{% url 'documents:print_po_browse_folder' %}"
-            class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
+            class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
           >
             {% trans "Duyệt…" %}
           </button>
         </div>
       </div>
 
-      <div class="flex flex-col gap-1.5 md:col-span-2 lg:col-span-1 {% if not bb_enabled %}hidden{% endif %}" id="bb-folder-row">
+      <div class="flex flex-col gap-2 md:col-span-2 lg:col-span-1 {% if not bb_enabled %}hidden{% endif %}" id="bb-folder-row">
         <label for="bb_folder_path" class="text-sm font-medium text-slate-700">
           {% trans "BB folder path for this delivery date" %}
         </label>
@@ -81,14 +81,14 @@
             type="button"
             data-browse-folder="bb_folder_path"
             data-browse-url="{% url 'documents:print_po_browse_folder' %}"
-            class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
+            class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
           >
             {% trans "Duyệt…" %}
           </button>
         </div>
       </div>
 
-      <div class="flex flex-col gap-1.5 md:col-span-2 lg:col-span-1">
+      <div class="flex flex-col gap-2 md:col-span-2 lg:col-span-1">
         <label class="inline-flex items-center gap-2 text-sm text-slate-700">
           <input
             id="bb-toggle"
@@ -126,7 +126,7 @@
           type="submit"
           name="action"
           value="find"
-          class="ml-auto inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
+          class="ml-auto inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
         >
           {% trans "Find PO and BB" %}
         </button>
@@ -136,7 +136,7 @@
           type="submit"
           name="action"
           value="rescan_bb"
-          class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-900 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light {% if not bb_enabled %}hidden{% endif %}"
+          class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light {% if not bb_enabled %}hidden{% endif %}"
         >
           {% trans "Rescan BB folder" %}
         </button>
