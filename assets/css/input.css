@@ -270,5 +270,14 @@ html[data-theme="dark"] .theme-toggle [aria-pressed="true"] {
   }
 }
 
+.htmx-indicator {
+  opacity: 0;
+}
+
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+  opacity: 1;
+}
+
 @source "../../templates";
 @source "../../core";
