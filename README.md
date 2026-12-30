@@ -1,4 +1,4 @@
-# Docs Hub
+# Seshatflow
 
 Ứng dụng nội bộ xử lý chứng từ kho vận: import file đơn hàng, tô màu PO/BB, lập bảng kê giao hàng theo tuyến. Dùng Django, SQLite, HTMX và Tailwind CSS.
 
