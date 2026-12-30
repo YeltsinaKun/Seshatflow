@@ -19,7 +19,7 @@
             hx-swap="innerHTML"
             hx-push-url="true"
             hx-on::before-swap="if (event.detail.xhr.status === 400) event.detail.shouldSwap = true"
-            class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end" data-fluid-form>
+            class="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-end" data-fluid-form>
         <label for="statement-date" class="min-w-0 sm:w-48">
           <span class="mb-2 block text-xs font-medium text-slate-700">{% trans "Delivery date" %}</span>
           <input id="statement-date" name="date" type="date" value="{{ selected_date|date:'Y-m-d' }}"
@@ -33,7 +33,7 @@
           </select>
         </label>
         {% include "documents/partials/statement_batch_select.html" %}
-        <div class="sm:ml-auto">
+        <div class="flex justify-end sm:ml-auto">
           {% include "documents/partials/statement_export_button.html" %}
         </div>
       </form>
