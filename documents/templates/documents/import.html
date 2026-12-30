@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block title %}{% trans "Import" %} · {% trans "Documents" %} · Docs Hub{% endblock %}
+{% block title %}{% trans "Import" %} · {% trans "Documents" %} · Seshatflow{% endblock %}
 {% block page_interface_header %}{% endblock %}
 
 {% block content %}
@@ -38,7 +38,7 @@
           <label for="workbook-file" class="block min-w-0">
             <span class="mb-2 block text-xs font-medium text-slate-700">{% trans "Shipment workbook (.xlsx)" %}</span>
             <input id="workbook-file" name="workbook" type="file" accept=".xlsx"
-                   class="block min-h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white text-sm text-slate-700 file:mr-3 file:h-10 file:border-0 file:bg-slate-50 file:px-3 file:text-xs file:font-semibold file:text-slate-700 hover:file:bg-primary-light focus:outline-none focus:ring-2 focus:ring-primary-light">
+                   class="block min-h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white text-sm text-slate-700 file:mr-3 file:h-10 file:cursor-pointer file:border-0 file:bg-slate-50 file:px-3 file:text-xs file:font-semibold file:text-slate-700 file:transition-colors file:duration-150 file:hover:bg-primary-light focus:outline-none focus:ring-2 focus:ring-primary-light">
           </label>
         </form>
       </div>

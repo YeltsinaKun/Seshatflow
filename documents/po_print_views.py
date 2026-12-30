@@ -109,10 +109,9 @@ def _pending_match_rows(deliveries):
     return rows
 
 
-def _pending_report(deliveries, read_errors=None):
+def _pending_report(deliveries):
     return PrintPOReport(
         rows=_pending_match_rows(deliveries),
-        read_errors=list(read_errors or []),
     )
 
 
@@ -139,16 +138,13 @@ def _build_reports_from_inputs(
     except Exception as exc:
         return None, None, _("Could not read the Excel file: %(error)s") % {"error": exc}
 
-    read_errors: list[str] = []
-
     # PO lookup (only when a PO folder is provided)
     report_po = _pending_report(deliveries)
     if folder_path.strip():
         try:
             scan = scan_po_folder(folder_path)
-        except ValueError as exc:
+        except ValueError:
             scan = None
-            read_errors.append(str(exc))
         if scan is not None:
             report_po = match_po_deliveries(
                 deliveries=deliveries,
@@ -156,7 +152,6 @@ def _build_reports_from_inputs(
                 duplex=duplex,
                 selected_choices=selected_choices,
             )
-            read_errors.extend(report_po.read_errors or [])
     street_by_delivery = {d.delivery: d.street for d in deliveries}
     for row in report_po.rows:
         row.street = street_by_delivery.get(row.delivery, "")
@@ -166,12 +161,10 @@ def _build_reports_from_inputs(
     if bb_enabled and bb_folder_path.strip():
         try:
             bb_files = scan_bb_folder(bb_folder_path)
-        except ValueError as exc:
+        except ValueError:
             bb_files = []
-            read_errors.append(str(exc))
         bb_deliveries = _deliveries_to_bb(deliveries)
         report_bb = match_bb_deliveries(bb_deliveries, bb_files)
-        read_errors.extend(report_bb.read_errors or [])
 
     return report_po, report_bb, None
 
@@ -263,10 +256,6 @@ def print_po(request: HttpRequest) -> HttpResponse:
                         bb_row = bb_by_delivery.get(row.delivery)
                         merged_rows.append({"row": row, "bb_row": bb_row})
                     context["merged_rows"] = merged_rows
-                    read_errors = list(report_po.read_errors or [])
-                    if report_bb is not None:
-                        read_errors.extend(report_bb.read_errors or [])
-                    context["read_errors"] = read_errors
 
     if request.headers.get("HX-Request") == "true":
         return render(request, "documents/partials/po_print_results.html", context)

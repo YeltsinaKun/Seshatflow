@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% load i18n static %}
 
-{% block title %}{% trans "Sign in" %} · Docs Hub{% endblock %}
+{% block title %}{% trans "Sign in" %} · Seshatflow{% endblock %}
 
 {% block content %}
   <main class="grid min-h-screen lg:grid-cols-[2fr_1fr]">
     <section class="flex items-center justify-center px-6 py-14 sm:px-10">
       <div class="w-full max-w-md">
-        <a href="/" class="mx-auto mb-12 flex w-fit items-center gap-3" aria-label="Docs Hub">
-          <img src="{% static 'images/docshub-05-transparent-light.svg' %}" alt="Docs Hub" class="logo-theme-light h-16 w-auto object-contain">
-          <img src="{% static 'images/docshub-05-transparent-dark.svg' %}" alt="Docs Hub" class="logo-theme-dark h-16 w-auto object-contain">
+        <a href="/" class="mx-auto mb-12 flex w-fit items-center gap-3" aria-label="Seshatflow">
+          <img src="{% static 'images/docshub-05-transparent-light.svg' %}" alt="Seshatflow" class="logo-theme-light h-16 w-auto object-contain">
+          <img src="{% static 'images/docshub-05-transparent-dark.svg' %}" alt="Seshatflow" class="logo-theme-dark h-16 w-auto object-contain">
         </a>
         <p class="mb-3 text-sm font-semibold uppercase tracking-[0.16em] text-primary">{% trans "Welcome back" %}</p>
         <h1 class="text-3xl font-semibold tracking-tight text-slate-950">{% trans "Sign in to your workspace" %}</h1>

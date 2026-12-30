@@ -44,20 +44,22 @@
     });
   });
 
-  const errorBtn = document.getElementById("pdf-error-btn");
-  const errorDialog = document.getElementById("pdf-error-dialog");
-  if (errorBtn && errorDialog) {
-    errorBtn.addEventListener("click", () => errorDialog.showModal());
-    errorDialog.addEventListener("click", (ev) => {
-      if (ev.target === errorDialog) errorDialog.close();
+  const hxError = document.getElementById("print-po-htmx-error");
+  const skeleton = document.getElementById("print-po-skeleton");
+  const results = document.getElementById("print-documents-results");
+  const form = document.querySelector('form[hx-post]');
+  if (form) {
+    form.addEventListener("htmx:beforeRequest", () => {
+      if (hxError) hxError.classList.add("hidden");
+      if (results) results.classList.add("hidden");
+      if (skeleton) skeleton.classList.remove("hidden");
+    });
+    form.addEventListener("htmx:afterRequest", () => {
+      if (skeleton) skeleton.classList.add("hidden");
+      if (results) results.classList.remove("hidden");
     });
   }
-
-  const hxError = document.getElementById("print-po-htmx-error");
-  const form = document.querySelector('form[hx-post]');
   if (hxError && form) {
-    const hideError = () => hxError.classList.add("hidden");
-    form.addEventListener("htmx:beforeRequest", hideError);
     document.body.addEventListener("htmx:requestFailed", () => {
       hxError.textContent = hxError.dataset.errorMsg ?? "";
       hxError.classList.remove("hidden");

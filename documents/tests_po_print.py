@@ -624,9 +624,6 @@ class PrintPOViewTests(TestCase):
         merged = resp.context["merged_rows"]
         self.assertEqual(merged[0]["row"].status, "found")
         self.assertEqual(merged[0]["row"].pages, [1])
-        errors_text = " ".join(resp.context["read_errors"])
-        self.assertIn("po.pdf", errors_text)
-        self.assertIn("trang 2", errors_text)
 
     def test_merged_rows_red_and_yellow_shows_bb_file(self):
         self.client.force_login(self.user)

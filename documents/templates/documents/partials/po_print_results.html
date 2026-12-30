@@ -35,13 +35,6 @@
     {% endif %}
   </section>
 
-  {% if report_po.zip_files %}
-    <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-      {% blocktrans with count=report_po.zip_files|length|unlocalize %}Found {{ count }} unextracted .zip file(s):{% endblocktrans %}
-      <span class="font-medium">{{ report_po.zip_files|join:", " }}</span>
-    </div>
-  {% endif %}
-
   {% if report_po.scanned_pdfs %}
     <div class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
       {% trans "Vin PDFs have no text (scanned images; OCR is not supported):" %}
@@ -59,36 +52,9 @@
 
     <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
       <h2 class="text-sm font-semibold text-slate-800">{% trans "PO list in shipment order" %}</h2>
-      {% if read_errors %}
-        <button
-          type="button"
-          id="pdf-error-btn"
-          class="inline-flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800 transition hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-          aria-haspopup="dialog"
-        >
-          ⚠ {{ read_errors|length }}
-        </button>
-        <dialog id="pdf-error-dialog" class="modal backdrop:bg-slate-900/40 p-4">
-          <div class="max-w-sm">
-            <h3 class="text-sm font-semibold text-slate-900 mb-2">{% trans "File PDF đọc lỗi" %}</h3>
-            <ul class="list-disc list-inside text-xs text-slate-700 space-y-1 mb-3">
-              {% for msg in read_errors %}
-                <li>{{ msg }}</li>
-              {% endfor %}
-            </ul>
-            <button
-              type="button"
-              class="rounded bg-slate-900 px-3 py-1 text-xs text-white hover:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
-              onclick="this.closest('dialog').close()"
-            >
-              {% trans "Đóng" %}
-            </button>
-          </div>
-        </dialog>
-      {% endif %}
       <button
         type="submit"
-        class="inline-flex items-center justify-center rounded-lg bg-slate-900 border border-transparent px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800 active:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
+        class="inline-flex cursor-pointer items-center justify-center rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition-opacity duration-150 hover:opacity-90 active:opacity-85 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
       >
         {% trans "Download merged PDF" %}
       </button>

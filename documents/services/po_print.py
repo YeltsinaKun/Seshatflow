@@ -101,14 +101,12 @@ class FolderScanResult:
     root: Path
     vin_pdfs: list[Path] = field(default_factory=list)
     other_pdfs: list[Path] = field(default_factory=list)
-    zip_files: list[str] = field(default_factory=list)
     other_files: list[str] = field(default_factory=list)
 
 
 @dataclass
 class PrintPOReport:
     rows: list[MatchRow]
-    zip_files: list[str] = field(default_factory=list)
     other_files: list[str] = field(default_factory=list)
     scanned_pdfs: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
@@ -465,8 +463,6 @@ def scan_po_folder(raw_path: str) -> FolderScanResult:
                     result.vin_pdfs.append(fpath)
                 else:
                     result.other_pdfs.append(fpath)
-            elif suffix == ".zip":
-                result.zip_files.append(str(rel_path))
             else:
                 result.other_files.append(str(rel_path))
 
@@ -923,7 +919,6 @@ def match_po_deliveries(
 
     return PrintPOReport(
         rows=rows,
-        zip_files=scan.zip_files,
         other_files=scan.other_files,
         scanned_pdfs=scanned_pdfs,
         total_red=len(rows),

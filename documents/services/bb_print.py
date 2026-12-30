@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from django.utils.translation import gettext as _
@@ -60,7 +60,6 @@ class BBReport:
     duplicate_count: int = 0
     unrecognized_count: int = 0
     bb_error: str = ""
-    read_errors: list[str] = field(default_factory=list)
 
 
 def scan_bb_folder(raw_path: str) -> list[BBFile]:
@@ -118,10 +117,7 @@ def match_bb_deliveries(deliveries: list[BBDelivery], bb_files: list[BBFile]) ->
     """Match yellow deliveries against BB files by So giao nhan."""
     by_delivery: dict[str, list[BBFile]] = {}
     unrecognized: list[BBFile] = []
-    read_errors: list[str] = []
     for bf in bb_files:
-        if bf.error:
-            read_errors.append(bf.error)
         if bf.error or bf.scanned_no_text or bf.delivery is None:
             unrecognized.append(bf)
             continue
@@ -204,5 +200,4 @@ def match_bb_deliveries(deliveries: list[BBDelivery], bb_files: list[BBFile]) ->
         missing_count=missing_count,
         duplicate_count=duplicate_count,
         unrecognized_count=unrecognized_count,
-        read_errors=read_errors,
     )
