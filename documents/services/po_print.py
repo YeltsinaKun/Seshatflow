@@ -17,7 +17,6 @@ from pypdf.generic import ContentStream, DecodedStreamObject, DictionaryObject, 
 
 from documents.services.pdf_text import read_pdf_page_texts, read_pdf_text
 
-TARGET_SHEETS = ("HCM", "MK")
 VIN_FOLDER_NAMES = frozenset({"win+", "winmart"})
 VIN_PREFERRED_HINTS = ("po la", "kho la")
 VIN_NAME_ALIASES = ("vinmart", "winmart", "bong sen")
@@ -321,23 +320,25 @@ def _resolve_headers(ws: Any) -> dict[str, int]:
 
 
 def read_colored_deliveries(file_obj: Any) -> list[OrderDelivery]:
-    """Read red and yellow Deliveries from HCM and MK sheets in order, deduplicating Delivery codes.
+    """Read red/yellow Deliveries from every visible sheet with a Delivery column.
 
-    Red font => needs PO. Yellow fill => needs BB. Raises ValueError if no colored Delivery exists.
+    Red font => needs PO. Yellow fill => needs BB. Raises ValueError if no visible sheet has a
+    Delivery column, or if no colored Delivery cell exists.
     """
     wb = load_workbook(file_obj, data_only=True)
     seen_deliveries: set[str] = set()
     deliveries: list[OrderDelivery] = []
+    sheets_with_delivery = False
 
     try:
-        for sheet_name in wb.sheetnames:
-            if sheet_name.strip().upper() not in TARGET_SHEETS:
+        for ws in wb.worksheets:
+            if ws.sheet_state != "visible":
                 continue
-            ws = wb[sheet_name]
             headers = _resolve_headers(ws)
             deliv_col = headers.get("delivery")
             if not deliv_col:
                 continue
+            sheets_with_delivery = True
             name_col = headers.get("name_ship")
             street_col = headers.get("street")
             po_col = headers.get("po")
@@ -388,7 +389,7 @@ def read_colored_deliveries(file_obj: Any) -> list[OrderDelivery]:
                 deliveries.append(
                     OrderDelivery(
                         index=len(deliveries) + 1,
-                        sheet=sheet_name.strip(),
+                        sheet=ws.title.strip(),
                         delivery=deliv_str,
                         customer=customer,
                         street=street,
@@ -404,6 +405,9 @@ def read_colored_deliveries(file_obj: Any) -> list[OrderDelivery]:
                 )
     finally:
         wb.close()
+
+    if not sheets_with_delivery:
+        raise ValueError(_("Không tìm thấy cột Delivery"))
 
     if not deliveries:
         raise ValueError(_("File chưa tô màu"))

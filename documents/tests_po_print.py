@@ -197,6 +197,50 @@ class PrintPOServiceTests(TestCase):
             read_colored_deliveries(io.BytesIO(xlsx))
         self.assertIn("File chưa tô màu", str(ctx.exception))
 
+    def test_reads_any_visible_sheet_with_delivery_column(self):
+        xlsx = _build_order_xlsx(
+            {
+                "29.12": [
+                    ("1226000001", "BIG C AN LAC", "", "NOTIEN-2651061133764-ANLAC", "S1", "red"),
+                ],
+                "29.12MK": [
+                    ("1226000002", "MESA", "", "PO-1111", "S1", "yellow"),
+                ],
+            }
+        )
+        deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+        self.assertEqual([d.delivery for d in deliveries], ["1226000001", "1226000002"])
+        self.assertEqual([d.sheet for d in deliveries], ["29.12", "29.12MK"])
+        self.assertEqual(
+            [(d.needs_po, d.needs_bb) for d in deliveries],
+            [(True, False), (False, True)],
+        )
+
+    def test_raises_when_no_sheet_has_delivery_column(self):
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "29.12"
+        ws.append(["Name ship", "Street", "PO", "Shipment"])
+        ws.append(["BIG C AN LAC", "", "PO-1111", "S1"])
+        buf = io.BytesIO()
+        wb.save(buf)
+        wb.close()
+        with self.assertRaises(ValueError) as ctx:
+            read_colored_deliveries(io.BytesIO(buf.getvalue()))
+        self.assertIn("Không tìm thấy cột Delivery", str(ctx.exception))
+
+    def test_raises_when_has_column_but_no_colored_cell(self):
+        xlsx = _build_order_xlsx(
+            {
+                "29.12": [
+                    ("1226000001", "BIG C AN LAC", "", "PO-1111", "S1", "plain"),
+                ],
+            }
+        )
+        with self.assertRaises(ValueError) as ctx:
+            read_colored_deliveries(io.BytesIO(xlsx))
+        self.assertIn("File chưa tô màu", str(ctx.exception))
+
     def test_vin_indexing_and_duplex_merge(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
