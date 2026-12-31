@@ -59,14 +59,12 @@ Cấm: màu hex tự đặt trong template (`bg-[#...]`), gradient, bóng đổ 
 - Khoảng cách giữa các khối trong trang: `gap-4` hoặc `gap-6`. Đệm trong thẻ: `p-4` hoặc `p-6`.
 - Viền thẻ: `border border-slate-200 bg-white`. Không dùng bóng, trừ tooltip.
 
-## Công thức thành phần **(đề xuất)**
-Chép nguyên và chỉ đổi nội dung.
-
-- Nút chính: `inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50`
-- Nút phụ: `inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-900 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary`
-- Nút nguy hiểm: như nút phụ, chữ `text-rose-700`, hover `hover:bg-rose-50`.
-- Ô nhập/chọn dạng text, password, date, select hoặc textarea: `field`; thêm lớp bố cục cần thiết như `w-full`, `min-w-0` hoặc `flex-1`. `.field` đặt chiều cao tối thiểu 2.5rem, bo góc, viền, nền, chữ và trạng thái focus theo theme.
-- Input file: dùng partial `documents/partials/file_picker.html`. Nút "Choose file" là label của input thật, ẩn bằng `sr-only`; nút primary đứng riêng cạnh khung tên tệp. Khung cao bằng nút, rộng vừa nội dung, viền slate-200, bo góc, đệm ngang 0.75rem; tên dài được cắt và giữ `title`. Hỗ trợ focus-visible ring.
+## Thành phần dùng chung
+- Nút chính: class `btn btn-primary`; nút phụ: `btn btn-secondary`; nút nguy hiểm: `btn btn-danger`. Component đặt chiều cao 40 px; dùng thêm `btn-sm` cho nút gọn 32 px.
+- Ô nhập text, password, date và textarea: class `field`; ô chọn: `field select`. Chỉ thêm lớp bố cục cần thiết như `w-full`, `min-w-0`, `flex-1` hoặc `shrink-0`.
+- Checkbox: `.checkbox`; căn chỉnh nhãn bằng lớp bố cục trên phần tử cha.
+- Input file: dùng partial `documents/partials/file_picker.html`. Nút "Choose file" là label của input thật, ẩn bằng `sr-only`, và dùng `btn btn-primary`; khung tên tệp vẫn dùng component riêng, cắt tên dài và giữ `title`.
+- Icon: dùng partial Lucide trong `templates/components/icons/`, với class tùy chỉnh khi cần. Cờ ngôn ngữ giữ SVG inline hiện có.
 - Nhãn của ô: `mb-1 block text-xs font-medium text-slate-600`
 - Thẻ: `rounded-xl border border-slate-200 bg-white p-6`
 - Bảng: bọc bằng `overflow-x-auto rounded-xl border border-slate-200 bg-white`. Tiêu đề cột `bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600`. Ô `px-3 py-2 text-sm`. Bảng bảng kê dùng thêm lớp `statement-grid` có sẵn.

@@ -43,6 +43,7 @@ Docs Hub là tool nội bộ cho nhân viên chứng từ kho vận: import file
 
 ## Quy ước kỹ thuật
 - Giao diện: Django templates và views; HTMX gửi và nhận HTML fragment. Quy tắc giao diện ở `docs/ui-spec.md` và `docs/design-system.md`.
+- Template dùng component chung `.btn` (kèm biến thể), `.field`, `.select`, `.checkbox` và icon Lucide trong `templates/components/icons/`; cờ ngôn ngữ và logo giữ nguyên. Nếu thiếu component hoặc icon, thêm trạng thái mẫu ở `/dev/components/` trước khi dùng.
 - Mọi trang và thao tác ghi yêu cầu đăng nhập. Mọi form POST có CSRF token, không tắt CSRF.
 - Không dùng `|safe` hay `mark_safe` với dữ liệu người dùng.
 - Xuất Excel: ô văn bản bắt đầu bằng `=`, `+`, `-`, `@` phải vô hiệu hóa công thức.

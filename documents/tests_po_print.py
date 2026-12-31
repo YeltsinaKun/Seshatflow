@@ -551,6 +551,7 @@ class PrintPOViewTests(TestCase):
         self.assertIn('data-empty-text="No file selected"', html)
         self.assertIn("js/file-picker.js", html)
         self.assertIn('aria-current="page"', html)
+        self.assertIn('class="btn btn-primary ml-auto"', html)
         self.assertLess(html.index("Print Documents"), html.index("data-statement-nav"))
 
     def test_hx_request_returns_results_partial(self):
@@ -579,6 +580,22 @@ class PrintPOViewTests(TestCase):
             self.assertIn("report_po", resp.context)
             self.assertContains(resp, "D1")
             self.assertNotIn("<html", resp.content.decode("utf-8"))
+
+            full_response = self.client.post(
+                reverse("documents:print_po"),
+                {
+                    "order_file": SimpleUploadedFile(
+                        "Don_21.12.xlsx",
+                        xlsx_bytes,
+                        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    ),
+                    "folder_path": str(root),
+                    "duplex": "on",
+                },
+            )
+            self.assertEqual(full_response.status_code, 200)
+            self.assertContains(full_response, 'class="btn btn-secondary ml-auto"')
+            self.assertContains(full_response, 'class="btn btn-primary"')
 
     def test_hx_request_without_file_returns_partial_not_full_html(self):
         self.client.force_login(self.user)

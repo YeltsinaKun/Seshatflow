@@ -364,6 +364,7 @@ class ShipmentStatementViewTests(ShipmentStatementTestData, TestCase):
 
         page = self.client.get(self.url, {"date": self.statement_date.isoformat()})
         self.assertContains(page, '<select id="statement-batch" name="batch"')
+        self.assertContains(page, 'class="field select block w-full"')
         self.assertContains(page, "Latest import")
         self.assertContains(page, "first-file.xlsx")
         self.assertContains(page, "second-file.xlsx")
@@ -444,6 +445,11 @@ class ShipmentStatementViewTests(ShipmentStatementTestData, TestCase):
             [820010, 820009],
         )
         self.assertContains(response, 'id="statement-sort-control" hx-swap-oob="outerHTML"')
+        self.assertContains(
+            response,
+            '<select id="statement-sort" name="sort" form="statement-filter-form" '
+            'class="field select block w-full">',
+        )
         self.assertContains(response, 'value="desc" selected')
         self.assertNotContains(response, "M12 5v14m-7-7 7 7 7-7")
         self.assertNotContains(response, "M12 19V5m-7 7 7-7 7 7")

@@ -3,11 +3,29 @@
 ## Cập nhật lần cuối
 2026-12-31.
 
+## Phiên 2026-12-31 (phiếu 018)
+- Áp `.btn`/biến thể, `.field`, `.select`, `.checkbox` và partial Lucide vào các trang Login, Create Statement, Print PO, Statement; giữ nguyên name/id/data/hx và hành vi nghiệp vụ. "Find PO and BB" đổi sang nút phụ khi đã có kết quả; nút đăng nhập về 40 px.
+- Chuyển SVG viết thẳng sang partial Lucide, giữ nguyên bốn SVG cờ ngôn ngữ; logo vẫn là ảnh. Bổ sung test quét component và SVG trên toàn bộ template; cập nhật hướng dẫn `AGENTS.md` và `docs/design-system.md`. Không thêm quyết định nghiệp vụ.
+- `npm run assets:build` và `.\check.ps1` qua; golden được skip vì chưa có ca. `verify-ui` qua ở 911/1093/1366/1536/1920/390 px cho Login, Create Statement, Print PO và Statement. Ảnh 1093 px lưu với hậu tố `components-018` để không ghi đè ảnh có sẵn.
+- Trên `agent/Kilosection`, thay đổi của 016 (bổ sung icon), 017 và 018 đã commit cục bộ thành các phần triển khai và test/tài liệu; không push theo quy tắc dự án. Các thay đổi ngoài phạm vi được giữ nguyên.
+
+## Phiên 2026-12-31 (bổ sung icon, phiếu 016)
+- Thêm partial Lucide cho `circle-check`, `triangle-alert`, `circle-x` và `loader-circle` từ `lucide-static@1.98.0`, kèm LICENSE; các SVG giữ `stroke="currentColor"`, `stroke-width="2"`, `aria-hidden="true"` và nhận class tùy chỉnh với mặc định `size-4`. Không thêm dependency.
+- Dùng icon trong trạng thái field/select và nút đang xử lý trên trang mẫu; thay spinner giả bằng loader icon có hỗ trợ reduced motion. Hành vi của phiếu 017 không đổi.
+- `npm run assets:build`, `core.tests_components` và `.\check.ps1` qua; golden được skip vì chưa có ca. Không chạy verify-ui theo yêu cầu.
+- Phần icon bổ sung đã commit cục bộ cùng đợt chuẩn hóa UI; không push.
+
+## Phiên 2026-12-31 (phiếu 017)
+- Thêm `.select` cho ô chọn thật. Nâng cấp picker chỉ trong `@supports (appearance: base-select)`; fallback giữ giao diện `.field`. Tùy chỉnh menu ngôn ngữ để dòng hover/focus cùng kiểu, không đổi JS.
+- Thêm trạng thái và danh sách dài/tên dài vào trang mẫu; gắn `.select` cho chọn file PO, sắp xếp và đợt nhập mà không đổi thuộc tính form/HTMX.
+- `npm run assets:build` và `.\check.ps1` qua; golden được skip vì chưa có ca. Chromium 161 kiểm tra mở chuột/bàn phím, Esc, chọn và gửi `sort=desc`; danh sách dài cuộn và tên dài không gây cuộn ngang ở 390 px. Không chạy verify-ui theo yêu cầu.
+- Phiếu 017 đã commit cục bộ cùng đợt chuẩn hóa UI; không push.
+
 ## Phiên 2026-12-31 (phiếu 016)
 - Thêm `.btn`, `.btn-sm`, các biến thể primary/secondary/danger; hoàn thiện trạng thái `.field` và checkbox theo token.
 - Thêm trang mẫu `/dev/components/`, chỉ có route khi `DEBUG`, yêu cầu đăng nhập; test kiểm tra 404 khi tắt DEBUG, đăng nhập và trạng thái/accessibility của component.
 - `npm run assets:build` và `.\check.ps1` qua; golden được skip vì chưa có ca. Không chạy verify-ui theo yêu cầu.
-- Chờ chủ dự án xem trang mẫu trước khi làm phiếu 017. Chưa commit.
+- Đã commit cục bộ `f4de8a0` trên `agent/Kilosection`; không push.
 
 ## Phiên 2026-12-31 (cập nhật README)
 - Cập nhật `README.md` theo phạm vi Seshatflow hiện tại: import file đã sơ lý, xử lý PO/BB, in PO, bảng kê, checklist thủ công, đăng nhập, ngôn ngữ/theme và phân tuyến HCM/MK còn thủ công.
