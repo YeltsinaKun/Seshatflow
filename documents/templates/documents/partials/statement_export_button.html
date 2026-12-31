@@ -12,11 +12,5 @@
         {% trans "Export all sheets" %}
       </span>
     {% endif %}
-    {% if can_export_sheet %}
-      <a href="{% url 'documents:shipment_statement_export' %}?date={{ selected_date|date:'Y-m-d' }}&amp;sort={{ sort_order }}&amp;batch={{ batch.pk }}&amp;sheet={{ sheet_index }}"
-         class="btn btn-secondary shrink-0">
-        {% trans "Export this sheet" %}
-      </a>
-    {% endif %}
   </div>
 </div>

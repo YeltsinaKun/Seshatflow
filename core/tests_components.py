@@ -10,7 +10,30 @@ from django.urls import clear_url_caches
 import config.urls
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DISPLAY_UTILITIES = {
+    "block",
+    "inline",
+    "inline-block",
+    "flex",
+    "inline-flex",
+    "grid",
+    "inline-grid",
+    "contents",
+    "flow-root",
+    "table",
+    "inline-table",
+    "table-caption",
+    "table-cell",
+    "table-column",
+    "table-column-group",
+    "table-footer-group",
+    "table-header-group",
+    "table-row",
+    "table-row-group",
+    "list-item",
+}
 BUTTON_COMPONENT_EXCEPTION_ATTRIBUTES = {
+    "data-select-button",
     "data-sidebar-logo-toggle",
     "data-sidebar-toggle",
     "data-sidebar-parent-toggle",
@@ -46,6 +69,18 @@ class ComponentMarkupAudit(HTMLParser):
         if tag == "input" and attributes.get("type") == "checkbox" and "checkbox" not in classes:
             self.violations.append(f"{self.template_path}: checkbox without .checkbox")
 
+        component_classes = classes.intersection({"btn", "select", "checkbox"})
+        display_classes = {
+            class_name
+            for class_name in classes
+            if class_name.rsplit(":", 1)[-1].strip("!") in DISPLAY_UTILITIES
+        }
+        if component_classes and display_classes:
+            self.violations.append(
+                f"{self.template_path}: display utility on component "
+                f"{', '.join(sorted(display_classes))}"
+            )
+
         if tag == "label" and "file-picker__button" in classes:
             if not {"btn", "btn-primary"}.issubset(classes):
                 self.violations.append(
@@ -67,6 +102,26 @@ class ComponentMarkupAudit(HTMLParser):
 
 
 class SharedComponentMarkupTests(TestCase):
+    def test_display_utility_audit_allows_hidden_but_rejects_layout_classes(self):
+        parser = ComponentMarkupAudit("fixture.html")
+        parser.feed(
+            '<button class="btn flex">Save</button>'
+            '<button class="btn md:flex">Responsive</button>'
+            '<select class="field select block"></select>'
+            '<input class="checkbox grid" type="checkbox">'
+            '<button class="btn hidden">Hidden</button>'
+        )
+
+        self.assertEqual(
+            parser.violations,
+            [
+                "fixture.html: display utility on component flex",
+                "fixture.html: display utility on component md:flex",
+                "fixture.html: display utility on component block",
+                "fixture.html: display utility on component grid",
+            ],
+        )
+
     def test_templates_use_shared_controls_and_lucide_icons(self):
         template_roots = (PROJECT_ROOT / "templates", PROJECT_ROOT / "documents" / "templates")
         violations = []

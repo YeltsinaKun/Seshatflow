@@ -65,7 +65,7 @@ Cấm: màu hex tự đặt trong template (`bg-[#...]`), gradient, bóng đổ 
 - Checkbox: `.checkbox`; căn chỉnh nhãn bằng lớp bố cục trên phần tử cha.
 - Input file: dùng partial `documents/partials/file_picker.html`. Nút "Choose file" là label của input thật, ẩn bằng `sr-only`, và dùng `btn btn-primary`; khung tên tệp vẫn dùng component riêng, cắt tên dài và giữ `title`.
 - Icon: dùng partial Lucide trong `templates/components/icons/`, với class tùy chỉnh khi cần. Cờ ngôn ngữ giữ SVG inline hiện có.
-- Nhãn của ô: `mb-1 block text-xs font-medium text-slate-600`
+- Nhãn của ô: `field-label mb-1 block`; cỡ chữ lấy từ token `--text-xs`.
 - Thẻ: `rounded-xl border border-slate-200 bg-white p-6`
 - Bảng: bọc bằng `overflow-x-auto rounded-xl border border-slate-200 bg-white`. Tiêu đề cột `bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600`. Ô `px-3 py-2 text-sm`. Bảng bảng kê dùng thêm lớp `statement-grid` có sẵn.
 - Badge: `inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap`, thêm `bg-emerald-50 text-emerald-700` (xong), `bg-amber-50 text-amber-800` (cần chú ý), `bg-rose-50 text-rose-700` (lỗi).

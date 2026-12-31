@@ -2,8 +2,8 @@
 <div id="statement-batch-control"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
   {% if statement_batches %}
     <label for="statement-batch" class="min-w-0 sm:w-64">
-      <span class="mb-1.5 block text-xs font-medium text-slate-700">{% trans "View recent file import" %}</span>
-      <select id="statement-batch" name="batch" class="field select block w-full">
+      <span class="field-label mb-1 block">{% trans "View recent file import" %}</span>
+      <select id="statement-batch" name="batch" class="field select w-full">
         <option value="" {% if not selected_batch_id %}selected{% endif %}>{% trans "Latest import" %}</option>
         {% for item in statement_batches %}<option value="{{ item.pk }}" {% if selected_batch_id == item.pk %}selected{% endif %}>{{ item.source_filename }}</option>{% endfor %}
       </select>

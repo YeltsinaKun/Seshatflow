@@ -1,8 +1,8 @@
 {% load i18n l10n %}
 {% if is_htmx %}
   <label id="statement-sort-control" hx-swap-oob="outerHTML" for="statement-sort" class="min-w-0 sm:w-48">
-    <span class="mb-1.5 block text-xs font-medium text-slate-700">{% trans "Sort by" %}</span>
-    <select id="statement-sort" name="sort" form="statement-filter-form" class="field select block w-full">
+    <span class="field-label mb-1 block">{% trans "Sort by" %}</span>
+    <select id="statement-sort" name="sort" form="statement-filter-form" class="field select w-full">
       <option value="asc" {% if sort_order == "asc" %}selected{% endif %}>{% trans "Ascending" %}</option>
       <option value="desc" {% if sort_order == "desc" %}selected{% endif %}>{% trans "Descending" %}</option>
     </select>
@@ -26,9 +26,17 @@
 {% else %}
   <div class="flex flex-wrap items-center justify-between gap-2">
     {% if export_sheet_name %}
-      <div class="mb-3 inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600" data-export-sheet-name>
-        <span>{% trans "Export sheet:" %}</span>
-        <span class="font-semibold text-slate-900 whitespace-nowrap">{{ export_sheet_name }}</span>
+      <div class="mb-3 flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600" data-export-sheet-name>
+          <span>{% trans "Export sheet:" %}</span>
+          <span class="font-semibold text-slate-900 whitespace-nowrap">{{ export_sheet_name }}</span>
+        </div>
+        {% if can_export_sheet %}
+          <a href="{% url 'documents:shipment_statement_export' %}?date={{ selected_date|date:'Y-m-d' }}&amp;sort={{ sort_order }}&amp;batch={{ batch.pk }}&amp;sheet={{ sheet_index }}"
+             class="btn btn-secondary shrink-0">
+            {% trans "Export this sheet" %}
+          </a>
+        {% endif %}
       </div>
     {% endif %}
     {% if page_items %}

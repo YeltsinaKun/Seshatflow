@@ -24,6 +24,7 @@ Docs Hub là tool nội bộ cho nhân viên chứng từ kho vận: import file
 1. `.\check.ps1` qua. Báo kết quả, không báo xong khi chưa qua.
 2. Golden test qua (khi đã có).
 3. Đổi giao diện: chạy `verify-ui` (kiểm 911, 1093, 1366, 1536, 1920 px) và chụp một ảnh ở 1093 px vào `docs/screenshots/<tên-màn>/`. Giao diện phải tự thích ứng theo chiều rộng, không làm riêng cho một cỡ.
+   - `verify-ui` không đo căn hàng. Đổi form thì có test đo chiều cao và đỉnh các ô cùng hàng; mở ảnh 1093px ra xem và ghi trong báo cáo đã kiểm điểm nào.
 4. Cập nhật `docs/handoff.md`; có quyết định mới thì thêm vào `docs/decisions.md`.
 5. Báo cáo cuối, ngắn: đã làm gì, mục "chờ xác nhận" nào đã dùng mặc định, chỗ nào code lệch phiếu.
 
@@ -44,6 +45,7 @@ Docs Hub là tool nội bộ cho nhân viên chứng từ kho vận: import file
 ## Quy ước kỹ thuật
 - Giao diện: Django templates và views; HTMX gửi và nhận HTML fragment. Quy tắc giao diện ở `docs/ui-spec.md` và `docs/design-system.md`.
 - Template dùng component chung `.btn` (kèm biến thể), `.field`, `.select`, `.checkbox` và icon Lucide trong `templates/components/icons/`; cờ ngôn ngữ và logo giữ nguyên. Nếu thiếu component hoặc icon, thêm trạng thái mẫu ở `/dev/components/` trước khi dùng.
+- Không đặt utility display (`block`, `flex`, `grid`...) lên phần tử `.btn`, `.select`, `.checkbox`; bố cục đặt ở phần tử cha. Ngoại lệ: ẩn/hiện bằng `hidden`.
 - Mọi trang và thao tác ghi yêu cầu đăng nhập. Mọi form POST có CSRF token, không tắt CSRF.
 - Không dùng `|safe` hay `mark_safe` với dữ liệu người dùng.
 - Xuất Excel: ô văn bản bắt đầu bằng `=`, `+`, `-`, `@` phải vô hiệu hóa công thức.

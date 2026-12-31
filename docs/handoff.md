@@ -3,6 +3,13 @@
 ## Cập nhật lần cuối
 2026-12-31.
 
+## Phiên 2026-12-31 (phiếu 019, sửa hình học Statement)
+- Bỏ utility `block` khỏi select và dùng component `field-label` cho nhãn bộ lọc. Bổ sung audit display utility trên `.btn`, `.select`, `.checkbox` (kể cả utility có breakpoint); `hidden` được phép. Quét toàn bộ template không còn vi phạm.
+- Tách phép đo căn hàng khỏi `verify-ui`; test hình học kiểm tra chiều cao/đỉnh control và vị trí picker. Chromium đo trang thật có batch với tên tệp dài 125 ký tự tại 911/1093/1366/1536/1920 px: date/sort/batch/Export all đều 40 px và cùng đỉnh, nhãn cùng đỉnh, picker cùng dòng/canh phải. Sau HTMX đổi sort vẫn đạt.
+- Đưa nút `Export this sheet` cạnh tên sheet trong kết quả để nhóm xuất không làm nút xuất chính lệch hàng; giữ nguyên URL và hành vi. Đây là điều chỉnh bố cục ngoài danh sách file dự kiến của phiếu, cần thiết để đạt phép đo.
+- Đã mở và kiểm ảnh `docs/screenshots/statement/019-select-layout-1093-final.png`: bốn control cùng hàng, tên dài cắt gọn, mũi tên ở bên phải cùng dòng, bảng có dữ liệu và không tràn ngang.
+- `npm run assets:build` và `.\check.ps1` qua; golden được skip vì chưa có ca. `verify-ui` qua ở 911/1093/1366/1536/1920 px; không có mục chờ xác nhận. Đã commit cục bộ trên `agent/Kilosection`, không push.
+
 ## Phiên 2026-12-31 (phiếu 018)
 - Áp `.btn`/biến thể, `.field`, `.select`, `.checkbox` và partial Lucide vào các trang Login, Create Statement, Print PO, Statement; giữ nguyên name/id/data/hx và hành vi nghiệp vụ. "Find PO and BB" đổi sang nút phụ khi đã có kết quả; nút đăng nhập về 40 px.
 - Chuyển SVG viết thẳng sang partial Lucide, giữ nguyên bốn SVG cờ ngôn ngữ; logo vẫn là ảnh. Bổ sung test quét component và SVG trên toàn bộ template; cập nhật hướng dẫn `AGENTS.md` và `docs/design-system.md`. Không thêm quyết định nghiệp vụ.
