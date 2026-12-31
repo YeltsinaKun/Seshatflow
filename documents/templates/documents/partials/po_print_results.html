@@ -94,7 +94,7 @@
               <td class="max-w-xs truncate px-3 py-2 font-data tabular-nums text-xs text-slate-600" title="{{ row.po_raw }}">{{ row.po_raw }}</td>
               <td class="max-w-xs truncate px-3 py-2 text-sm text-slate-700" title="{{ row.source_label|default:row.reason|default:'—' }}">
                 {% if row.status == "choose" %}
-                  <select name="choice_{{ row.delivery }}" class="rounded border border-amber-300 bg-white px-2 py-1 text-xs">
+                  <select name="choice_{{ row.delivery }}" class="field">
                     <option value="">{% trans "— Choose a file —" %}</option>
                     {% for cand in row.candidates %}
                       <option value="{{ cand.path }}">{{ cand.relative_path }} ({% blocktrans with count=cand.page_count|unlocalize %}{{ count }} pages{% endblocktrans %})</option>

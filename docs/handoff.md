@@ -3,6 +3,11 @@
 ## Cập nhật lần cuối
 2026-12-31.
 
+## Phiên 2026-12-31 (chuẩn hóa field)
+- Đã chuẩn hóa ô nhập/chọn bằng `.field` và input file bằng `.field-file`; cập nhật công thức trong `docs/design-system.md`.
+- Giữ checkbox, radio và hidden input ngoài phạm vi; không đổi thuộc tính field, HTMX hoặc JavaScript.
+- `npm run assets:build` qua; `.venv\Scripts\python.exe manage.py test documents` qua (195 tests). Không chạy verify-ui theo yêu cầu phiên.
+
 ## Trạng thái app
 - Import, bảng kê, Print PO và lựa chọn ngôn ngữ/theme đã có trong UI.
 - English mặc định; Vietnamese qua gettext. Ngày/số, parser và nội dung Excel giữ nguyên giữa locale.
@@ -20,7 +25,7 @@
 - Server local tại `http://127.0.0.1:8000/` không chạy khi kiểm tra trong phiên này.
 
 ## Bước tiếp theo
-1. Chủ dự án xem các commit cục bộ trên `agent/Kilosection`, rồi tự push/merge khi sẵn sàng.
+1. Chủ dự án xem thay đổi chưa commit trên `agent/Kilosection`.
 
 ## Phần đã làm (phiếu 011 - In chứng từ, 2026-12-29)
 - Trang In chứng từ giữ URL cũ `/documents/shipment/print-po/`, thêm ô nhập folder BB, nút "Quét lại BB", bảng gộp PO + BB (cột STT, sheet, Delivery, khách, Street, số PO, PO, BB), Delivery là link e-invoice mở tab mới và copy số, BB hiện tên file/thiếu/trùng/liệt kê file không đọc được, thanh tóm tắt (red/found/needs selection/manual/BB files/pages).

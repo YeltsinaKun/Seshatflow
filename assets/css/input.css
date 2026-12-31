@@ -40,14 +40,14 @@
   --color-primary-light: #EAF0FA;
   --color-on-primary: #FFFFFF;
   --color-accent: #C49A3A;
-  --color-slate-50: #FBF9F5;
-  --color-slate-100: #F5F2EB;
-  --color-slate-200: #E7E2D8;
-  --color-slate-300: #E7E2D8;
-  --color-slate-400: #5B6472;
-  --color-slate-500: #5B6472;
-  --color-slate-600: #5B6472;
-  --color-slate-700: #5B6472;
+  --color-slate-50: #F7F8FA;
+  --color-slate-100: #EEF0F4;
+  --color-slate-200: #E0E3E8;
+  --color-slate-300: #E0E3E8;
+  --color-slate-400: #475063;
+  --color-slate-500: #475063;
+  --color-slate-600: #475063;
+  --color-slate-700: #475063;
   --color-slate-800: #181C24;
   --color-slate-900: #181C24;
   --color-slate-950: #181C24;
@@ -80,13 +80,13 @@
 :root {
   color-scheme: light;
   --text-table: 13px;
-  --surface-page: #FBF9F5;
+  --surface-page: #F7F8FA;
   --surface-sidebar: #FFFFFF;
   --surface-card: #FFFFFF;
-  --surface-control: #F5F2EB;
-  --border-default: #E7E2D8;
+  --surface-control: #EEF0F4;
+  --border-default: #E0E3E8;
   --text-primary: #181C24;
-  --text-secondary: #5B6472;
+  --text-secondary: #475063;
 }
 
 @media (min-width: 2200px) {
@@ -96,12 +96,6 @@
     --text-3xl: 28px;
     --text-table: 14px;
   }
-}
-
-input.bg-white,
-select.bg-white,
-textarea.bg-white {
-  background-color: var(--surface-control);
 }
 
 [class~="hover:bg-slate-50"]:hover,
@@ -170,12 +164,6 @@ html[data-theme="dark"] {
 
 html[data-theme="dark"] .bg-white {
   background-color: var(--surface-card);
-}
-
-html[data-theme="dark"] input.bg-white,
-html[data-theme="dark"] select.bg-white,
-html[data-theme="dark"] textarea.bg-white {
-  background-color: var(--surface-control);
 }
 
 html[data-theme="dark"] .bg-slate-900 {
@@ -272,12 +260,6 @@ html[data-theme="system"] {
     background-color: var(--surface-card);
   }
 
-  html[data-theme="system"] input.bg-white,
-  html[data-theme="system"] select.bg-white,
-  html[data-theme="system"] textarea.bg-white {
-    background-color: var(--surface-control);
-  }
-
   html[data-theme="system"] .bg-slate-900 {
     background-color: var(--surface-sidebar);
   }
@@ -312,6 +294,70 @@ html[data-theme="system"] {
 }
 
 @layer components {
+  .field {
+    box-sizing: border-box;
+    min-height: 2.5rem;
+    border: 1px solid var(--color-slate-200);
+    border-radius: var(--radius-lg);
+    background-color: #FFFFFF;
+    color: var(--color-slate-900);
+    padding: 0.5rem 0.75rem;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+
+  .field::placeholder {
+    color: var(--color-slate-400);
+    opacity: 1;
+  }
+
+  .field:focus {
+    border-color: var(--color-primary);
+    outline: none;
+    box-shadow: 0 0 0 2px var(--color-primary);
+  }
+
+  .field-file {
+    border: 0;
+    background: transparent;
+    color: var(--color-slate-900);
+    font: inherit;
+    font-size: var(--text-sm);
+  }
+
+  .field-file::file-selector-button {
+    height: 2.5rem;
+    margin-inline-end: 0.75rem;
+    border: 0;
+    border-radius: var(--radius-lg);
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    padding: 0 0.75rem;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .field-file::file-selector-button:hover {
+    background-color: var(--color-primary-hover);
+  }
+
+  .field-file:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  html[data-theme="dark"] .field {
+    background-color: var(--surface-control);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="system"] .field {
+      background-color: var(--surface-control);
+    }
+  }
+
   .statement-grid th,
   .statement-grid td {
     border-right: 0.0625rem solid var(--color-slate-200);

@@ -17,10 +17,10 @@ Rút từ `assets/css/input.css` và `templates/base.html`. Dòng đánh dấu *
 | `primary-light` | Light `#EAF0FA`; Dark `primary` 15% | Nền hover và nền mục đang mở |
 | `on-primary` | Light `#FFFFFF`; Dark `#0F1420` | Chữ trên nền primary |
 | `accent` | Light `#C49A3A`; Dark `#E0BC63` | Viền trang trí mảnh và logo |
-| `slate-50` | `#FBF9F5` | Nền trang |
-| `slate-100` | `#F5F2EB` | Ô nhập, hover trung tính |
-| `slate-200`, `slate-300` | `#E7E2D8` | Viền, đường kẻ |
-| `slate-400`, `slate-500`, `slate-600`, `slate-700` | `#5B6472` | Chữ phụ, icon |
+| `slate-50` | Light `#F7F8FA` | Nền trang |
+| `slate-100` | Light `#EEF0F4` | Ô nhập, hover trung tính |
+| `slate-200`, `slate-300` | Light `#E0E3E8` | Viền, đường kẻ |
+| `slate-400`, `slate-500`, `slate-600`, `slate-700` | Light `#475063` | Chữ phụ, icon |
 | `slate-800`, `slate-900`, `slate-950` | `#181C24` | Chữ chính |
 | `emerald-700`, `emerald-800` | `#16A34A` | Thành công |
 | `amber-500`, `amber-800` | `#D97706` | Cảnh báo |
@@ -59,7 +59,8 @@ Chép nguyên và chỉ đổi nội dung.
 - Nút chính: `inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50`
 - Nút phụ: `inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-900 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary`
 - Nút nguy hiểm: như nút phụ, chữ `text-rose-700`, hover `hover:bg-rose-50`.
-- Ô nhập, ô chọn: `w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary`
+- Ô nhập/chọn dạng text, password, date, select hoặc textarea: `field`; thêm lớp bố cục cần thiết như `w-full`, `min-w-0` hoặc `flex-1`. `.field` đặt chiều cao tối thiểu 2.5rem, bo góc, viền, nền, chữ và trạng thái focus theo theme.
+- Input file: `field-file`; thêm lớp bố cục cần thiết như `block`, `min-h-10`, `w-full` hoặc `min-w-0`. `.field-file` giữ input không khung/không nền và định dạng nút chọn tệp theo primary.
 - Nhãn của ô: `mb-1 block text-xs font-medium text-slate-600`
 - Thẻ: `rounded-xl border border-slate-200 bg-white p-6`
 - Bảng: bọc bằng `overflow-x-auto rounded-xl border border-slate-200 bg-white`. Tiêu đề cột `bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600`. Ô `px-3 py-2 text-sm`. Bảng bảng kê dùng thêm lớp `statement-grid` có sẵn.
