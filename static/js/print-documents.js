@@ -60,10 +60,12 @@
     });
   }
   if (hxError && form) {
-    document.body.addEventListener("htmx:requestFailed", () => {
+    const showRequestError = () => {
       hxError.textContent = hxError.dataset.errorMsg ?? "";
       hxError.classList.remove("hidden");
-    });
+    };
+    document.body.addEventListener("htmx:sendError", showRequestError);
+    document.body.addEventListener("htmx:timeout", showRequestError);
     document.body.addEventListener("htmx:responseError", () => {
       hxError.textContent = hxError.dataset.errorMsg ?? "";
       hxError.classList.remove("hidden");

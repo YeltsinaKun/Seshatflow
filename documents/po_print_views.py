@@ -140,11 +140,13 @@ def _build_reports_from_inputs(
 
     # PO lookup (only when a PO folder is provided)
     report_po = _pending_report(deliveries)
+    folder_errors = []
     if folder_path.strip():
         try:
             scan = scan_po_folder(folder_path)
-        except ValueError:
+        except ValueError as exc:
             scan = None
+            folder_errors.append(_("PO folder: %(error)s") % {"error": exc})
         if scan is not None:
             report_po = match_po_deliveries(
                 deliveries=deliveries,
@@ -161,12 +163,13 @@ def _build_reports_from_inputs(
     if bb_enabled and bb_folder_path.strip():
         try:
             bb_files = scan_bb_folder(bb_folder_path)
-        except ValueError:
+        except ValueError as exc:
             bb_files = []
+            folder_errors.append(_("BB folder: %(error)s") % {"error": exc})
         bb_deliveries = _deliveries_to_bb(deliveries)
         report_bb = match_bb_deliveries(bb_deliveries, bb_files)
 
-    return report_po, report_bb, None
+    return report_po, report_bb, "; ".join(folder_errors) if folder_errors else None
 
 
 @login_required

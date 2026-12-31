@@ -584,6 +584,49 @@ class PrintPOViewTests(TestCase):
         self.assertIn("report_po", resp.context)
         self.assertNotIn("<html", resp.content.decode("utf-8"))
 
+    def test_invalid_po_and_bb_folders_show_short_errors(self):
+        self.client.force_login(self.user)
+        missing_po = str(Path(tempfile.gettempdir()) / "missing-po-folder")
+        missing_bb = str(Path(tempfile.gettempdir()) / "missing-bb-folder")
+        xlsx_bytes = _build_order_xlsx(
+            {
+                "HCM": [
+                    (
+                        "1226000001",
+                        "BIG C AN LAC",
+                        "",
+                        "NOTIEN-2651061133764-ANLAC",
+                        "S1",
+                        "red",
+                    ),
+                ]
+            }
+        )
+        upload = SimpleUploadedFile(
+            "Don_21.12.xlsx",
+            xlsx_bytes,
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+
+        resp = self.client.post(
+            reverse("documents:print_po"),
+            {
+                "order_file": upload,
+                "folder_path": missing_po,
+                "bb_folder_path": missing_bb,
+                "bb_enabled": "on",
+                "duplex": "on",
+            },
+            HTTP_HX_REQUEST="true",
+        )
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("PO folder:", resp.context["error"])
+        self.assertIn("BB folder:", resp.context["error"])
+        self.assertIn("Folder not found:", resp.context["error"])
+        self.assertContains(resp, "PO folder:")
+        self.assertContains(resp, "BB folder:")
+
     def test_pdf_page_read_error_does_not_crash(self):
         self.client.force_login(self.user)
         with tempfile.TemporaryDirectory() as tmp:

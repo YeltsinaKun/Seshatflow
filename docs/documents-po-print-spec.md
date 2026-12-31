@@ -25,7 +25,7 @@ Delivery không tô đỏ (kể cả chỉ tô vàng) **không thuộc phạm vi
   - `19.12 (2)\19.12\WIN+\` và `...\WINMART\` chứa PO của Vin, kèm file `.xlsx`
   - `19.1255\` Big C, GO, AEON, Coop (tên file dạng `..._0350007_<số PO dài>.pdf` hoặc tên cửa hàng)
   - `po\` BHX, Lotte, ...
-  - Có `.xlsx` và `.zip` lẫn trong folder: bỏ qua, và liệt kê `.zip` để người dùng giải nén.
+  - Có `.xlsx` và `.zip` lẫn trong folder: bỏ qua; không liệt kê `.zip` trên trang.
 
 ## 4. Khóa dò (từ cột PO)
 | Nhóm | Điều kiện nhận diện | Khóa | Ví dụ |
@@ -64,7 +64,7 @@ Delivery không tô đỏ (kể cả chỉ tô vàng) **không thuộc phạm vi
 3. Thanh tóm tắt: tổng Delivery đỏ, đã tìm thấy, cần chọn, xử lý tay, số trang sẽ in.
 4. Nút tải **một file PDF** ghép theo thứ tự đơn: `PO_dd.mm.pdf`. Chỉ xuất PDF ghép PO, không xuất PDF ghép BB.
 5. Mục "Xử lý tay" liệt kê riêng, kèm lý do.
-- Giao diện theo `ui-spec.md` (HTMX, không cuộn ngang, kiểm tra 1920/1366/390 px).
+- Giao diện theo `ui-spec.md` (HTMX, không cuộn ngang, kiểm tra 911/1093/1366/1536/1920 px).
 
 ## 9. Ngoài phạm vi
 - PGH của Mega (tính năng riêng, làm sau).

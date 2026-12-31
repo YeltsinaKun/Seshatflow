@@ -35,13 +35,6 @@
     {% endif %}
   </section>
 
-  {% if report_po.scanned_pdfs %}
-    <div class="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
-      {% trans "Vin PDFs have no text (scanned images; OCR is not supported):" %}
-      <span class="font-medium">{{ report_po.scanned_pdfs|join:", " }}</span>
-    </div>
-  {% endif %}
-
   <form method="post" action="{% url 'documents:print_po_download' %}">
     {% csrf_token %}
     <input type="hidden" name="folder_path" value="{{ folder_path }}">

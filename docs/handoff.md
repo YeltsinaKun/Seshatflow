@@ -1,7 +1,7 @@
 # Bàn giao phiên
 
 ## Cập nhật lần cuối
-2026-12-29.
+2026-12-31.
 
 ## Trạng thái app
 - Import, bảng kê, Print PO và lựa chọn ngôn ngữ/theme đã có trong UI.
@@ -34,6 +34,12 @@
 
 ## Đang chờ chủ dự án
 - Không có câu hỏi nghiệp vụ; chưa dùng mặc định chờ xác nhận.
+
+## Phiên 2026-12-31 (nhánh agent/Kilosection)
+- Folder PO/BB không hợp lệ hiện lỗi ngắn trên trang In chứng từ thay vì nuốt `ValueError`.
+- JavaScript HTMX dùng `htmx:sendError` và `htmx:timeout` cho lỗi kết nối.
+- D-022 bỏ cảnh báo PDF đọc lỗi và danh sách `.zip` khỏi trang In chứng từ.
+- Spec cỡ kiểm UI §8 chuyển sang 911/1093/1366/1536/1920 px.
 ## Lưu ý kỹ thuật
 - `msgfmt` không có trong PATH máy này. Catalog `.po` đã biên dịch thành `.mo` để Django chạy được; `manage.py compilemessages` cần GNU gettext khi cập nhật catalog.
 
