@@ -19,6 +19,7 @@ node_modules/
 *.jks
 *.keystore
 static/css/app.css
+static/css/files/
 static/vendor/htmx.min.js
 staticfiles/
 docx_qa_render/

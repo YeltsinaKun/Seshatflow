@@ -1,7 +1,40 @@
+@import "@fontsource/lora/latin-600.css";
+@import "@fontsource/lora/latin-ext-600.css";
+@import "@fontsource/lora/vietnamese-600.css";
+@import "@fontsource/be-vietnam-pro/latin-400.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-400.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-400.css";
+@import "@fontsource/be-vietnam-pro/latin-500.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-500.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-500.css";
+@import "@fontsource/be-vietnam-pro/latin-600.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-600.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-600.css";
+@import "@fontsource/be-vietnam-pro/latin-700.css";
+@import "@fontsource/be-vietnam-pro/latin-ext-700.css";
+@import "@fontsource/be-vietnam-pro/vietnamese-700.css";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-ext-400.css";
+@import "@fontsource/inter/vietnamese-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-ext-500.css";
+@import "@fontsource/inter/vietnamese-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/inter/latin-ext-600.css";
+@import "@fontsource/inter/vietnamese-600.css";
+@import "@fontsource/inter/latin-700.css";
+@import "@fontsource/inter/latin-ext-700.css";
+@import "@fontsource/inter/vietnamese-700.css";
 @import "tailwindcss";
 @import "./base.css";
 
 @theme {
+  --font-sans: "Be Vietnam Pro", sans-serif;
+  --font-display: "Lora", serif;
+  --font-data: "Inter", sans-serif;
+  --text-sm: 13px;
+  --text-2xl: 24px;
+  --text-3xl: 24px;
   --color-primary: #1F4E9E;
   --color-primary-hover: #183E7E;
   --color-primary-light: #EAF0FA;
@@ -27,8 +60,26 @@
   --color-blue-800: #2563EB;
 }
 
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+  }
+
+  table {
+    font-size: var(--text-table);
+  }
+
+  h1,
+  h2.text-4xl {
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
+}
+
 :root {
   color-scheme: light;
+  --text-table: 13px;
   --surface-page: #FBF9F5;
   --surface-sidebar: #FFFFFF;
   --surface-card: #FFFFFF;
@@ -36,6 +87,15 @@
   --border-default: #E7E2D8;
   --text-primary: #181C24;
   --text-secondary: #5B6472;
+}
+
+@media (min-width: 2200px) {
+  :root {
+    --text-sm: 14px;
+    --text-2xl: 28px;
+    --text-3xl: 28px;
+    --text-table: 14px;
+  }
 }
 
 input.bg-white,

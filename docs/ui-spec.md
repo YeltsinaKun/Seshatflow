@@ -11,7 +11,7 @@ Các mục đánh dấu **(chờ xác nhận)** là mặc định tạm thời, 
 - Mọi view yêu cầu đăng nhập.
 - Không dùng `|safe` hay `mark_safe` với dữ liệu người dùng.
 - Xuất Excel: ô văn bản bắt đầu bằng `=`, `+`, `-`, `@` phải được vô hiệu hóa công thức.
-- Giữ bảng màu và font Inter của prototype; dùng class Tailwind tương đương.
+- Dùng font Be Vietnam Pro cho UI; Lora 600 cho H1 và tiêu đề khối lớn; Inter chỉ cho ô số/mã với `tabular-nums`. Chi tiết và cỡ chữ responsive ở `docs/design-system.md`.
 
 ## 2. Responsive và kiểm tra giao diện
 

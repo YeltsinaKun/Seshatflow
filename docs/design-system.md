@@ -41,8 +41,11 @@ Cấm: màu hex tự đặt trong template (`bg-[#...]`), gradient, bóng đổ 
 - Chọn màu token theo vai trò semantic, không dựa vào bậc màu đảo trực tiếp giữa nền và chữ.
 
 ## Chữ
-- `ui-spec.md` nói dùng font Inter nhưng code chưa khai báo font. Đang chờ chủ dự án chốt (xem `handoff.md`). Cho tới lúc đó không thêm font mới.
-- Cỡ chữ mặc định `text-sm`. Nhãn nhỏ dùng `text-xs`. Tiêu đề trang `text-xl font-semibold`. **(đề xuất)**
+- Be Vietnam Pro dùng cho UI, sidebar, nút, form và chữ trong bảng.
+- Lora 600 dùng cho H1, tiêu đề khối lớn và chữ thương hiệu dạng text nếu có.
+- Inter chỉ dùng cho ô số/mã/ngày giờ với `font-data tabular-nums`; chữ trong cột khác tiếp tục dùng Be Vietnam Pro.
+- Ba font tự host bằng WOFF2, subset latin, latin-ext và vietnamese; không tải font qua CDN. License được giữ cùng asset font do bước build tạo.
+- Dưới 2200 px CSS: body/bảng 13 px, H1 24 px. Từ 2200 px: body/bảng 14 px, H1 28 px. `text-xs` giữ nguyên; không đổi `clamp` của `html` để spacing vẫn thích ứng. Khi in, cỡ chữ 13 px trở lên.
 - Số, mã Delivery, ngày: `whitespace-nowrap`. Tên khách và địa điểm: cắt bằng `truncate` kèm `title`.
 
 ## Hình khối và khoảng cách

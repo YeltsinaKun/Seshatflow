@@ -81,3 +81,7 @@ Lý do: danh sách cảnh báo chiếm diện tích, làm giao diện dài và c
 ## D-023 (2026-12-31) Theme Lapis và Giấy cói thay D-010
 Light dùng nền giấy cói và primary Lapis; Dark và System tối dùng bảng màu Lapis tối đã chốt trong phiếu 012. Primary-light làm nền hover/mục đang chọn; focus dùng primary để giữ tương phản. Vàng kim chỉ dành cho viền trang trí mảnh và logo; màu trạng thái nghiệp vụ giữ nguyên. Chữ trên nút primary Dark dùng `#0F1420`.
 Lý do: thay nhận diện cam cũ bằng bảng màu đã chốt, đồng thời giữ màu theo vai trò và bảo đảm tương phản cho thao tác.
+
+## D-024 (2026-12-31) Typography tự host và cỡ chữ theo viewport
+Be Vietnam Pro dùng cho UI; Lora 600 cho tiêu đề lớn; Inter chỉ cho ô số/mã có `tabular-nums`. Tự host các subset latin, latin-ext, vietnamese. Body/bảng dùng 13 px dưới 2200 px CSS và 14 px từ 2200 px; H1 lần lượt 24/28 px.
+Lý do: hiển thị tiếng Việt ổn định, số thẳng hàng, không phụ thuộc CDN và thích ứng với độ rộng CSS.
