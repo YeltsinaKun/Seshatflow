@@ -488,6 +488,7 @@ html[data-theme="system"] {
 
     .select option::checkmark {
       margin-inline-start: auto;
+      order: 1;
       color: var(--color-primary);
       content: "✓";
     }

@@ -3,6 +3,11 @@
 ## Cập nhật lần cuối
 2026-12-31.
 
+## Phiên 2026-12-31 (bổ sung phiếu 019: dấu check của select)
+- Thêm `order: 1` vào `.select option::checkmark`; chữ option căn trái, dấu check nằm cuối dòng.
+- Build asset qua. Chromium mở batch picker thật, `:open` là true và computed `order` là `1`; đã chụp và mở xem ảnh `docs/screenshots/statement/019-select-option-checkmark-open.png`. Lựa chọn đang dùng có checkmark sát mép phải sau tên file.
+- `verify-ui` qua ở 911/1093/1366/1536/1920px; `.\check.ps1` qua toàn bộ, golden skip vì chưa có ca.
+
 ## Phiên 2026-12-31 (phiếu 019, sửa hình học Statement)
 - Bỏ utility `block` khỏi select và dùng component `field-label` cho nhãn bộ lọc. Bổ sung audit display utility trên `.btn`, `.select`, `.checkbox` (kể cả utility có breakpoint); `hidden` được phép. Quét toàn bộ template không còn vi phạm.
 - Tách phép đo căn hàng khỏi `verify-ui`; test hình học kiểm tra chiều cao/đỉnh control và vị trí picker. Chromium đo trang thật có batch với tên tệp dài 125 ký tự tại 911/1093/1366/1536/1920 px: date/sort/batch/Export all đều 40 px và cùng đỉnh, nhãn cùng đỉnh, picker cùng dòng/canh phải. Sau HTMX đổi sort vẫn đạt.

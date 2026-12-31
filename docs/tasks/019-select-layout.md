@@ -40,6 +40,11 @@ Mũi tên nằm cùng dòng với chữ; các ô lọc ở Statement cao 40px v�
 - Lệch phạm vi dự kiến: chuyển nút `Export this sheet` cạnh tên sheet trong kết quả để nhóm hai nút không làm nút xuất chính bị kéo lên hàng trên; URL và hành vi xuất được giữ nguyên.
 - `npm run assets:build` và `.\check.ps1` qua; golden được skip vì chưa có ca. Không có mục chờ xác nhận.
 
+## Bổ sung: căn dấu check trong danh sách select
+- Thêm `order: 1` vào `.select option::checkmark`; cùng `margin-inline-start: auto`, chữ nằm bên trái và dấu check ở cuối dòng.
+- Mở batch picker thật trên Chromium, xác nhận `:open` và computed `order: 1`; ảnh lúc danh sách đang mở: `docs/screenshots/statement/019-select-option-checkmark-open.png`. Đã xem ảnh, dấu check nằm cuối dòng của lựa chọn đang chọn.
+- `npm run assets:build`, `.\check.ps1` và `verify-ui` ở 911/1093/1366/1536/1920px qua; golden được skip vì chưa có ca.
+
 ---
 
 ## Rule bổ sung đã duyệt cho AGENTS.md
