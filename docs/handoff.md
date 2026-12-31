@@ -3,6 +3,12 @@
 ## Cập nhật lần cuối
 2026-12-31.
 
+## Phiên 2026-12-31 (phiếu 016)
+- Thêm `.btn`, `.btn-sm`, các biến thể primary/secondary/danger; hoàn thiện trạng thái `.field` và checkbox theo token.
+- Thêm trang mẫu `/dev/components/`, chỉ có route khi `DEBUG`, yêu cầu đăng nhập; test kiểm tra 404 khi tắt DEBUG, đăng nhập và trạng thái/accessibility của component.
+- `npm run assets:build` và `.\check.ps1` qua; golden được skip vì chưa có ca. Không chạy verify-ui theo yêu cầu.
+- Chờ chủ dự án xem trang mẫu trước khi làm phiếu 017. Chưa commit.
+
 ## Phiên 2026-12-31 (cập nhật README)
 - Cập nhật `README.md` theo phạm vi Seshatflow hiện tại: import file đã sơ lý, xử lý PO/BB, in PO, bảng kê, checklist thủ công, đăng nhập, ngôn ngữ/theme và phân tuyến HCM/MK còn thủ công.
 - Cập nhật hướng dẫn cài đặt, kiểm tra và danh sách tài liệu liên quan. Chỉ thay đổi tài liệu, không đổi hành vi ứng dụng.

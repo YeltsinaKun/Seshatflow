@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load i18n %}
+
+{% block title %}{% trans "Component preview" %} · Seshatflow{% endblock %}
+
+{% block content %}
+  <main class="mx-auto w-full max-w-5xl px-4 pb-10 pt-4 sm:px-6 lg:px-8">
+    <h1 class="text-3xl font-semibold tracking-tight text-slate-950">{% trans "Component preview" %}</h1>
+    <p class="mt-2 text-sm text-slate-600">{% trans "Hover controls or use Tab to inspect hover and keyboard focus." %}</p>
+
+    <section class="mt-8 border-t border-slate-200 pt-6" aria-labelledby="buttons-heading">
+      <h2 id="buttons-heading" class="text-lg font-semibold text-slate-900">{% trans "Buttons" %}</h2>
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <button type="button" class="btn btn-primary">{% trans "Primary" %}</button>
+        <button type="button" class="btn btn-secondary">{% trans "Secondary" %}</button>
+        <button type="button" class="btn btn-danger">{% trans "Delete" %}</button>
+        <button type="button" class="btn btn-primary btn-sm">{% trans "Small" %}</button>
+        <button type="button" class="btn btn-primary" disabled>{% trans "Disabled" %}</button>
+        <button type="button" class="btn btn-primary" aria-busy="true" disabled>{% trans "Processing…" %}</button>
+      </div>
+    </section>
+
+    <section class="mt-8 border-t border-slate-200 pt-6" aria-labelledby="fields-heading">
+      <h2 id="fields-heading" class="text-lg font-semibold text-slate-900">{% trans "Fields" %}</h2>
+      <div class="mt-4 grid min-w-0 gap-5 sm:grid-cols-2">
+        <div>
+          <label for="preview-required" class="mb-1 block text-xs font-medium text-slate-600">
+            {% trans "Required field" %}<span class="ml-1 text-rose-700" aria-hidden="true">*</span>
+          </label>
+          <input id="preview-required" class="field w-full" type="text" required aria-describedby="preview-required-help">
+          <p id="preview-required-help" class="mt-1 text-xs text-slate-600">{% trans "Required fields have an asterisk." %}</p>
+        </div>
+
+        <div>
+          <label for="preview-disabled" class="mb-1 block text-xs font-medium text-slate-600">{% trans "Disabled" %}</label>
+          <input id="preview-disabled" class="field w-full" type="text" value="{% trans 'Unavailable' %}" disabled>
+        </div>
+
+        <div>
+          <label for="preview-success" class="mb-1 block text-xs font-medium text-slate-600">{% trans "Success" %}</label>
+          <input id="preview-success" class="field w-full" type="text" value="PO-12345" data-state="success" aria-describedby="preview-success-message">
+          <p id="preview-success-message" class="mt-1 flex items-center gap-2 text-xs text-emerald-700">
+            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+            <span>{% trans "The value is valid." %}</span>
+          </p>
+        </div>
+
+        <div>
+          <label for="preview-warning" class="mb-1 block text-xs font-medium text-slate-600">{% trans "Warning" %}</label>
+          <input id="preview-warning" class="field w-full" type="text" value="PO-123" data-state="warning" aria-describedby="preview-warning-message">
+          <p id="preview-warning-message" class="mt-1 flex items-center gap-2 text-xs text-amber-800">
+            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 1.8 18.6A1.6 1.6 0 0 0 3.2 21h17.6a1.6 1.6 0 0 0 1.4-2.4L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+            <span>{% trans "Check this value before continuing." %}</span>
+          </p>
+        </div>
+
+        <div>
+          <label for="preview-error" class="mb-1 block text-xs font-medium text-slate-600">{% trans "Error" %}</label>
+          <input id="preview-error" class="field w-full" type="text" value="PO-12?" aria-invalid="true" aria-describedby="preview-error-message">
+          <p id="preview-error-message" class="mt-1 flex items-center gap-2 text-xs text-rose-700">
+            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg>
+            <span>{% trans "Enter a valid PO number." %}</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-8 border-t border-slate-200 pt-6" aria-labelledby="checkboxes-heading">
+      <h2 id="checkboxes-heading" class="text-lg font-semibold text-slate-900">{% trans "Checkboxes" %}</h2>
+      <div class="mt-4 flex flex-wrap gap-x-6 gap-y-3">
+        <label class="inline-flex items-center gap-2 text-sm text-slate-700">
+          <input class="checkbox" type="checkbox">
+          {% trans "Unchecked" %}
+        </label>
+        <label class="inline-flex items-center gap-2 text-sm text-slate-700">
+          <input class="checkbox" type="checkbox" checked>
+          {% trans "Checked" %}
+        </label>
+        <label class="inline-flex items-center gap-2 text-sm text-slate-700">
+          <input class="checkbox" type="checkbox" disabled>
+          {% trans "Disabled" %}
+        </label>
+      </div>
+    </section>
+  </main>
+{% endblock %}
