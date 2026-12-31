@@ -543,6 +543,13 @@ class PrintPOViewTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         html = resp.content.decode("utf-8")
         self.assertIn("Print Documents", html)
+        self.assertIn('id="order_file"', html)
+        self.assertIn('name="order_file"', html)
+        self.assertIn('accept=".xlsx"', html)
+        self.assertIn('class="sr-only file-picker__input"', html)
+        self.assertIn('for="order_file">Choose file</label>', html)
+        self.assertIn('data-empty-text="No file selected"', html)
+        self.assertIn("js/file-picker.js", html)
         self.assertIn('aria-current="page"', html)
         self.assertLess(html.index("Print Documents"), html.index("data-statement-nav"))
 

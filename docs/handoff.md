@@ -8,6 +8,21 @@
 - Giữ checkbox, radio và hidden input ngoài phạm vi; không đổi thuộc tính field, HTMX hoặc JavaScript.
 - `npm run assets:build` qua; `.venv\Scripts\python.exe manage.py test documents` qua (195 tests). Không chạy verify-ui theo yêu cầu phiên.
 
+## Phiên 2026-12-31 (bổ sung bản dịch)
+- Thêm sáu msgid tiếng Anh đúng theo template vào `locale/vi/LC_MESSAGES/django.po`; Babel cài trong `.venv`, không thêm vào `requirements.txt`; catalog biên dịch sang `.mo`.
+- `python manage.py test documents` qua (195 tests). Sáu giá trị dịch đã đối chiếu trực tiếp với catalog đã biên dịch.
+- Mở trang Nhập, In chứng từ và Bảng kê bằng tiếng Việt trên test database tạm biệt lập; database tạm đã được xóa.
+- Còn tiếng Anh thấy được: `Collapse sidebar`; từ `workbook` ở trang Nhập; `local` trong nhãn tìm BB ở trang In chứng từ. `Seshatflow`, `PO`, `BB` và `.xlsx` là tên/viết tắt/đuôi tệp. Hàng `BB file` và `Warning` không hiện ở trạng thái chưa có kết quả.
+
+## Phiên 2026-12-31 (partial chọn tệp)
+- Thay `.field-file` bằng partial `documents/partials/file_picker.html`, cùng CSS và JS delegate; input giữ nguyên `id`, `name`, `accept` và form/HTMX attributes.
+- Babel biên dịch nhãn mới; asset build và `python manage.py test documents` qua (195 tests).
+- Trang Nhập hiển thị được nút/empty label tiếng Việt. Kiểm tra thực tế chọn tệp và gửi form bị chặn: browser tool từ chối tệp tổng hợp vì nằm ngoài allowed roots; không tìm cách lách. Task `015` còn blocked đến khi có thể thử thao tác đó.
+
+## Verify UI `.field-file` (2026-12-31)
+- Trang Nhập và In chứng từ đều `UI OK` tại 911, 1093, 1366, 1536 và 1920 px.
+- Ảnh 1093 px lưu với hậu tố `field-file`, không ghi đè ảnh chuẩn đang có.
+
 ## Trạng thái app
 - Import, bảng kê, Print PO và lựa chọn ngôn ngữ/theme đã có trong UI.
 - English mặc định; Vietnamese qua gettext. Ngày/số, parser và nội dung Excel giữ nguyên giữa locale.

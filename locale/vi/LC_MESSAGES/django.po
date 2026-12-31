@@ -371,6 +371,9 @@ msgstr "Xem lại các đơn hàng mẫu và cập nhật trong không gian vậ
 msgid "Review saved shipment data by delivery date."
 msgstr "Xem dữ liệu đơn hàng đã lưu theo ngày giao."
 
+msgid "Review saved shipment data by delivery date"
+msgstr "Xem lại dữ liệu đơn đã lưu theo ngày giao"
+
 msgid "Row %(row)s:"
 msgstr "Dòng %(row)s:"
 
@@ -548,6 +551,9 @@ msgstr "Dòng hợp lệ"
 msgid "Validate and preview a warehouse shipment workbook before processing."
 msgstr "Kiểm tra và xem trước workbook đơn hàng kho trước khi xử lý."
 
+msgid "Validate and preview a warehouse shipment workbook before processing"
+msgstr "Kiểm tra và xem trước tệp đơn kho trước khi xử lý"
+
 msgid "Validating workbook…"
 msgstr "Đang kiểm tra workbook…"
 
@@ -559,6 +565,9 @@ msgstr "Kết quả kiểm tra"
 
 msgid "Validation results will appear here."
 msgstr "Kết quả kiểm tra sẽ hiển thị tại đây."
+
+msgid "Validation results will appear here"
+msgstr "Kết quả kiểm tra sẽ hiện ở đây"
 
 msgid "Vietnamese"
 msgstr "Tiếng Việt"
@@ -596,6 +605,12 @@ msgstr "và %(count)s mục khác"
 msgid "— Choose a file —"
 msgstr "— Chọn tệp —"
 
+msgid "Choose file"
+msgstr "Chọn tệp"
+
+msgid "No file selected"
+msgstr "Không có tệp nào được chọn"
+
 msgid "The username or password is incorrect. Please try again."
 msgstr "Tên đăng nhập hoặc mật khẩu không đúng. Vui lòng thử lại."
 
@@ -629,6 +644,9 @@ msgstr "In chứng từ"
 msgid "Upload the processed shipment workbook, enter the PO and BB folders, then find and merge PO and BB documents in shipment order."
 msgstr "Tải lên tệp đơn đã xử lý, nhập thư mục PO và BB, sau đó tìm và gộp PO và BB theo thứ tự đơn hàng."
 
+msgid "Upload the processed shipment workbook, enter the PO and BB folders, then find and merge PO and BB documents in shipment order"
+msgstr "Tải lên tệp đơn đã xử lý, nhập thư mục PO và BB, sau đó tìm và gộp PO và BB theo thứ tự đơn hàng"
+
 msgid "BB folder path for this delivery date"
 msgstr "Đường dẫn thư mục BB cho ngày giao này"
 
@@ -646,6 +664,12 @@ msgstr "Chi tiết BB"
 
 msgid "BB files"
 msgstr "Tệp BB"
+
+msgid "BB file"
+msgstr "Tệp BB"
+
+msgid "Warning"
+msgstr "Cảnh báo"
 
 msgid "Not scanned"
 msgstr "Chưa quét"

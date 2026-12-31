@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{% trans "Import" %} · {% trans "Documents" %} · Seshatflow{% endblock %}
 {% block page_interface_header %}{% endblock %}
@@ -35,11 +35,10 @@
               class="min-w-0 flex-1">
           {% csrf_token %}
           <input type="hidden" name="action" value="validate">
-          <label for="workbook-file" class="block min-w-0">
+          <div class="block min-w-0">
             <span class="mb-2 block text-xs font-medium text-slate-700">{% trans "Shipment workbook (.xlsx)" %}</span>
-            <input id="workbook-file" name="workbook" type="file" accept=".xlsx"
-                   class="field-file block min-h-10 w-full min-w-0">
-          </label>
+            {% include "documents/partials/file_picker.html" with field_id="workbook-file" field_name="workbook" accept=".xlsx" %}
+          </div>
         </form>
       </div>
       <p id="import-upload-indicator" class="htmx-indicator mt-2 text-xs text-primary" role="status">{% trans "Validating workbook…" %}</p>
@@ -66,6 +65,7 @@
 
     {% include "documents/partials/recent_imports.html" %}
   </main>
+  <script src="{% static 'js/file-picker.js' %}" defer></script>
   <script>
     (() => {
       const selectedDate = document.getElementById("statement-date");

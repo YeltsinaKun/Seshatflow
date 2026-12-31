@@ -8,6 +8,12 @@ Rút từ `assets/css/input.css` và `templates/base.html`. Dòng đánh dấu *
 - Lỗi nói rõ **cần làm gì** bằng tiếng Việt, không chỉ nói chuyện gì đã xảy ra.
 - Nhớ lựa chọn lần trước khi hợp lý (ngày, kiểu sắp xếp).
 - Chép công thức bên dưới. Không tự đặt màu hay kích thước mới.
+- Cấu trúc (viền, nhãn, số thứ tự, đường kẻ) phải mang thông tin, không để trang trí.
+- Nút nói đúng việc sẽ xảy ra; một hành động giữ một tên trong cả luồng.
+- Lỗi nói chuyện gì sai và cách sửa. Màn trống chỉ bước tiếp theo.
+- Viết từ góc nhìn nhân viên chứng từ, không dùng từ kỹ thuật.
+- Luôn thấy focus bàn phím; tôn trọng reduced motion; đủ tương phản.
+- Trước khi xong, tự soát và bỏ bớt một chi tiết thừa.
 
 ## Màu (token trong `@theme`)
 | Token | Giá trị | Dùng cho |
@@ -60,7 +66,7 @@ Chép nguyên và chỉ đổi nội dung.
 - Nút phụ: `inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-900 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary`
 - Nút nguy hiểm: như nút phụ, chữ `text-rose-700`, hover `hover:bg-rose-50`.
 - Ô nhập/chọn dạng text, password, date, select hoặc textarea: `field`; thêm lớp bố cục cần thiết như `w-full`, `min-w-0` hoặc `flex-1`. `.field` đặt chiều cao tối thiểu 2.5rem, bo góc, viền, nền, chữ và trạng thái focus theo theme.
-- Input file: `field-file`; thêm lớp bố cục cần thiết như `block`, `min-h-10`, `w-full` hoặc `min-w-0`. `.field-file` giữ input không khung/không nền và định dạng nút chọn tệp theo primary.
+- Input file: dùng partial `documents/partials/file_picker.html`. Nút "Choose file" là label của input thật, ẩn bằng `sr-only`; nút primary đứng riêng cạnh khung tên tệp. Khung cao bằng nút, rộng vừa nội dung, viền slate-200, bo góc, đệm ngang 0.75rem; tên dài được cắt và giữ `title`. Hỗ trợ focus-visible ring.
 - Nhãn của ô: `mb-1 block text-xs font-medium text-slate-600`
 - Thẻ: `rounded-xl border border-slate-200 bg-white p-6`
 - Bảng: bọc bằng `overflow-x-auto rounded-xl border border-slate-200 bg-white`. Tiêu đề cột `bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600`. Ô `px-3 py-2 text-sm`. Bảng bảng kê dùng thêm lớp `statement-grid` có sẵn.
