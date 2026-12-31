@@ -3,6 +3,10 @@
 ## Cập nhật lần cuối
 2026-12-31.
 
+## Phiên 2026-12-31 (cập nhật README)
+- Cập nhật `README.md` theo phạm vi Seshatflow hiện tại: import file đã sơ lý, xử lý PO/BB, in PO, bảng kê, checklist thủ công, đăng nhập, ngôn ngữ/theme và phân tuyến HCM/MK còn thủ công.
+- Cập nhật hướng dẫn cài đặt, kiểm tra và danh sách tài liệu liên quan. Chỉ thay đổi tài liệu, không đổi hành vi ứng dụng.
+
 ## Phiên 2026-12-31 (chuẩn hóa field)
 - Đã chuẩn hóa ô nhập/chọn bằng `.field` và input file bằng `.field-file`; cập nhật công thức trong `docs/design-system.md`.
 - Giữ checkbox, radio và hidden input ngoài phạm vi; không đổi thuộc tính field, HTMX hoặc JavaScript.
@@ -35,7 +39,7 @@
 - Theme control là nút pill hai icon; language control là menu cờ SVG có tick. Phiếu 012 đổi palette Light/Dark/System sang Lapis và Giấy cói; chi tiết token ở `docs/design-system.md`.
 - Phiếu 012 đã commit cục bộ `d21ff4c` trên `agent/Kilosection`.
 - Phiếu 013 hoàn tất: Be Vietnam Pro cho UI, Lora 600 cho tiêu đề lớn, Inter cho số/mã; font WOFF2 và license được copy vào static khi chạy `npm run assets:build`. Body/bảng 13/14 px và H1 24/28 px theo ngưỡng 2200 px CSS. Hai commit cục bộ tách font trước, cột số/mã sau.
-- Bộ nhận diện Docs Hub đã được nối vào favicon, header, sidebar mở rộng/thu gọn, login và trang Print PO. Logo theo `data-theme` và `prefers-color-scheme`; app hiện không có web manifest hay loading screen riêng.
+- Bộ nhận diện Seshatflow đã được nối vào favicon, header, sidebar mở rộng/thu gọn, login và trang Print PO. Logo theo `data-theme` và `prefers-color-scheme`; app hiện không có web manifest hay loading screen riêng.
 - `.\check.ps1` qua toàn bộ bước; golden được skip vì chưa có ca. Verify UI qua 4 màn ở 911/1093/1366/1536/1920/2560 px; font chỉ tải nội bộ, tiếng Việt hiển thị được, `1111111111` và `8888888888` rộng bằng nhau. Ảnh 1093 px phiếu 012 ở `docs/screenshots/theme-lapis-012/`; ảnh phiếu 013 ở từng thư mục màn hình với tên `typography-013-1093.png`.
 - Server local tại `http://127.0.0.1:8000/` không chạy khi kiểm tra trong phiên này.
 
