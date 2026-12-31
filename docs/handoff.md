@@ -14,13 +14,13 @@
 - Statement export date: nguồn sheet có thể đã mang tên ngày cũ (`27.12`, `28.12MK`), nên chỉ map tên có HCM/MK là chưa đủ. Tên dạng ngày giờ được dựng lại từ `statement_date`, giữ hậu tố MK. Batch thật 61 ngày 28/12 đã kiểm trên trang local: nhãn `28.12` và `28.12MK`, tiêu đề cả hai sheet `NGÀY: 28/12/2026`. Test regression dùng đúng tên nguồn này pass. Đã bỏ tiến trình server cũ trùng port; tiến trình local mới đang chạy.
 - Theme control là nút pill hai icon; language control là menu cờ SVG có tick. Phiếu 012 đổi palette Light/Dark/System sang Lapis và Giấy cói; chi tiết token ở `docs/design-system.md`.
 - Phiếu 012 đã commit cục bộ `d21ff4c` trên `agent/Kilosection`.
-- Phiếu 013 đang làm: Be Vietnam Pro cho UI, Lora 600 cho tiêu đề lớn, Inter cho số/mã; font WOFF2 và license được copy vào static khi chạy `npm run assets:build`. Body/bảng 13/14 px và H1 24/28 px theo ngưỡng 2200 px CSS. Phần cột số/mã và verify cuối đang chờ commit thứ hai.
+- Phiếu 013 hoàn tất: Be Vietnam Pro cho UI, Lora 600 cho tiêu đề lớn, Inter cho số/mã; font WOFF2 và license được copy vào static khi chạy `npm run assets:build`. Body/bảng 13/14 px và H1 24/28 px theo ngưỡng 2200 px CSS. Hai commit cục bộ tách font trước, cột số/mã sau.
 - Bộ nhận diện Docs Hub đã được nối vào favicon, header, sidebar mở rộng/thu gọn, login và trang Print PO. Logo theo `data-theme` và `prefers-color-scheme`; app hiện không có web manifest hay loading screen riêng.
-- `.\check.ps1` cho phiếu 012 qua toàn bộ bước. Phiếu 013: `npm run assets:build` và kiểm tra browser tải font nội bộ pass; verify cuối và ảnh 1093 px đang có trong worktree, chờ commit phần cột số/mã.
+- `.\check.ps1` qua toàn bộ bước; golden được skip vì chưa có ca. Verify UI qua 4 màn ở 911/1093/1366/1536/1920/2560 px; font chỉ tải nội bộ, tiếng Việt hiển thị được, `1111111111` và `8888888888` rộng bằng nhau. Ảnh 1093 px phiếu 012 ở `docs/screenshots/theme-lapis-012/`; ảnh phiếu 013 ở từng thư mục màn hình với tên `typography-013-1093.png`.
 - Server local tại `http://127.0.0.1:8000/` không chạy khi kiểm tra trong phiên này.
 
 ## Bước tiếp theo
-1. Hoàn tất commit riêng phần cột số/mã của phiếu 013, rồi chủ dự án xem các commit cục bộ và tự push/merge khi sẵn sàng.
+1. Chủ dự án xem các commit cục bộ trên `agent/Kilosection`, rồi tự push/merge khi sẵn sàng.
 
 ## Phần đã làm (phiếu 011 - In chứng từ, 2026-12-29)
 - Trang In chứng từ giữ URL cũ `/documents/shipment/print-po/`, thêm ô nhập folder BB, nút "Quét lại BB", bảng gộp PO + BB (cột STT, sheet, Delivery, khách, Street, số PO, PO, BB), Delivery là link e-invoice mở tab mới và copy số, BB hiện tên file/thiếu/trùng/liệt kê file không đọc được, thanh tóm tắt (red/found/needs selection/manual/BB files/pages).

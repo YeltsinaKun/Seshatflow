@@ -1,6 +1,6 @@
 # 013 — Font Lora, Be Vietnam Pro và cỡ chữ
 
-Trạng thái: đang làm
+Trạng thái: hoàn tất
 Người viết: Claude, ngày: 2026-12-31
 Làm sau phiếu 012.
 

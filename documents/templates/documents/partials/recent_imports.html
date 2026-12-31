@@ -32,11 +32,11 @@
           {% for batch in recent_imports %}
             <tr>
               <td class="max-w-64 truncate px-4 py-3 text-slate-900" title="{{ batch.source_filename }}">{{ batch.source_filename|truncatechars:60 }}</td>
-              <td class="whitespace-nowrap px-4 py-3 text-slate-600">{{ batch.statement_date|date:"d/m/Y" }}</td>
-              <td class="whitespace-nowrap px-4 py-3 text-slate-600">{{ batch.imported_at|date:"H:i" }}</td>
+              <td class="whitespace-nowrap px-4 py-3 font-data tabular-nums text-slate-600">{{ batch.statement_date|date:"d/m/Y" }}</td>
+              <td class="whitespace-nowrap px-4 py-3 font-data tabular-nums text-slate-600">{{ batch.imported_at|date:"H:i" }}</td>
               <td class="px-4 py-3 text-slate-600">{{ batch.imported_by.get_username }}</td>
-              <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700">{{ batch.shipment_count|unlocalize }}</td>
-              <td class="whitespace-nowrap px-4 py-3 text-right tabular-nums text-slate-700">{{ batch.line_count|unlocalize }}</td>
+              <td class="whitespace-nowrap px-4 py-3 text-right font-data tabular-nums text-slate-700">{{ batch.shipment_count|unlocalize }}</td>
+              <td class="whitespace-nowrap px-4 py-3 text-right font-data tabular-nums text-slate-700">{{ batch.line_count|unlocalize }}</td>
               <td class="px-4 py-3">
                 {% if batch.is_active %}
                   <span class="rounded-full bg-primary-light px-2.5 py-1 text-xs font-semibold text-primary">{% trans "Active" %}</span>

@@ -9,28 +9,28 @@
   <section class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-6">
     <div class="rounded-xl border border-slate-200 bg-white p-4">
       <p class="text-xs text-slate-500">{% trans "Red deliveries" %}</p>
-      <p class="mt-1 text-xl font-semibold text-slate-900">{{ report_po.total_red|unlocalize }}</p>
+      <p class="mt-1 font-data tabular-nums text-xl font-semibold text-slate-900">{{ report_po.total_red|unlocalize }}</p>
     </div>
     <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
       <p class="text-xs text-emerald-700">{% trans "Found" %}</p>
-      <p class="mt-1 text-xl font-semibold text-emerald-800">{{ report_po.found_count|unlocalize }}</p>
+      <p class="mt-1 font-data tabular-nums text-xl font-semibold text-emerald-800">{{ report_po.found_count|unlocalize }}</p>
     </div>
     <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
       <p class="text-xs text-amber-700">{% trans "Needs selection" %}</p>
-      <p class="mt-1 text-xl font-semibold text-amber-800">{{ report_po.choose_count|unlocalize }}</p>
+      <p class="mt-1 font-data tabular-nums text-xl font-semibold text-amber-800">{{ report_po.choose_count|unlocalize }}</p>
     </div>
     <div class="rounded-xl border border-rose-200 bg-rose-50/60 p-4">
       <p class="text-xs text-rose-700">{% trans "Manual review" %}</p>
-      <p class="mt-1 text-xl font-semibold text-rose-800">{{ report_po.manual_count|unlocalize }}</p>
+      <p class="mt-1 font-data tabular-nums text-xl font-semibold text-rose-800">{{ report_po.manual_count|unlocalize }}</p>
     </div>
     <div class="rounded-xl border border-slate-200 bg-white p-4">
       <p class="text-xs text-slate-500">{% trans "Pages to print" %}</p>
-      <p class="mt-1 text-xl font-semibold text-slate-900">{{ report_po.total_pages|unlocalize }}</p>
+      <p class="mt-1 font-data tabular-nums text-xl font-semibold text-slate-900">{{ report_po.total_pages|unlocalize }}</p>
     </div>
     {% if report_bb %}
       <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
         <p class="text-xs text-amber-700">{% trans "BB files" %}</p>
-        <p class="mt-1 text-xl font-semibold text-amber-800">{{ report_bb.found_count|unlocalize }}</p>
+        <p class="mt-1 font-data tabular-nums text-xl font-semibold text-amber-800">{{ report_bb.found_count|unlocalize }}</p>
       </div>
     {% endif %}
   </section>
@@ -72,9 +72,9 @@
           {% for item in merged_rows %}
             {% with row=item.row bb=item.bb_row %}
             <tr class="hover:bg-slate-50/70">
-              <td class="px-3 py-2 whitespace-nowrap text-slate-500">{{ row.index|unlocalize }}</td>
+              <td class="px-3 py-2 whitespace-nowrap font-data tabular-nums text-slate-500">{{ row.index|unlocalize }}</td>
               <td class="px-3 py-2 whitespace-nowrap text-slate-700">{{ row.sheet }}</td>
-              <td class="px-3 py-2 whitespace-nowrap font-mono text-xs text-slate-900">
+              <td class="px-3 py-2 whitespace-nowrap font-data tabular-nums text-xs text-slate-900">
                 {% if row.delivery %}
                   <a
                     href="https://einvoice.coca-cola.com.vn/tra-cuu-hoa-don/#delivery={{ row.delivery }}"
@@ -91,7 +91,7 @@
               </td>
               <td class="max-w-sm truncate px-3 py-2 text-slate-700" title="{{ row.customer }}">{{ row.customer }}</td>
               <td class="max-w-sm truncate px-3 py-2 text-slate-700" title="{{ row.street }}">{{ row.street }}</td>
-              <td class="max-w-xs truncate px-3 py-2 font-mono text-xs text-slate-600" title="{{ row.po_raw }}">{{ row.po_raw }}</td>
+              <td class="max-w-xs truncate px-3 py-2 font-data tabular-nums text-xs text-slate-600" title="{{ row.po_raw }}">{{ row.po_raw }}</td>
               <td class="max-w-xs truncate px-3 py-2 text-sm text-slate-700" title="{{ row.source_label|default:row.reason|default:'—' }}">
                 {% if row.status == "choose" %}
                   <select name="choice_{{ row.delivery }}" class="rounded border border-amber-300 bg-white px-2 py-1 text-xs">
@@ -111,7 +111,7 @@
               </td>
               <td class="max-w-xs truncate px-3 py-2 text-sm text-slate-700" title="{{ bb.bb_file|default:'' }}">
                 {% if bb and bb.status == "found" %}
-                  {{ bb.bb_file }}
+                  <span class="font-data tabular-nums">{{ bb.bb_file }}</span>
                 {% elif bb and bb.status == "missing" %}
                   —
                 {% elif bb and bb.status == "duplicate" %}
@@ -178,9 +178,9 @@
         <tbody class="divide-y divide-slate-100">
           {% for row in report_bb.rows %}
             <tr class="hover:bg-slate-50/70">
-              <td class="px-3 py-2 whitespace-nowrap text-slate-500">{{ row.index|unlocalize }}</td>
+              <td class="px-3 py-2 whitespace-nowrap font-data tabular-nums text-slate-500">{{ row.index|unlocalize }}</td>
               <td class="px-3 py-2 whitespace-nowrap text-slate-700">{{ row.sheet }}</td>
-              <td class="px-3 py-2 whitespace-nowrap font-mono text-xs text-slate-900">{{ row.delivery }}</td>
+              <td class="px-3 py-2 whitespace-nowrap font-data tabular-nums text-xs text-slate-900">{{ row.delivery }}</td>
               <td class="max-w-xs truncate px-3 py-2 text-slate-700" title="{{ row.customer }}">{{ row.customer }}</td>
               <td class="px-3 py-2 whitespace-nowrap">
                 {% if row.status == "found" %}
@@ -191,7 +191,7 @@
                   <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">{% trans "Duplicate" %}</span>
                 {% endif %}
               </td>
-              <td class="px-3 py-2 text-sm text-slate-700">{{ row.bb_file }}</td>
+              <td class="px-3 py-2 text-sm text-slate-700"><span class="font-data tabular-nums">{{ row.bb_file }}</span></td>
               <td class="px-3 py-2 text-sm text-amber-700">{{ row.warning }}</td>
             </tr>
           {% endfor %}

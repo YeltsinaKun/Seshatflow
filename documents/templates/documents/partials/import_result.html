@@ -75,10 +75,10 @@
     </div>
 
     <dl class="grid grid-cols-2 gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-4">
-      <div><dt class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "File date" %}</dt><dd class="mt-1 text-sm font-medium text-slate-900">{% if filename_date %}{{ filename_date|date:"d/m/Y" }}{% else %}{% trans "Not found" %}{% endif %}</dd></div>
-      <div><dt class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Delivery date" %}</dt><dd class="mt-1 text-sm font-medium text-slate-900">{{ statement_date|date:"d/m/Y" }}</dd></div>
-      <div><dt class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Sheets" %}</dt><dd class="mt-1 text-sm font-medium text-slate-900">{{ import_sheet_count|unlocalize }}</dd></div>
-      <div><dt class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Rows / shipments" %}</dt><dd class="mt-1 text-sm font-medium text-slate-900">{{ import_valid_rows|unlocalize }} / {{ import_shipment_count|unlocalize }}</dd></div>
+      <div><dt class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "File date" %}</dt><dd class="mt-1 text-sm font-medium text-slate-900">{% if filename_date %}<span class="font-data tabular-nums">{{ filename_date|date:"d/m/Y" }}</span>{% else %}{% trans "Not found" %}{% endif %}</dd></div>
+      <div><dt class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Delivery date" %}</dt><dd class="mt-1 font-data tabular-nums text-sm font-medium text-slate-900">{{ statement_date|date:"d/m/Y" }}</dd></div>
+      <div><dt class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Sheets" %}</dt><dd class="mt-1 font-data tabular-nums text-sm font-medium text-slate-900">{{ import_sheet_count|unlocalize }}</dd></div>
+      <div><dt class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Rows / shipments" %}</dt><dd class="mt-1 font-data tabular-nums text-sm font-medium text-slate-900">{{ import_valid_rows|unlocalize }} / {{ import_shipment_count|unlocalize }}</dd></div>
     </dl>
 
     {% for sheet in result.sheets %}
@@ -93,11 +93,11 @@
         </header>
 
         <div class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 xl:grid-cols-5">
-          <div><p class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Rows read" %}</p><p class="mt-1 text-lg font-semibold text-slate-900">{{ sheet.rows_read|unlocalize }}</p></div>
-          <div><p class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Total rows removed" %}</p><p class="mt-1 text-lg font-semibold text-slate-900">{{ sheet.total_rows_removed|unlocalize }}</p></div>
-          <div><p class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Valid rows" %}</p><p class="mt-1 text-lg font-semibold text-slate-900">{{ sheet.valid_rows|unlocalize }}</p></div>
-          <div><p class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Unique shipments" %}</p><p class="mt-1 text-lg font-semibold text-slate-900">{{ sheet.unique_shipments|unlocalize }}</p></div>
-          <div><p class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Unique deliveries" %}</p><p class="mt-1 text-lg font-semibold text-slate-900">{{ sheet.unique_deliveries|unlocalize }}</p></div>
+          <div><p class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Rows read" %}</p><p class="mt-1 font-data tabular-nums text-lg font-semibold text-slate-900">{{ sheet.rows_read|unlocalize }}</p></div>
+          <div><p class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Total rows removed" %}</p><p class="mt-1 font-data tabular-nums text-lg font-semibold text-slate-900">{{ sheet.total_rows_removed|unlocalize }}</p></div>
+          <div><p class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Valid rows" %}</p><p class="mt-1 font-data tabular-nums text-lg font-semibold text-slate-900">{{ sheet.valid_rows|unlocalize }}</p></div>
+          <div><p class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Unique shipments" %}</p><p class="mt-1 font-data tabular-nums text-lg font-semibold text-slate-900">{{ sheet.unique_shipments|unlocalize }}</p></div>
+          <div><p class="text-[0.625rem] font-semibold uppercase tracking-wide text-slate-500">{% trans "Unique deliveries" %}</p><p class="mt-1 font-data tabular-nums text-lg font-semibold text-slate-900">{{ sheet.unique_deliveries|unlocalize }}</p></div>
         </div>
 
         <div class="space-y-3 px-4 pb-4">
@@ -141,7 +141,7 @@
                   <tbody class="divide-y divide-slate-100">
                     {% for row in sheet.preview_rows %}
                       <tr class="align-top">
-                        <td class="whitespace-nowrap px-3 py-2 text-slate-500">{{ row.row_number|unlocalize }}</td>
+                        <td class="whitespace-nowrap px-3 py-2 font-data tabular-nums text-slate-500">{{ row.row_number|unlocalize }}</td>
                         {% for value in row.values %}<td class="max-w-56{% if forloop.counter0 == sheet.description_column_index %} preview-description{% endif %} truncate px-3 py-2 text-slate-700" title="{{ value }}">{{ value|truncatechars:100 }}</td>{% endfor %}
                       </tr>
                     {% endfor %}
