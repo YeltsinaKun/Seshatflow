@@ -32,7 +32,7 @@
         </label>
         <label id="statement-sort-control" for="statement-sort" class="min-w-0 sm:w-48">
           <span class="mb-2 block text-xs font-medium text-slate-700">{% trans "Sort by" %}</span>
-          <select id="statement-sort" name="sort" class="field block w-full">
+          <select id="statement-sort" name="sort" class="field select block w-full">
             <option value="asc" {% if sort_order == "asc" %}selected{% endif %}>{% trans "Ascending" %}</option>
             <option value="desc" {% if sort_order == "desc" %}selected{% endif %}>{% trans "Descending" %}</option>
           </select>

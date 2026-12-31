@@ -59,7 +59,7 @@
             type="button"
             data-browse-folder="folder_path"
             data-browse-url="{% url 'documents:print_po_browse_folder' %}"
-            class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
+            class="btn btn-secondary shrink-0"
           >
             {% trans "Duyệt…" %}
           </button>
@@ -83,7 +83,7 @@
             type="button"
             data-browse-folder="bb_folder_path"
             data-browse-url="{% url 'documents:print_po_browse_folder' %}"
-            class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
+            class="btn btn-secondary shrink-0"
           >
             {% trans "Duyệt…" %}
           </button>
@@ -97,7 +97,7 @@
             type="checkbox"
             name="bb_enabled"
             {% if bb_enabled %}checked{% endif %}
-            class="size-4 rounded border-slate-300 text-primary focus:ring-primary-light"
+            class="checkbox"
           >
           {% trans "Đã có BB? Tìm local" %}
         </label>
@@ -109,7 +109,7 @@
             type="checkbox"
             name="duplex"
             {% if duplex %}checked{% endif %}
-            class="size-4 rounded border-slate-300 text-primary focus:ring-primary-light"
+            class="checkbox"
           >
           {% trans "Print double-sided (insert a blank page after odd-page POs)" %}
         </label>
@@ -119,7 +119,7 @@
             type="checkbox"
             name="include_placeholder"
             {% if include_placeholder %}checked{% endif %}
-            class="size-4 rounded border-slate-300 text-primary focus:ring-primary-light"
+            class="checkbox"
           >
           {% trans "Insert a MISSING PO marker page" %}
         </label>
@@ -129,7 +129,7 @@
           type="submit"
           name="action"
           value="find"
-          class="ml-auto inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
+          class="btn {% if report_po %}btn-secondary{% else %}btn-primary{% endif %} ml-auto"
         >
           {% trans "Find PO and BB" %}
         </button>
@@ -139,7 +139,7 @@
           type="submit"
           name="action"
           value="rescan_bb"
-          class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light {% if not bb_enabled %}hidden{% endif %}"
+          class="btn btn-secondary {% if not bb_enabled %}hidden{% endif %}"
         >
           {% trans "Rescan BB folder" %}
         </button>

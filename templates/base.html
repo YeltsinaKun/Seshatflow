@@ -35,8 +35,8 @@
             <img src="{% static 'images/seshatflow-sidebar-icon.png' %}" alt="Seshatflow" class="sidebar-logo-icon hidden size-8 object-contain">
           </button>
           <button type="button" class="flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light" data-sidebar-toggle aria-label="{% trans 'Collapse sidebar' %}" aria-expanded="true" title="{% trans 'Toggle sidebar' %}">
-            <svg class="size-4" data-collapse-icon viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M16 15l-3-3 3-3"/></svg>
-            <svg class="size-4" data-expand-icon viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m5-6 3 3-3 3"/></svg>
+            {% include "components/icons/panel-left-close.html" with class="size-4" data_attribute="data-collapse-icon" only %}
+            {% include "components/icons/panel-left-open.html" with class="size-4" data_attribute="data-expand-icon" only %}
           </button>
         </div>
 
@@ -46,22 +46,22 @@
             <div class="sidebar-parent" data-sidebar-parent data-open="{% if request.resolver_match.namespace == 'documents' %}true{% else %}false{% endif %}">
               <button type="button" class="sidebar-menu-item sidebar-menu-item-link sidebar-focusable relative w-full cursor-pointer justify-between text-left" data-sidebar-parent-toggle data-sidebar-tooltip="{% trans 'Shipment' %}" aria-expanded="{% if request.resolver_match.namespace == 'documents' %}true{% else %}false{% endif %}">
                 <span class="flex min-w-0 items-center gap-3">
-                  <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18v13H3zM3 7l2-4h14l2 4M8 11h8"/></svg>
+                  {% include "components/icons/warehouse.html" with class="sidebar-icon" only %}
                   <span data-sidebar-label>{% trans "Shipment" %}</span>
                 </span>
-                <svg class="size-4 shrink-0 text-slate-400" data-sidebar-chevron viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                {% include "components/icons/chevron-down.html" with class="size-4 shrink-0 text-slate-400" data_attribute="data-sidebar-chevron" only %}
               </button>
               <div class="sidebar-submenu mt-1 {% if request.resolver_match.namespace == 'documents' %}flex{% else %}hidden{% endif %} flex-col gap-1">
                 <a href="{% url 'documents:shipment_import' %}" class="sidebar-menu-item sidebar-menu-item-link sidebar-menu-item-indented relative {% if request.resolver_match.url_name == 'shipment_import' %}sidebar-menu-item-active{% endif %}" data-sidebar-tooltip="{% trans 'Create Statement' %}" {% if request.resolver_match.url_name == 'shipment_import' %}aria-current="page"{% endif %}>
-                  <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></svg>
+                  {% include "components/icons/upload.html" with class="sidebar-icon" only %}
                   <span data-sidebar-label>{% trans "Create Statement" %}</span>
                 </a>
                 <a href="{% url 'documents:print_po' %}" class="sidebar-menu-item sidebar-menu-item-link sidebar-menu-item-indented relative {% if request.resolver_match.url_name == 'print_po' %}sidebar-menu-item-active{% endif %}" data-sidebar-tooltip="{% trans 'Print Documents' %}" {% if request.resolver_match.url_name == 'print_po' %}aria-current="page"{% endif %}>
-                  <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+                  {% include "components/icons/printer.html" with class="sidebar-icon" only %}
                   <span data-sidebar-label>{% trans "Print Documents" %}</span>
                 </a>
                 <a href="{% url 'documents:shipment_statement' %}" class="sidebar-menu-item sidebar-menu-item-link sidebar-menu-item-indented relative {% if request.resolver_match.url_name == 'shipment_statement' %}sidebar-menu-item-active{% endif %}" data-sidebar-tooltip="{% trans 'Statement' %}" data-statement-nav {% if request.resolver_match.url_name == 'shipment_statement' %}aria-current="page"{% endif %}>
-                  <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg>
+                  {% include "components/icons/file-text.html" with class="sidebar-icon" only %}
                   <span data-sidebar-label>{% trans "Statement" %}</span>
                 </a>
               </div>
@@ -70,14 +70,14 @@
         </nav>
         <div class="mt-auto flex flex-col gap-1 pt-4" aria-label="{% trans 'Support and account' %}">
           <button type="button" class="sidebar-menu-item sidebar-focusable w-full cursor-default text-left text-slate-600 disabled:cursor-default" data-sidebar-tooltip="{% trans 'Help' %}" aria-label="{% trans 'Help' %}" disabled>
-            <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+            {% include "components/icons/circle-help.html" with class="sidebar-icon" only %}
             <span data-sidebar-label>{% trans "Help" %}</span>
           </button>
           <div class="flex min-w-0 items-center gap-2">
           <form method="post" action="{% url 'logout' %}" class="min-w-0 flex-1">
             {% csrf_token %}
             <button type="submit" class="sidebar-menu-item sidebar-menu-item-link sidebar-focusable w-full text-left" data-sidebar-tooltip="{% trans 'Log out' %}" aria-label="{% trans 'Log out' %}">
-              <svg class="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+              {% include "components/icons/log-out.html" with class="sidebar-icon" only %}
               <span data-sidebar-label>{% trans "Log out" %}</span>
             </button>
           </form>

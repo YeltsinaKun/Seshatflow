@@ -12,8 +12,8 @@
     <section class="mb-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-xs text-slate-700" data-filename-date-warning data-file-date="{{ filename_date|date:'Y-m-d' }}" aria-label="{% trans 'File date differs from selected delivery date' %}">
       <p>{% blocktrans with file_date=filename_date|date:"d/m/Y" %}The date in the file name is {{ file_date }}, but the selected delivery date is{% endblocktrans %} <span data-selected-statement-date>{{ statement_date|date:"d/m/Y" }}</span>. {% trans "Choose which date to use." %}</p>
       <div class="mt-2 flex flex-wrap gap-2">
-        <button type="button" data-keep-selected-date class="inline-flex min-h-9 items-center justify-center rounded-lg border border-slate-300 bg-white px-3 font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-light">{% trans "Keep selected date" %}</button>
-        <button type="button" data-use-file-date data-filename-date="{{ filename_date|date:'Y-m-d' }}" class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-primary-light">{% trans "Use file date" %}</button>
+        <button type="button" data-keep-selected-date class="btn btn-secondary">{% trans "Keep selected date" %}</button>
+        <button type="button" data-use-file-date data-filename-date="{{ filename_date|date:'Y-m-d' }}" class="btn btn-primary shrink-0">{% trans "Use file date" %}</button>
       </div>
     </section>
   {% endif %}
@@ -37,10 +37,10 @@
         <input type="hidden" name="confirm_batch_id" value="{{ active_batch.pk }}">
         <input type="hidden" name="confirm_statement_date" value="{{ statement_date|date:'Y-m-d' }}">
         <input type="hidden" name="confirm_file_sha256" value="{{ file_sha256 }}">
-        <button type="submit" name="action" value="confirm" class="inline-flex min-h-10 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-primary-light">
+        <button type="submit" name="action" value="confirm" class="btn btn-primary">
           {% trans "Confirm and import new version" %}
         </button>
-        <button type="submit" name="action" value="discard" class="inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-light">
+        <button type="submit" name="action" value="discard" class="btn btn-secondary">
           {% trans "Discard file" %}
         </button>
       </div>
@@ -54,10 +54,10 @@
         <div class="flex flex-wrap items-center gap-2">
           <input type="hidden" name="draft_sha256" value="{{ draft_sha256 }}">
           <button type="submit" name="action" value="save" data-import-button data-import-valid="{{ result.is_valid|yesno:'true,false' }}" {% if not result.is_valid %}disabled{% endif %}
-                  class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-primary-light disabled:cursor-not-allowed disabled:opacity-50">
+                  class="btn btn-primary shrink-0">
             {% trans "Import" %}
           </button>
-          <button type="submit" name="action" value="discard" class="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-light">
+          <button type="submit" name="action" value="discard" class="btn btn-secondary shrink-0">
             {% trans "Discard file" %}
           </button>
         </div>

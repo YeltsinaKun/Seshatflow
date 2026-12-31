@@ -2,7 +2,7 @@
 {% if is_htmx %}
   <label id="statement-sort-control" hx-swap-oob="outerHTML" for="statement-sort" class="min-w-0 sm:w-48">
     <span class="mb-1.5 block text-xs font-medium text-slate-700">{% trans "Sort by" %}</span>
-    <select id="statement-sort" name="sort" form="statement-filter-form" class="field block w-full">
+    <select id="statement-sort" name="sort" form="statement-filter-form" class="field select block w-full">
       <option value="asc" {% if sort_order == "asc" %}selected{% endif %}>{% trans "Ascending" %}</option>
       <option value="desc" {% if sort_order == "desc" %}selected{% endif %}>{% trans "Descending" %}</option>
     </select>
@@ -35,7 +35,7 @@
       <nav class="mb-3 ml-auto flex w-fit gap-1.5" aria-label="{% trans 'Statement pages' %}">
         {% if sheet_index > 0 %}
           <a href="{% url 'documents:shipment_statement' %}?date={{ selected_date|date:'Y-m-d' }}&amp;sort={{ sort_order }}&amp;batch={{ batch.pk }}&amp;sheet={{ sheet_index|add:'-1' }}" hx-get="{% url 'documents:shipment_statement' %}?date={{ selected_date|date:'Y-m-d' }}&amp;sort={{ sort_order }}&amp;batch={{ batch.pk }}&amp;sheet={{ sheet_index|add:'-1' }}" hx-target="#statement-results" hx-swap="innerHTML" hx-push-url="true" aria-label="{% trans 'Previous page' %}" class="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            {% include "components/icons/chevron-left.html" with class="size-4" only %}
           </a>
         {% endif %}
         {% for item in page_items %}
@@ -45,7 +45,7 @@
           {% endif %}
         {% endfor %}
         {% if sheet_index|add:1 < statement_sheets|length %}
-          <a href="{% url 'documents:shipment_statement' %}?date={{ selected_date|date:'Y-m-d' }}&amp;sort={{ sort_order }}&amp;batch={{ batch.pk }}&amp;sheet={{ sheet_index|add:'1' }}" hx-get="{% url 'documents:shipment_statement' %}?date={{ selected_date|date:'Y-m-d' }}&amp;sort={{ sort_order }}&amp;batch={{ batch.pk }}&amp;sheet={{ sheet_index|add:'1' }}" hx-target="#statement-results" hx-swap="innerHTML" hx-push-url="true" aria-label="{% trans 'Next page' %}" class="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+          <a href="{% url 'documents:shipment_statement' %}?date={{ selected_date|date:'Y-m-d' }}&amp;sort={{ sort_order }}&amp;batch={{ batch.pk }}&amp;sheet={{ sheet_index|add:'1' }}" hx-get="{% url 'documents:shipment_statement' %}?date={{ selected_date|date:'Y-m-d' }}&amp;sort={{ sort_order }}&amp;batch={{ batch.pk }}&amp;sheet={{ sheet_index|add:'1' }}" hx-target="#statement-results" hx-swap="innerHTML" hx-push-url="true" aria-label="{% trans 'Next page' %}" class="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">{% include "components/icons/chevron-right.html" with class="size-4" only %}</a>
         {% endif %}
       </nav>
     {% endif %}

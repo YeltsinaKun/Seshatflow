@@ -16,7 +16,10 @@
         <button type="button" class="btn btn-danger">{% trans "Delete" %}</button>
         <button type="button" class="btn btn-primary btn-sm">{% trans "Small" %}</button>
         <button type="button" class="btn btn-primary" disabled>{% trans "Disabled" %}</button>
-        <button type="button" class="btn btn-primary" aria-busy="true" disabled>{% trans "Processing…" %}</button>
+        <button type="button" class="btn btn-primary" aria-busy="true" disabled>
+          {% include "components/icons/loader-circle.html" with class="size-4 shrink-0 animate-spin motion-reduce:animate-none" only %}
+          {% trans "Processing…" %}
+        </button>
       </div>
     </section>
 
@@ -40,7 +43,7 @@
           <label for="preview-success" class="mb-1 block text-xs font-medium text-slate-600">{% trans "Success" %}</label>
           <input id="preview-success" class="field w-full" type="text" value="PO-12345" data-state="success" aria-describedby="preview-success-message">
           <p id="preview-success-message" class="mt-1 flex items-center gap-2 text-xs text-emerald-700">
-            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>
+            {% include "components/icons/circle-check.html" with class="size-4 shrink-0" only %}
             <span>{% trans "The value is valid." %}</span>
           </p>
         </div>
@@ -49,7 +52,7 @@
           <label for="preview-warning" class="mb-1 block text-xs font-medium text-slate-600">{% trans "Warning" %}</label>
           <input id="preview-warning" class="field w-full" type="text" value="PO-123" data-state="warning" aria-describedby="preview-warning-message">
           <p id="preview-warning-message" class="mt-1 flex items-center gap-2 text-xs text-amber-800">
-            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4m0 4h.01"/><path d="M10.3 3.9 1.8 18.6A1.6 1.6 0 0 0 3.2 21h17.6a1.6 1.6 0 0 0 1.4-2.4L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+            {% include "components/icons/triangle-alert.html" with class="size-4 shrink-0" only %}
             <span>{% trans "Check this value before continuing." %}</span>
           </p>
         </div>
@@ -58,8 +61,74 @@
           <label for="preview-error" class="mb-1 block text-xs font-medium text-slate-600">{% trans "Error" %}</label>
           <input id="preview-error" class="field w-full" type="text" value="PO-12?" aria-invalid="true" aria-describedby="preview-error-message">
           <p id="preview-error-message" class="mt-1 flex items-center gap-2 text-xs text-rose-700">
-            <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg>
+            {% include "components/icons/circle-x.html" with class="size-4 shrink-0" only %}
             <span>{% trans "Enter a valid PO number." %}</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-8 border-t border-slate-200 pt-6" aria-labelledby="selects-heading">
+      <h2 id="selects-heading" class="text-lg font-semibold text-slate-900">{% trans "Selection lists" %}</h2>
+      <div class="mt-4 grid min-w-0 gap-5 sm:grid-cols-2">
+        <div>
+          <label for="preview-select" class="mb-1 block text-xs font-medium text-slate-600">{% trans "Choose a file" %}</label>
+          <select id="preview-select" class="field select w-full" aria-describedby="preview-select-help">
+            <option value="" selected>{% trans "Choose a file" %}</option>
+            <option value="preview-1">Preview file 01.xlsx</option>
+            <option value="preview-2">Preview file 02.xlsx</option>
+            <option value="preview-3">Preview file 03.xlsx</option>
+            <option value="preview-4">Preview file 04.xlsx</option>
+            <option value="preview-5">Preview file 05.xlsx</option>
+            <option value="preview-6">Preview file 06.xlsx</option>
+            <option value="preview-7">Preview file 07.xlsx</option>
+            <option value="preview-8">Preview file 08.xlsx</option>
+            <option value="preview-9">Preview file 09.xlsx</option>
+            <option value="preview-long">component-preview-with-a-very-long-file-name-that-should-wrap.xlsx</option>
+          </select>
+          <p id="preview-select-help" class="mt-1 text-xs text-slate-600">{% trans "The list scrolls when it is long." %}</p>
+        </div>
+
+        <div>
+          <label for="preview-select-disabled" class="mb-1 block text-xs font-medium text-slate-600">{% trans "Disabled" %}</label>
+          <select id="preview-select-disabled" class="field select w-full" disabled>
+            <option>{% trans "Unavailable" %}</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="preview-select-success" class="mb-1 block text-xs font-medium text-slate-600">{% trans "Success" %}</label>
+          <select id="preview-select-success" class="field select w-full" data-state="success" aria-describedby="preview-select-success-message">
+            <option value="valid" selected>{% trans "Valid selection" %}</option>
+            <option value="other">{% trans "Another option" %}</option>
+          </select>
+          <p id="preview-select-success-message" class="mt-1 flex items-center gap-2 text-xs text-emerald-700">
+            {% include "components/icons/circle-check.html" with class="size-4 shrink-0" only %}
+            <span>{% trans "The selection is valid." %}</span>
+          </p>
+        </div>
+
+        <div>
+          <label for="preview-select-warning" class="mb-1 block text-xs font-medium text-slate-600">{% trans "Warning" %}</label>
+          <select id="preview-select-warning" class="field select w-full" data-state="warning" aria-describedby="preview-select-warning-message">
+            <option value="review" selected>{% trans "Review selection" %}</option>
+            <option value="other">{% trans "Another option" %}</option>
+          </select>
+          <p id="preview-select-warning-message" class="mt-1 flex items-center gap-2 text-xs text-amber-800">
+            {% include "components/icons/triangle-alert.html" with class="size-4 shrink-0" only %}
+            <span>{% trans "Check this selection before continuing." %}</span>
+          </p>
+        </div>
+
+        <div>
+          <label for="preview-select-error" class="mb-1 block text-xs font-medium text-slate-600">{% trans "Error" %}</label>
+          <select id="preview-select-error" class="field select w-full" aria-invalid="true" aria-describedby="preview-select-error-message">
+            <option value="" selected>{% trans "Choose a file" %}</option>
+            <option value="other">{% trans "Another option" %}</option>
+          </select>
+          <p id="preview-select-error-message" class="mt-1 flex items-center gap-2 text-xs text-rose-700">
+            {% include "components/icons/circle-x.html" with class="size-4 shrink-0" only %}
+            <span>{% trans "Choose a valid option." %}</span>
           </p>
         </div>
       </div>
