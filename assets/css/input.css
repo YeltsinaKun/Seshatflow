@@ -2,18 +2,22 @@
 @import "./base.css";
 
 @theme {
-  --color-primary: #DF601B;
-  --color-primary-hover: #C94D12;
-  --color-primary-light: #FFF1E8;
-  --color-slate-50: #F7F8FA;
-  --color-slate-300: #E5E7EB;
-  --color-slate-200: #E5E7EB;
-  --color-slate-500: #64748B;
-  --color-slate-600: #64748B;
-  --color-slate-700: #64748B;
-  --color-slate-800: #111827;
-  --color-slate-900: #111827;
-  --color-slate-950: #111827;
+  --color-primary: #1F4E9E;
+  --color-primary-hover: #183E7E;
+  --color-primary-light: #EAF0FA;
+  --color-on-primary: #FFFFFF;
+  --color-accent: #C49A3A;
+  --color-slate-50: #FBF9F5;
+  --color-slate-100: #F5F2EB;
+  --color-slate-200: #E7E2D8;
+  --color-slate-300: #E7E2D8;
+  --color-slate-400: #5B6472;
+  --color-slate-500: #5B6472;
+  --color-slate-600: #5B6472;
+  --color-slate-700: #5B6472;
+  --color-slate-800: #181C24;
+  --color-slate-900: #181C24;
+  --color-slate-950: #181C24;
   --color-emerald-700: #16A34A;
   --color-emerald-800: #16A34A;
   --color-amber-500: #D97706;
@@ -23,20 +27,47 @@
   --color-blue-800: #2563EB;
 }
 
-/* Semantic theme values are resolved before the page paints. */
 :root {
   color-scheme: light;
+  --surface-page: #FBF9F5;
+  --surface-sidebar: #FFFFFF;
+  --surface-card: #FFFFFF;
+  --surface-control: #F5F2EB;
+  --border-default: #E7E2D8;
+  --text-primary: #181C24;
+  --text-secondary: #5B6472;
+}
+
+input.bg-white,
+select.bg-white,
+textarea.bg-white {
+  background-color: var(--surface-control);
+}
+
+[class~="hover:bg-slate-50"]:hover,
+[class~="hover:bg-slate-50/70"]:hover,
+[class~="hover:bg-slate-100"]:hover {
+  background-color: var(--surface-control);
+}
+
+[class~="focus:ring-primary-light"]:focus,
+[class~="focus-visible:ring-primary-light"]:focus-visible {
+  --tw-ring-color: var(--color-primary);
 }
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --surface-page: #17181B;
-  --surface-sidebar: #1D1F23;
-  --surface-card: #23262B;
-  --surface-control: #2C3037;
-  --border-default: #363A42;
-  --text-primary: #E8E9EC;
-  --text-secondary: #A2A7B0;
+  --color-primary: #7FA6E8;
+  --color-primary-hover: #9BBAEE;
+  --color-on-primary: #0F1420;
+  --color-accent: #E0BC63;
+  --surface-page: #0F1420;
+  --surface-sidebar: #171E2E;
+  --surface-card: #171E2E;
+  --surface-control: #202A3D;
+  --border-default: #2A3347;
+  --text-primary: #ECEFF4;
+  --text-secondary: #A3ADBF;
   --color-primary-light: color-mix(in srgb, var(--color-primary) 15%, transparent);
   --color-slate-50: var(--surface-card);
   --color-slate-100: var(--surface-control);
@@ -81,6 +112,12 @@ html[data-theme="dark"] .bg-white {
   background-color: var(--surface-card);
 }
 
+html[data-theme="dark"] input.bg-white,
+html[data-theme="dark"] select.bg-white,
+html[data-theme="dark"] textarea.bg-white {
+  background-color: var(--surface-control);
+}
+
 html[data-theme="dark"] .bg-slate-900 {
   background-color: var(--surface-sidebar);
 }
@@ -98,12 +135,6 @@ html[data-theme="dark"] [data-interface-header] {
   background-color: var(--surface-sidebar);
 }
 
-html[data-theme="dark"] input.bg-white,
-html[data-theme="dark"] select.bg-white,
-html[data-theme="dark"] textarea.bg-white {
-  background-color: var(--surface-control);
-}
-
 html[data-theme="dark"] [class~="hover:bg-slate-50"]:hover,
 html[data-theme="dark"] [class~="hover:bg-slate-50/70"]:hover,
 html[data-theme="dark"] [class~="hover:bg-slate-100"]:hover {
@@ -114,8 +145,9 @@ html[data-theme="dark"] .text-slate-300 {
   color: var(--color-slate-600);
 }
 
-html[data-theme="dark"] .text-white {
-  color: var(--color-slate-950);
+html[data-theme="dark"] .bg-primary.text-white,
+html[data-theme="dark"] .bg-primary-hover.text-white {
+  color: var(--color-on-primary);
 }
 
 html[data-theme="system"] {
@@ -125,13 +157,17 @@ html[data-theme="system"] {
 @media (prefers-color-scheme: dark) {
   html[data-theme="system"] {
     color-scheme: dark;
-    --surface-page: #17181B;
-    --surface-sidebar: #1D1F23;
-    --surface-card: #23262B;
-    --surface-control: #2C3037;
-    --border-default: #363A42;
-    --text-primary: #E8E9EC;
-    --text-secondary: #A2A7B0;
+    --color-primary: #7FA6E8;
+    --color-primary-hover: #9BBAEE;
+    --color-on-primary: #0F1420;
+    --color-accent: #E0BC63;
+    --surface-page: #0F1420;
+    --surface-sidebar: #171E2E;
+    --surface-card: #171E2E;
+    --surface-control: #202A3D;
+    --border-default: #2A3347;
+    --text-primary: #ECEFF4;
+    --text-secondary: #A3ADBF;
     --color-primary-light: color-mix(in srgb, var(--color-primary) 15%, transparent);
     --color-slate-50: var(--surface-card);
     --color-slate-100: var(--surface-control);
@@ -176,6 +212,12 @@ html[data-theme="system"] {
     background-color: var(--surface-card);
   }
 
+  html[data-theme="system"] input.bg-white,
+  html[data-theme="system"] select.bg-white,
+  html[data-theme="system"] textarea.bg-white {
+    background-color: var(--surface-control);
+  }
+
   html[data-theme="system"] .bg-slate-900 {
     background-color: var(--surface-sidebar);
   }
@@ -193,12 +235,6 @@ html[data-theme="system"] {
     background-color: var(--surface-sidebar);
   }
 
-  html[data-theme="system"] input.bg-white,
-  html[data-theme="system"] select.bg-white,
-  html[data-theme="system"] textarea.bg-white {
-    background-color: var(--surface-control);
-  }
-
   html[data-theme="system"] [class~="hover:bg-slate-50"]:hover,
   html[data-theme="system"] [class~="hover:bg-slate-50/70"]:hover,
   html[data-theme="system"] [class~="hover:bg-slate-100"]:hover {
@@ -209,8 +245,9 @@ html[data-theme="system"] {
     color: var(--color-slate-600);
   }
 
-  html[data-theme="system"] .text-white {
-    color: var(--color-slate-950);
+  html[data-theme="system"] .bg-primary.text-white,
+  html[data-theme="system"] .bg-primary-hover.text-white {
+    color: var(--color-on-primary);
   }
 }
 
@@ -250,7 +287,7 @@ html[data-theme="system"] {
 
 .theme-toggle button[aria-pressed="false"]:hover {
   color: var(--color-slate-900);
-  background-color: rgb(15 23 42 / 0.06);
+  background-color: var(--surface-control);
 }
 
 .theme-toggle[data-theme-current="dark"] .theme-toggle-thumb {
@@ -276,8 +313,8 @@ html[data-theme="dark"] .theme-toggle [aria-pressed="true"] {
 }
 
 html[data-theme="dark"] .theme-toggle button[aria-pressed="false"]:hover {
-  color: #ffffff;
-  background-color: rgb(255 255 255 / 0.12);
+  color: var(--text-primary);
+  background-color: var(--surface-control);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -295,8 +332,8 @@ html[data-theme="dark"] .theme-toggle button[aria-pressed="false"]:hover {
   }
 
   html[data-theme="system"] .theme-toggle button[aria-pressed="false"]:hover {
-    color: #ffffff;
-    background-color: rgb(255 255 255 / 0.12);
+    color: var(--text-primary);
+    background-color: var(--surface-control);
   }
 }
 

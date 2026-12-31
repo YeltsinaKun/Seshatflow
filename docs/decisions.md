@@ -77,3 +77,7 @@ Trang In chứng từ (`/documents/shipment/print-po/`) bỏ dải trên cùng `
 ## D-022 (2026-12-31) Gọn trang In chứng từ, không chiếm diện tích cho cảnh báo đọc file
 Bỏ cảnh báo danh sách file PDF đọc lỗi và danh sách `.zip` khỏi trang In chứng từ. Thay phần "liệt kê file không đọc được" của D-016: PDF không đọc được hoặc trang đọc lỗi không tạo cảnh báo/danh sách riêng; phần kết quả và trạng thái dòng vẫn xử lý bình thường. `.zip` trong folder PO/BB bị bỏ qua, không liệt kê để giải nén trên trang.
 Lý do: danh sách cảnh báo chiếm diện tích, làm giao diện dài và che khuất các thao tác chính.
+
+## D-023 (2026-12-31) Theme Lapis và Giấy cói thay D-010
+Light dùng nền giấy cói và primary Lapis; Dark và System tối dùng bảng màu Lapis tối đã chốt trong phiếu 012. Primary-light làm nền hover/mục đang chọn; focus dùng primary để giữ tương phản. Vàng kim chỉ dành cho viền trang trí mảnh và logo; màu trạng thái nghiệp vụ giữ nguyên. Chữ trên nút primary Dark dùng `#0F1420`.
+Lý do: thay nhận diện cam cũ bằng bảng màu đã chốt, đồng thời giữ màu theo vai trò và bảo đảm tương phản cho thao tác.

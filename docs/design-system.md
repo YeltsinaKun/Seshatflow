@@ -12,28 +12,32 @@ Rút từ `assets/css/input.css` và `templates/base.html`. Dòng đánh dấu *
 ## Màu (token trong `@theme`)
 | Token | Giá trị | Dùng cho |
 |---|---|---|
-| `primary` | `#DF601B` | Nút chính, mục đang mở, viền focus |
-| `primary-hover` | `#C94D12` | Hover của nút chính |
-| `primary-light` | `#FFF1E8` | Nền hover và nền mục đang mở |
-| `slate-50` | `#F7F8FA` | Nền trang |
-| `slate-200`, `slate-300` | `#E5E7EB` | Viền, đường kẻ |
-| `slate-500`, `slate-600`, `slate-700` | `#64748B` | Chữ phụ, icon |
-| `slate-800`, `slate-900`, `slate-950` | `#111827` | Chữ chính |
+| `primary` | Light `#1F4E9E`; Dark `#7FA6E8` | Nút chính, mục đang mở |
+| `primary-hover` | Light `#183E7E`; Dark `#9BBAEE` | Hover của nút chính |
+| `primary-light` | Light `#EAF0FA`; Dark `primary` 15% | Nền hover và nền mục đang mở |
+| `on-primary` | Light `#FFFFFF`; Dark `#0F1420` | Chữ trên nền primary |
+| `accent` | Light `#C49A3A`; Dark `#E0BC63` | Viền trang trí mảnh và logo |
+| `slate-50` | `#FBF9F5` | Nền trang |
+| `slate-100` | `#F5F2EB` | Ô nhập, hover trung tính |
+| `slate-200`, `slate-300` | `#E7E2D8` | Viền, đường kẻ |
+| `slate-400`, `slate-500`, `slate-600`, `slate-700` | `#5B6472` | Chữ phụ, icon |
+| `slate-800`, `slate-900`, `slate-950` | `#181C24` | Chữ chính |
 | `emerald-700`, `emerald-800` | `#16A34A` | Thành công |
 | `amber-500`, `amber-800` | `#D97706` | Cảnh báo |
 | `rose-700`, `rose-800` | `#DC2626` | Lỗi, thao tác nguy hiểm |
 | `blue-800` | `#2563EB` | Thông tin, liên kết |
 
-Chú ý: theme ghi đè các bậc slate nên `slate-500`, `600`, `700` cùng một màu, `slate-800/900/950` cùng một màu, `emerald-700` và `emerald-800` cùng một màu. Đừng dựa vào độ đậm khác nhau giữa các bậc này.
+Dark: nền trang `#0F1420`; sidebar, header, card `#171E2E`; ô nhập và hover trung tính `#202A3D`; viền `#2A3347`; chữ chính `#ECEFF4`; chữ phụ `#A3ADBF`.
+Chữ trên nút primary Dark là `#0F1420` để đạt tương phản; focus dùng primary. Vàng kim chỉ dùng cho viền trang trí mảnh và logo; không dùng cho badge, chữ, nút, trạng thái hay viền focus. Màu trạng thái nghiệp vụ và nút xóa giữ token riêng, không thay bằng accent.
 Cấm: màu hex tự đặt trong template (`bg-[#...]`), gradient, bóng đổ nặng.
 
 ## Light, dark và system
 - `html[data-theme="light"]` dùng giá trị mặc định trong `@theme`.
 - `html[data-theme="dark"]` đổi các token palette chung trong `assets/css/input.css`; template không tự đặt màu theo trang.
-- Palette tối: nền trang `#17181B`, sidebar/header `#1D1F23`, card/bảng `#23262B`, ô nhập/hover `#2C3037`, viền `#363A42`, chữ chính `#E8E9EC`, chữ phụ `#A2A7B0`. Màu cam giữ token `primary`; nền mục sidebar đang chọn dùng `primary` ở 15% opacity.
+- Palette tối: nền trang `#0F1420`, sidebar/header/card `#171E2E`, ô nhập/hover `#202A3D`, viền `#2A3347`, chữ chính `#ECEFF4`, chữ phụ `#A3ADBF`.
 - `html[data-theme="system"]` dùng palette sáng hoặc tối theo `prefers-color-scheme` trước khi người dùng chọn Light hoặc Dark.
 - Bộ gạt theme chỉ hiện biểu tượng mặt trời và mặt trăng; menu ngôn ngữ dùng cờ SVG cho English/Tiếng Việt.
-- `bg-white` là mặt thẻ/input trong theme tối; `bg-slate-900` vẫn là mặt tối cho nút và tooltip. Chữ `text-white` giữ tương phản trên các nút đó.
+- `bg-white` là mặt thẻ; input dùng mặt control. `bg-slate-900` vẫn là mặt tối cho nút và tooltip. Chữ trắng trên primary được đổi sang `on-primary` trong Dark.
 - Chọn màu token theo vai trò semantic, không dựa vào bậc màu đảo trực tiếp giữa nền và chữ.
 
 ## Chữ
@@ -49,10 +53,10 @@ Cấm: màu hex tự đặt trong template (`bg-[#...]`), gradient, bóng đổ 
 ## Công thức thành phần **(đề xuất)**
 Chép nguyên và chỉ đổi nội dung.
 
-- Nút chính: `inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light disabled:cursor-not-allowed disabled:opacity-50`
-- Nút phụ: `inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-900 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light`
+- Nút chính: `inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50`
+- Nút phụ: `inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-900 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary`
 - Nút nguy hiểm: như nút phụ, chữ `text-rose-700`, hover `hover:bg-rose-50`.
-- Ô nhập, ô chọn: `w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-light`
+- Ô nhập, ô chọn: `w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary`
 - Nhãn của ô: `mb-1 block text-xs font-medium text-slate-600`
 - Thẻ: `rounded-xl border border-slate-200 bg-white p-6`
 - Bảng: bọc bằng `overflow-x-auto rounded-xl border border-slate-200 bg-white`. Tiêu đề cột `bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600`. Ô `px-3 py-2 text-sm`. Bảng bảng kê dùng thêm lớp `statement-grid` có sẵn.
@@ -74,7 +78,7 @@ Không gradient màu mè, không emoji làm icon, không thẻ lồng thẻ, kh�
 Mỗi loại màn có một ảnh mẫu trong `docs/screenshots/approved/` do chủ dự án duyệt. Màn mới của cùng loại phải trông cùng họ với ảnh mẫu. Chưa có ảnh nào được duyệt: ảnh đầu tiên đạt yêu cầu sẽ thành ảnh mẫu.
 
 ## Sidebar
-Mục đang mở và hover dùng màu cam: `bg-primary-light`, chữ `text-primary font-medium` cho mục đang mở (D-010). Spec cũ ghi màu xanh là sai.
+Mục đang mở và hover dùng Lapis: `bg-primary-light`, chữ `text-primary font-medium` cho mục đang mở (D-023 thay D-010).
 
 ## Tự thích ứng với cỡ màn hình
 Người dùng có màn và scaling khác nhau (màn 1366 ở 125% là 1093 px CSS, ở 150% là 911 px). Giao diện phải co giãn theo chiều rộng:
