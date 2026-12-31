@@ -5,11 +5,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#DF601B">
-    <link rel="icon" type="image/svg+xml" href="{% static 'images/docshub-04-app-icon.svg' %}">
-    <link rel="icon" type="image/png" sizes="16x16" href="{% static 'images/docshub-04-favicon-16.png' %}">
-    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/docshub-04-favicon-32.png' %}">
-    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/docshub-04-favicon-48.png' %}">
-    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/docshub-04-apple-touch-icon.png' %}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{% static 'images/seshatflow-favicon-16.png' %}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{% static 'images/seshatflow-favicon-32.png' %}">
+    <link rel="icon" type="image/png" sizes="48x48" href="{% static 'images/seshatflow-favicon-48.png' %}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{% static 'images/seshatflow-apple-touch-180.png' %}">
     <title>{% block title %}Seshatflow{% endblock %}</title>
     <script>
       try {
@@ -30,10 +29,10 @@
     {% if user.is_authenticated %}
       <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-30 hidden w-[17rem] flex-col overflow-x-hidden overflow-y-auto border-r border-slate-200 bg-white px-4 py-5 lg:flex" aria-label="{% trans 'Main navigation' %}">
         <div class="sidebar-brand mb-5 flex items-center justify-between gap-2 px-0">
-          <button type="button" class="flex h-8 w-28 shrink-0 items-center justify-center rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light disabled:cursor-default" data-sidebar-logo-toggle data-sidebar-tooltip="Seshatflow" aria-label="Seshatflow" disabled>
-            <img src="{% static 'images/docshub-06-ngang-light.svg' %}" alt="Seshatflow" class="sidebar-logo-wide logo-theme-light max-h-full max-w-full object-contain">
-            <img src="{% static 'images/docshub-06-ngang-dark.svg' %}" alt="Seshatflow" class="sidebar-logo-wide logo-theme-dark max-h-full max-w-full object-contain">
-            <img src="{% static 'images/docshub-04-app-icon.svg' %}" alt="Seshatflow" class="sidebar-logo-icon hidden size-8 object-contain">
+          <button type="button" class="flex h-10 w-auto shrink-0 items-center justify-center rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light disabled:cursor-default" data-sidebar-logo-toggle data-sidebar-tooltip="Seshatflow" aria-label="Seshatflow" disabled>
+            <img src="{% static 'images/seshatflow-logo-light.png' %}" alt="Seshatflow" class="sidebar-logo-wide logo-theme-light h-full w-auto max-w-full object-contain">
+            <img src="{% static 'images/seshatflow-logo-dark.png' %}" alt="Seshatflow" class="sidebar-logo-wide logo-theme-dark h-full w-auto max-w-full object-contain">
+            <img src="{% static 'images/seshatflow-sidebar-icon.png' %}" alt="Seshatflow" class="sidebar-logo-icon hidden size-8 object-contain">
           </button>
           <button type="button" class="flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light" data-sidebar-toggle aria-label="{% trans 'Collapse sidebar' %}" aria-expanded="true" title="{% trans 'Toggle sidebar' %}">
             <svg class="size-4" data-collapse-icon viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M16 15l-3-3 3-3"/></svg>
