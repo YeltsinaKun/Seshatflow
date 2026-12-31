@@ -339,7 +339,8 @@ class ShipmentStatementViewTests(ShipmentStatementTestData, TestCase):
             {"date": "2026-05-12"},
             HTTP_HX_REQUEST="true",
         )
-        self.assertContains(no_files, 'id="statement-batch-control" hx-swap-oob="outerHTML"')
+        self.assertContains(no_files, 'id="statement-batch-control"')
+        self.assertContains(no_files, 'hx-swap-oob="outerHTML"')
         self.assertNotContains(no_files, "View recent file import")
         self.assertNotContains(no_files, '<select id="statement-batch"')
 

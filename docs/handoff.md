@@ -15,6 +15,13 @@
 - Đã mở và kiểm ảnh `docs/screenshots/statement/019-select-layout-1093-final.png`: bốn control cùng hàng, tên dài cắt gọn, mũi tên ở bên phải cùng dòng, bảng có dữ liệu và không tràn ngang.
 - `npm run assets:build` và `.\check.ps1` qua; golden được skip vì chưa có ca. `verify-ui` qua ở 911/1093/1366/1536/1920 px; không có mục chờ xác nhận. Đã commit cục bộ trên `agent/Kilosection`, không push.
 
+## Phiên 2026-12-31 (đo hình học form, phiếu 020)
+- `verify-ui` đo control cùng hàng, chiều cao/vị trí nhãn, picker icon qua CDP và vùng chữ chọn; thêm fixture bắt lỗi form lệch cùng ca long-value hợp lệ. Test component chặn `.block` trên `.select`.
+- Hàng lọc Statement dùng `.field-label` lấy cỡ chữ từ token. Select đợt nhập có `selectedcontent` với ellipsis và title đầy đủ; `name`, `value`, form submit và HTMX giữ nguyên.
+- Đo Chromium tại 1093 px với tên file thử 150 ký tự: date/sort/batch/nút xuất đều cao 40 px, cùng top; nhãn cùng top; icon cách mép phải 13 px và chữ chọn cách icon 6.5 px. Sau HTMX đổi sort vẫn đạt. Có/không có batch đều qua tại 911/1093/1366/1536/1920 px.
+- Ảnh 1093 px có batch dài: `docs/screenshots/statement/1093-geometry-019-batch-confirm.png`. `npm run assets:build`, `.\check.ps1` và `verify-ui` đều qua.
+- Lệch bản nháp `docs/tasks/019-select-layout.md`: bản nháp bảo dừng khi tên dài làm select vượt 40 px; theo yêu cầu UI mới đã sửa riêng select batch để không đẩy icon khỏi ô. Không đổi nghiệp vụ, không quét typography các form khác, không commit/push.
+
 ## Phiên 2026-12-31 (phiếu 018)
 - Áp `.btn`/biến thể, `.field`, `.select`, `.checkbox` và partial Lucide vào các trang Login, Create Statement, Print PO, Statement; giữ nguyên name/id/data/hx và hành vi nghiệp vụ. "Find PO and BB" đổi sang nút phụ khi đã có kết quả; nút đăng nhập về 40 px.
 - Chuyển SVG viết thẳng sang partial Lucide, giữ nguyên bốn SVG cờ ngôn ngữ; logo vẫn là ảnh. Bổ sung test quét component và SVG trên toàn bộ template; cập nhật hướng dẫn `AGENTS.md` và `docs/design-system.md`. Không thêm quyết định nghiệp vụ.

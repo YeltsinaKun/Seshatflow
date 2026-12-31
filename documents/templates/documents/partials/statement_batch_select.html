@@ -1,9 +1,11 @@
 {% load i18n %}
-<div id="statement-batch-control"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
+<div id="statement-batch-control" class="min-w-0 sm:w-64"{% if oob %} hx-swap-oob="outerHTML"{% endif %}>
   {% if statement_batches %}
-    <label for="statement-batch" class="min-w-0 sm:w-64">
+    <label for="statement-batch" class="block min-w-0 w-full">
       <span class="field-label mb-1 block">{% trans "View recent file import" %}</span>
-      <select id="statement-batch" name="batch" class="field select w-full">
+      <select id="statement-batch" name="batch" title="{{ batch.source_filename|default:'' }}"
+              class="field select statement-batch-select w-full">
+        <button type="button" data-select-button><selectedcontent></selectedcontent></button>
         <option value="" {% if not selected_batch_id %}selected{% endif %}>{% trans "Latest import" %}</option>
         {% for item in statement_batches %}<option value="{{ item.pk }}" {% if selected_batch_id == item.pk %}selected{% endif %}>{{ item.source_filename }}</option>{% endfor %}
       </select>
