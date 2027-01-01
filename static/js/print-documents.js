@@ -194,7 +194,7 @@
         groupByDistrict &&
         (downloadForm.querySelector("[data-district-separators]")?.checked ?? false);
       let pages = 0;
-      const districtsWithPo = new Set();
+      const districtsWithPages = new Set();
 
       visibleRows.forEach((row) => {
         let pageCount = 0;
@@ -207,13 +207,14 @@
         }
         if (pageCount > 0) {
           pages += pageCount + (duplex && pageCount % 2 === 1 ? 1 : 0);
-          districtsWithPo.add(row.dataset.districtKey);
+          districtsWithPages.add(row.dataset.districtKey);
         }
         if (includePlaceholder && row.dataset.status === "manual" && row.dataset.needsPo === "true") {
           pages += 1 + Number(duplex);
+          districtsWithPages.add(row.dataset.districtKey);
         }
       });
-      if (insertSeparators) pages += districtsWithPo.size * (1 + Number(duplex));
+      if (insertSeparators) pages += districtsWithPages.size * (1 + Number(duplex));
 
       const setStat = (name, value) => {
         const target = document.querySelector(`[data-stat="${name}"]`);

@@ -10,6 +10,9 @@
 - Thêm test District/ordering/pages/naming/download filtering; `documents.tests_po_print` pass (44 tests). Playwright kiểm keyboard/Esc, filter counts, trạng thái rỗng/lỗi, giữ lựa chọn, trang in và không tràn ngang tại 911/1093/1366/1536/1920 px. `verify-ui` pass ở cùng năm cỡ.
 - Ảnh 1093 px đã mở xem: bộ lọc District mở ở `docs/screenshots/print-documents/1093-district-filter-open-022.png`, bảng đã lọc/gom quận ở `docs/screenshots/print-documents/1093-grouped-filtered-022.png`.
 - Dùng mặc định hiện hành cho mục chờ xác nhận về in hai mặt; không đổi quy tắc nghiệp vụ ngoài phiếu. Thêm `print_po.html` tuy file này thiếu trong danh sách ban đầu, vì cần chuyển các checkbox khỏi form tìm kiếm.
+- Bổ sung theo phản hồi: trang ngăn đứng trước cả trang THIẾU PO; quận chỉ có marker vẫn có trang ngăn với số Delivery có PO bằng 0. Test dòng đầu quận thứ hai là manual/THIẾU PO xác nhận PDF, `po_page_count` và Pages to print cùng bằng 8 khi in hai mặt; nút tải hiện đúng `Download PDF (N Delivery)`.
+- Bảng PO bỏ cột Sheet nhưng giữ bộ lọc, chỉ hiện BB khi bật dò, Street cắt dấu ba chấm. Playwright với dòng `choose` và tên file dài đo `scrollWidth == clientWidth` cho table và wrapper ở 911/1093/1366/1536/1920 px khi BB bật và tắt; Status và ô chọn file nằm trọn trong bảng. Hai ảnh 1093 px đã mở xem: `docs/screenshots/print-documents/1093-district-table-bb-on-022.png`, `docs/screenshots/print-documents/1093-district-table-bb-off-022.png`.
+- Kiểm cuối: `documents.tests_po_print` pass (45 tests); `.\check.ps1` qua lint/format/check/makemigrations/test/deploy, golden skip vì chưa có ca; `verify-ui` pass ở cả năm cỡ.
 
 ## Phiếu 021 (2027-01-01)
 - Thêm thao tác xóa từng đợt Active/Replaced từ Recent imports, có xác nhận tên file/ngày giao/giờ nhập, CSRF, đăng nhập, giới hạn theo chủ sở hữu và cập nhật qua HTMX; dùng chung hàm xóa với Delete all imports.

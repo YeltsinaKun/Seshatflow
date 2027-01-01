@@ -992,19 +992,21 @@ def po_page_count(
     insert_district_separators: bool = False,
 ) -> int:
     page_count = 0
-    districts_with_po: dict[str, int] = {}
+    districts_with_pages: set[str] = set()
     for row in rows:
         if row.status == "found" and row.page_count > 0:
             page_count += row.page_count
             if duplex and row.page_count % 2 == 1:
                 page_count += 1
             if insert_district_separators:
-                districts_with_po[row.district_key] = districts_with_po.get(row.district_key, 0) + 1
+                districts_with_pages.add(row.district_key)
         elif include_missing_placeholder and row.status == "manual" and row.needs_po:
             page_count += 1 + int(duplex)
+            if insert_district_separators:
+                districts_with_pages.add(row.district_key)
 
     if insert_district_separators:
-        page_count += len(districts_with_po) * (1 + int(duplex))
+        page_count += len(districts_with_pages) * (1 + int(duplex))
     return page_count
 
 
@@ -1063,29 +1065,37 @@ def merge_po_pdf(
     reader_cache: dict[str, PdfReader] = {}
     district_counts: dict[str, int] = {}
     district_names: dict[str, str] = {}
+    districts_with_pages: set[str] = set()
     if insert_district_separators:
         for row in rows:
             if row.status == "found" and row.page_count > 0:
                 district_counts[row.district_key] = district_counts.get(row.district_key, 0) + 1
-                district_names[row.district_key] = row.district
+                district_names.setdefault(row.district_key, row.district)
+                districts_with_pages.add(row.district_key)
+            elif include_missing_placeholder and row.status == "manual" and row.needs_po:
+                district_names.setdefault(row.district_key, row.district)
+                districts_with_pages.add(row.district_key)
     printed_districts: set[str] = set()
 
     for row in rows:
-        if row.status == "found" and row.file_path and row.pages:
-            if (
-                insert_district_separators
-                and row.district_key not in printed_districts
-                and district_counts.get(row.district_key, 0)
-            ):
-                _add_district_separator_page(
-                    writer,
-                    district_names[row.district_key],
-                    district_counts[row.district_key],
-                )
-                if duplex:
-                    writer.add_blank_page(width=595, height=842)
-                printed_districts.add(row.district_key)
+        has_po_pages = row.status == "found" and row.file_path and row.pages
+        has_placeholder = include_missing_placeholder and row.status == "manual" and row.needs_po
+        if (
+            insert_district_separators
+            and row.district_key not in printed_districts
+            and row.district_key in districts_with_pages
+            and (has_po_pages or has_placeholder)
+        ):
+            _add_district_separator_page(
+                writer,
+                district_names[row.district_key],
+                district_counts.get(row.district_key, 0),
+            )
+            if duplex:
+                writer.add_blank_page(width=595, height=842)
+            printed_districts.add(row.district_key)
 
+        if has_po_pages:
             reader = reader_cache.get(row.file_path)
             if reader is None:
                 try:
@@ -1111,7 +1121,7 @@ def merge_po_pdf(
             if duplex and added % 2 == 1 and last_page is not None:
                 box = last_page.mediabox
                 writer.add_blank_page(width=float(box.width), height=float(box.height))
-        elif include_missing_placeholder and row.status == "manual":
+        elif has_placeholder:
             _add_placeholder_page(writer, row.delivery)
             if duplex:
                 writer.add_blank_page(width=595, height=842)

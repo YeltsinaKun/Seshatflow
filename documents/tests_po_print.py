@@ -325,6 +325,50 @@ class PrintPOServiceTests(TestCase):
             self.assertIn("UNCLEAR DISTRICT - 1 DELIVERY", pages[10].extract_text())
             self.assertNotIn("QUAN 2", "\n".join(page.extract_text() for page in pages))
 
+    def test_district_separator_precedes_first_missing_po_marker_page(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "po_1111.pdf", ["PO 1111"])
+            xlsx = _build_order_xlsx(
+                {
+                    "HCM": [
+                        ("D1", "STORE", "", "District One", "PO-1111", "S1", "red"),
+                        ("D2", "STORE", "", "District Two", "PO-2222", "S1", "red"),
+                    ]
+                }
+            )
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+            report = match_po_deliveries(
+                deliveries,
+                scan_po_folder(str(root)),
+                duplex=True,
+            )
+            rows = order_po_rows(report.rows, order_mode="district")
+
+            self.assertEqual([row.status for row in rows], ["found", "manual"])
+            expected_pages = po_page_count(
+                rows,
+                duplex=True,
+                include_missing_placeholder=True,
+                insert_district_separators=True,
+            )
+            pdf, actual_pages = merge_po_pdf(
+                rows,
+                duplex=True,
+                include_missing_placeholder=True,
+                insert_district_separators=True,
+            )
+            pages = PdfReader(io.BytesIO(pdf)).pages
+            page_text = [page.extract_text() or "" for page in pages]
+
+        self.assertEqual(expected_pages, 8)
+        self.assertEqual(actual_pages, expected_pages)
+        self.assertEqual(len(pages), expected_pages)
+        self.assertIn("DISTRICT ONE - 1 DELIVERY", page_text[0])
+        self.assertIn("PO 1111", page_text[2])
+        self.assertIn("DISTRICT TWO - 0 DELIVERY", page_text[4])
+        self.assertIn("THIEU PO - D2", page_text[6])
+
     def test_raises_when_no_sheet_has_delivery_column(self):
         wb = Workbook()
         ws = wb.active
@@ -843,6 +887,11 @@ class PrintPOViewTests(TestCase):
             self.assertEqual(by_deliv["1226257683"]["bb_row"].bb_file, "bb.pdf")
             self.assertEqual(by_deliv["1226257684"]["row"].status, "bb_only")
             self.assertEqual(by_deliv["1226257684"]["bb_row"].bb_file, "bb2.pdf")
+            self.assertRegex(
+                resp.content.decode("utf-8"),
+                r"<span>Download PDF \("
+                r"<span data-stat=\"download-count\">1</span> Delivery\)</span>",
+            )
 
     def test_upload_without_folder_shows_all_rows(self):
         self.client.force_login(self.user)
@@ -880,6 +929,7 @@ class PrintPOViewTests(TestCase):
         self.assertIsNone(by_deliv["1226000001"]["bb_row"])
         self.assertEqual(by_deliv["1226000002"]["row"].status, "pending")
         self.assertIsNone(by_deliv["1226000002"]["bb_row"])
+        self.assertNotContains(resp, '<th class="px-2 py-2.5">BB</th>')
         self.assertNotIn("<html", resp.content.decode("utf-8"))
 
     def test_bb_toggle_off_does_not_scan_bb(self):

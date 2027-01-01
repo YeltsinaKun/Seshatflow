@@ -111,7 +111,7 @@
           {% trans "Deliveries missing PO" %}
         </p>
         <button type="submit" class="btn btn-primary" data-download-button>
-          {% trans "Download PDF" %} (<span data-stat="download-count">{{ report_po.found_count|add:report_po.choose_count|unlocalize }}</span>)
+          <span>{% trans "Download PDF" %} (<span data-stat="download-count">{{ report_po.found_count|add:report_po.choose_count|unlocalize }}</span> {% trans "Delivery" %})</span>
         </button>
       </div>
       <p class="hidden mt-3 text-sm text-rose-700" role="alert" data-download-error>{% trans "Choose a file for each visible delivery before downloading." %}</p>
@@ -119,19 +119,34 @@
     </div>
 
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-      <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+      <table class="w-full table-fixed divide-y divide-slate-200 text-left text-sm">
+        <colgroup>
+          <col style="width: 6%">
+          <col style="width: 12%">
+          <col style="width: 12%">
+          <col style="width: 8%">
+          <col style="width: 10%">
+          <col style="width: 10%">
+          {% if bb_enabled %}
+            <col style="width: 20%">
+            <col style="width: 7%">
+            <col style="width: 15%">
+          {% else %}
+            <col style="width: 27%">
+            <col style="width: 15%">
+          {% endif %}
+        </colgroup>
         <thead class="bg-slate-50 text-xs font-medium uppercase tracking-wide text-slate-500">
           <tr>
-            <th class="px-3 py-2.5 whitespace-nowrap">{% trans "#" %}</th>
-            <th class="px-3 py-2.5 whitespace-nowrap">{% trans "Sheet" %}</th>
-            <th class="px-3 py-2.5 whitespace-nowrap">{% trans "Delivery" %}</th>
-            <th class="px-3 py-2.5">{% trans "Customer" %}</th>
-            <th class="px-3 py-2.5">{% trans "Street" %}</th>
-            <th class="px-3 py-2.5">{% trans "District" %}</th>
-            <th class="px-3 py-2.5">{% trans "Original PO cell" %}</th>
-            <th class="px-3 py-2.5">{% trans "PO" %}</th>
-            <th class="px-3 py-2.5">{% trans "BB" %}</th>
-            <th class="px-3 py-2.5 whitespace-nowrap">{% trans "Status" %}</th>
+            <th class="px-2 py-2.5 whitespace-nowrap">{% trans "#" %}</th>
+            <th class="px-2 py-2.5 whitespace-nowrap">{% trans "Delivery" %}</th>
+            <th class="px-2 py-2.5">{% trans "Customer" %}</th>
+            <th class="px-2 py-2.5">{% trans "Street" %}</th>
+            <th class="px-2 py-2.5">{% trans "District" %}</th>
+            <th class="px-2 py-2.5">{% trans "Original PO cell" %}</th>
+            <th class="px-2 py-2.5">{% trans "PO" %}</th>
+            {% if bb_enabled %}<th class="px-2 py-2.5">{% trans "BB" %}</th>{% endif %}
+            <th class="px-2 py-2.5 whitespace-nowrap">{% trans "Status" %}</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100" data-po-rows>
@@ -150,9 +165,8 @@
               data-needs-po="{% if row.needs_po %}true{% else %}false{% endif %}"
               data-page-count="{{ row.page_count }}"
             >
-              <td class="px-3 py-2 whitespace-nowrap font-data tabular-nums text-slate-500">{{ row.index|unlocalize }}</td>
-              <td class="px-3 py-2 whitespace-nowrap text-slate-700">{{ row.sheet }}</td>
-              <td class="px-3 py-2 whitespace-nowrap font-data tabular-nums text-xs text-slate-900">
+              <td class="overflow-hidden px-2 py-2 whitespace-nowrap font-data tabular-nums text-slate-500">{{ row.index|unlocalize }}</td>
+              <td class="overflow-hidden px-2 py-2 whitespace-nowrap font-data tabular-nums text-xs text-slate-900">
                 {% if row.delivery %}
                   <a
                     href="https://einvoice.coca-cola.com.vn/tra-cuu-hoa-don/#delivery={{ row.delivery }}"
@@ -167,18 +181,18 @@
                   {{ row.delivery }}
                 {% endif %}
               </td>
-              <td class="max-w-sm truncate px-3 py-2 text-slate-700" title="{{ row.customer }}">{{ row.customer }}</td>
-              <td class="max-w-sm truncate px-3 py-2 text-slate-700" title="{{ row.street }}">{{ row.street }}</td>
-              <td class="max-w-xs truncate px-3 py-2 text-slate-700" title="{% if row.district %}{{ row.district }}{% else %}{% trans 'Unclear district' %}{% endif %}">
+              <td class="truncate px-2 py-2 text-slate-700" title="{{ row.customer }}">{{ row.customer }}</td>
+              <td class="truncate px-2 py-2 text-slate-700" title="{{ row.street }}">{{ row.street }}</td>
+              <td class="truncate px-2 py-2 text-slate-700" title="{% if row.district %}{{ row.district }}{% else %}{% trans 'Unclear district' %}{% endif %}">
                 {% if row.district %}{{ row.district }}{% else %}{% trans "Unclear district" %}{% endif %}
               </td>
-              <td class="max-w-xs truncate px-3 py-2 font-data tabular-nums text-xs text-slate-600" title="{{ row.po_raw }}">{{ row.po_raw }}</td>
-              <td class="max-w-xs truncate px-3 py-2 text-sm text-slate-700" title="{{ row.source_label|default:row.reason|default:'—' }}">
+              <td class="truncate px-2 py-2 font-data tabular-nums text-xs text-slate-600" title="{{ row.po_raw }}">{{ row.po_raw }}</td>
+              <td class="min-w-0 px-2 py-2 text-sm text-slate-700" title="{{ row.source_label|default:row.reason|default:'—' }}">
                 {% if row.status == "choose" %}
-                  <select name="choice_{{ row.delivery }}" class="field select">
+                  <select name="choice_{{ row.delivery }}" class="field select w-full min-w-0 max-w-full">
                     <option value="">{% trans "— Choose a file —" %}</option>
                     {% for cand in row.candidates %}
-                      <option value="{{ cand.path }}" data-page-count="{{ cand.page_count }}">{{ cand.relative_path }} ({% blocktrans with count=cand.page_count|unlocalize %}{{ count }} pages{% endblocktrans %})</option>
+                      <option value="{{ cand.path }}" data-page-count="{{ cand.page_count }}" title="{{ cand.relative_path }}">{{ cand.relative_path }} ({% blocktrans with count=cand.page_count|unlocalize %}{{ count }} pages{% endblocktrans %})</option>
                     {% endfor %}
                   </select>
                 {% elif row.status == "bb_only" %}
@@ -187,21 +201,23 @@
                   {{ row.source_label|default:row.reason|default:"—" }}
                 {% endif %}
                 {% if row.warning %}
-                  <div class="mt-0.5 text-xs text-amber-700">{{ row.warning }}</div>
+                  <div class="truncate text-xs text-amber-700" title="{{ row.warning }}">{{ row.warning }}</div>
                 {% endif %}
               </td>
-              <td class="max-w-xs truncate px-3 py-2 text-sm text-slate-700" title="{{ bb.bb_file|default:'' }}">
-                {% if bb and bb.status == "found" %}
-                  <span class="font-data tabular-nums">{{ bb.bb_file }}</span>
-                {% elif bb and bb.status == "missing" %}
-                  —
-                {% elif bb and bb.status == "duplicate" %}
-                  <span class="text-amber-800 font-medium">{{ bb.warning }}</span>
-                {% else %}
-                  —
-                {% endif %}
-              </td>
-              <td class="px-3 py-2 whitespace-nowrap">
+              {% if bb_enabled %}
+                <td class="truncate px-2 py-2 text-sm text-slate-700" title="{{ bb.bb_file|default:'' }}">
+                  {% if bb and bb.status == "found" %}
+                    <span class="font-data tabular-nums">{{ bb.bb_file }}</span>
+                  {% elif bb and bb.status == "missing" %}
+                    —
+                  {% elif bb and bb.status == "duplicate" %}
+                    <span class="text-amber-800 font-medium">{{ bb.warning }}</span>
+                  {% else %}
+                    —
+                  {% endif %}
+                </td>
+              {% endif %}
+              <td class="overflow-hidden px-2 py-2 whitespace-nowrap">
                 {% if row.status == "found" %}
                   <span class="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">{% trans "Found" %}</span>
                 {% elif row.status == "choose" %}
@@ -230,7 +246,7 @@
             {% endwith %}
           {% endfor %}
           <tr class="hidden bg-slate-50/60" data-empty-row>
-            <td colspan="10" class="px-4 py-8 text-center text-sm text-slate-500">{% trans "No deliveries match these filters." %}</td>
+            <td colspan="{% if bb_enabled %}9{% else %}8{% endif %}" class="px-4 py-8 text-center text-sm text-slate-500">{% trans "No deliveries match these filters." %}</td>
           </tr>
         </tbody>
       </table>
