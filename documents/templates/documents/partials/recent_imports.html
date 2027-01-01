@@ -17,14 +17,14 @@
     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
       <table class="recent-imports-table w-full min-w-[40rem] table-fixed border-collapse text-left text-sm">
         <colgroup>
-          <col class="w-[13%]">
-          <col class="w-[15%]">
+          <col class="w-[24%]">
           <col class="w-[12%]">
+          <col class="w-[10%]">
           <col class="w-[9%]">
-          <col class="w-[12%]">
-          <col class="w-[7%]">
-          <col class="w-[12%]">
-          <col class="w-1/5">
+          <col class="w-[10%]">
+          <col class="w-[6%]">
+          <col class="w-[14%]">
+          <col class="w-[15%]">
         </colgroup>
         <thead class="bg-slate-50 text-xs font-semibold text-slate-600">
           <tr>
@@ -49,15 +49,17 @@
               <td class="whitespace-nowrap px-2 py-2 text-right font-data tabular-nums text-slate-700">{{ batch.line_count|unlocalize }}</td>
               <td class="px-2 py-2">
                 {% if batch.is_active %}
-                  <span class="rounded-full bg-primary-light px-2.5 py-1 text-xs font-semibold text-primary">{% trans "Active" %}</span>
+                  <span class="whitespace-nowrap rounded-full bg-primary-light px-2.5 py-1 text-xs font-semibold text-primary">{% trans "Active" %}</span>
                 {% else %}
-                  <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{% trans "Replaced" %}</span>
+                  <span class="whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{% trans "Replaced" %}</span>
                 {% endif %}
               </td>
               <td class="whitespace-nowrap px-2 py-2">
                 <div class="flex items-center justify-end gap-1">
                   {% if batch.is_active %}
-                    <a href="{% url 'documents:shipment_statement' %}?date={{ batch.statement_date|date:'Y-m-d' }}&amp;batch={{ batch.pk }}" class="max-w-[5rem] truncate font-medium text-primary hover:underline" title="{% trans 'View statement' %}">{% trans "View statement" %}</a>
+                    <a href="{% url 'documents:shipment_statement' %}?date={{ batch.statement_date|date:'Y-m-d' }}&amp;batch={{ batch.pk }}" class="btn btn-secondary btn-sm" title="{% trans 'View statement' %}" aria-label="{% trans 'View statement' %}">
+                      {% include "components/icons/file-text.html" %}
+                    </a>
                   {% endif %}
                   <form method="post" action="{% url 'documents:shipment_import_delete' batch.pk %}"
                         hx-post="{% url 'documents:shipment_import_delete' batch.pk %}"

@@ -98,6 +98,8 @@ class RecentImportTests(TestCase):
         self.assertContains(response, "View statement")
         self.assertContains(response, f"{self.statement_url}?date=2026-01-11")
         self.assertNotContains(response, f"{self.statement_url}?date=2026-01-12")
+        self.assertEqual(html.count('aria-label="View statement"'), 5)
+        self.assertEqual(html.count('class="lucide lucide-file-text size-4"'), 5)
         self.assertEqual(html.count('aria-label="Delete import '), 10)
         self.assertContains(
             response,

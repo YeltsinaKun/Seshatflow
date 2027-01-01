@@ -12,6 +12,8 @@ Xóa được từng đợt nhập trong bảng "Recent imports", không phải 
 
 ## Quy tắc
 - Mỗi dòng (Active và Replaced) có một nút icon xóa (Lucide `trash-2`, `.btn .btn-danger .btn-sm`, có `aria-label` chứa tên file).
+- Dòng Active có thêm liên kết bảng kê dạng nút icon Lucide `file-text` (`.btn .btn-secondary .btn-sm`) với `title` và `aria-label`; Replaced không có liên kết này. Nút xóa của cả hai loại dòng thẳng cột.
+- Cột thao tác vừa đủ cho hai nút; phần chiều rộng còn lại ưu tiên cho tên file, vẫn truncate bằng ellipsis và giữ `title` đầy đủ.
 - Hỏi xác nhận (`hx-confirm`), nêu tên file, ngày giao, giờ nhập và việc không hoàn tác được.
 - Xóa trong một transaction: dòng hàng, shipment, sheet, rồi đợt nhập. Dùng chung hàm với "Delete all imports".
 - Chỉ POST, có CSRF, yêu cầu đăng nhập. Đợt của người khác hoặc không tồn tại: trả 404, không xóa gì.
@@ -35,3 +37,4 @@ Xóa được từng đợt nhập trong bảng "Recent imports", không phải 
 ## Điều kiện xong
 - `.\check.ps1` qua.
 - `verify-ui` qua ở 911/1093/1366/1536/1920px; ảnh 1093px trang Create Statement có ít nhất hai đợt, đã mở xem.
+- Chụp và xem ảnh 1093px tiếng Anh và tiếng Việt với một dòng Active và một dòng Replaced có tên file chỉ khác phần cuối.

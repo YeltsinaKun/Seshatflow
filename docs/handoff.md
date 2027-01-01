@@ -8,8 +8,8 @@
 - Xóa Active không kích hoạt lại Replaced (D-025); trường hợp tab khác đã xóa thì trả 404 kèm `HX-Refresh`. Thêm test transaction rollback và giữ nguyên draft.
 - Sửa tên module test trong phiếu từ `documents/tests_views_import.py` sang `documents/tests_recent_imports.py`; phần kiểm thử đang ở module Recent imports này.
 - `npm run assets:build` và `.\check.ps1` qua; golden skip vì chưa có ca. `verify-ui` qua tại 911/1093/1366/1536/1920 px.
-- Đã xem ảnh `docs/screenshots/create-statement/1093-021-delete-single-import.png`: hai dòng Active/Replaced đều thấy nút xóa, Active còn liên kết bảng kê, các cột thao tác không bị khuất.
-- Sai khác bố cục nhỏ so với bảng hiện hữu: thu gọn cột và đệm, cắt gọn tên file/liên kết với title đầy đủ để giữ nút xóa trong vùng nhìn thấy ở 1093 px. Không đổi schema hay quy tắc ngoài D-025.
+- Bản tinh chỉnh: liên kết bảng kê là nút icon file-text có title/aria-label, xóa vẫn thẳng cột; cột thao tác vừa hai nút, chỗ rộng hơn chuyển cho File với ellipsis và title đầy đủ.
+- Ảnh tiếng Anh và tiếng Việt ở 1093 px lưu lần lượt tại `docs/screenshots/create-statement/1093-021-delete-single-import-en.png` và `docs/screenshots/create-statement/1093-021-delete-single-import-vi.png`; xác nhận hai tên file cùng tiền tố nhưng hậu tố khác nhau còn phân biệt được trên ảnh.
 
 ## Phiên 2026-12-31 (bổ sung phiếu 019: dấu check của select)
 - Thêm `order: 1` vào `.select option::checkmark`; chữ option căn trái, dấu check nằm cuối dòng.
