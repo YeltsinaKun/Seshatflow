@@ -1,7 +1,14 @@
 # Bàn giao phiên
 
 ## Cập nhật lần cuối
-2027-01-01.
+2027-01-02.
+
+## Phiếu 023 (2027-01-02)
+- Chuyển hai banner PNG README sang `docs/images/`; chuyển các file banner còn lại, gồm đủ các định dạng A/B và bản C, sang `docs/brand/`; thư mục `static/images/Seshatflow-banner/` đã được xoá.
+- README vốn đã trỏ tới hai đường dẫn mới; xác minh cả hai file đều tồn tại, không cần sửa README.
+- Chuyển logo Light/Dark ở base và login sang SVG; SVG vector hoá từ PNG gốc vì SVG banner có hình học khác. Màu, tỉ lệ nội tại 2048×442, class và kích thước hiển thị giữ nguyên; xoá hai PNG logo.
+- `.\check.ps1` qua lint/format/check/makemigrations/test/deploy; golden skip vì chưa có ca. Không đổi favicon, sidebar icon hoặc bố cục.
+- Không có mục chờ xác nhận; không lệch phạm vi phiếu.
 
 ## Phiếu 022 (2027-01-01)
 - Trang Print Documents đọc District/Quận, chuẩn hóa theo hoa thường/khoảng trắng và nhóm giá trị thiếu thành Chưa rõ quận. Thêm bộ lọc District/Sheet chạy tại trình duyệt, cập nhật thống kê/trang in tức thời và giữ lựa chọn file.
