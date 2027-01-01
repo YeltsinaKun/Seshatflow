@@ -92,6 +92,15 @@ msgstr "Tối"
 msgid "Delete all imports"
 msgstr "Xóa toàn bộ lần nhập"
 
+msgid "Delete import %(filename)s"
+msgstr "Xóa lần nhập %(filename)s"
+
+msgid "Delete %(filename)s (delivery date: %(delivery_date)s, imported at: %(imported_at)s)? This cannot be undone."
+msgstr "Xóa %(filename)s (ngày giao: %(delivery_date)s, nhập lúc: %(imported_at)s)? Thao tác này không thể hoàn tác."
+
+msgid "Actions"
+msgstr "Thao tác"
+
 msgid "Delivery"
 msgstr "Delivery"
 
@@ -271,6 +280,9 @@ msgstr "Không có dòng dữ liệu để xem trước."
 
 msgid "No imports yet"
 msgstr "Chưa có lần nhập nào"
+
+msgid "This import no longer exists."
+msgstr "Lần nhập này không còn tồn tại."
 
 msgid "No shipment rows in this batch"
 msgstr "Lần nhập này không có dòng đơn hàng"

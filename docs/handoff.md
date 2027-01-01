@@ -1,7 +1,15 @@
 # Bàn giao phiên
 
 ## Cập nhật lần cuối
-2026-12-31.
+2027-01-01.
+
+## Phiếu 021 (2027-01-01)
+- Thêm thao tác xóa từng đợt Active/Replaced từ Recent imports, có xác nhận tên file/ngày giao/giờ nhập, CSRF, đăng nhập, giới hạn theo chủ sở hữu và cập nhật qua HTMX; dùng chung hàm xóa với Delete all imports.
+- Xóa Active không kích hoạt lại Replaced (D-025); trường hợp tab khác đã xóa thì trả 404 kèm `HX-Refresh`. Thêm test transaction rollback và giữ nguyên draft.
+- Sửa tên module test trong phiếu từ `documents/tests_views_import.py` sang `documents/tests_recent_imports.py`; phần kiểm thử đang ở module Recent imports này.
+- `npm run assets:build` và `.\check.ps1` qua; golden skip vì chưa có ca. `verify-ui` qua tại 911/1093/1366/1536/1920 px.
+- Đã xem ảnh `docs/screenshots/create-statement/1093-021-delete-single-import.png`: hai dòng Active/Replaced đều thấy nút xóa, Active còn liên kết bảng kê, các cột thao tác không bị khuất.
+- Sai khác bố cục nhỏ so với bảng hiện hữu: thu gọn cột và đệm, cắt gọn tên file/liên kết với title đầy đủ để giữ nút xóa trong vùng nhìn thấy ở 1093 px. Không đổi schema hay quy tắc ngoài D-025.
 
 ## Phiên 2026-12-31 (bổ sung phiếu 019: dấu check của select)
 - Thêm `order: 1` vào `.select option::checkmark`; chữ option căn trái, dấu check nằm cuối dòng.

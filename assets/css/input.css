@@ -354,7 +354,7 @@ html[data-theme="system"] {
 
   .btn-danger {
     background-color: var(--color-rose-50);
-    color: var(--color-rose-700);
+    color: var(--color-rose-900);
   }
 
   .btn-danger:hover:not(:disabled):not([aria-disabled="true"]):not([aria-busy="true"]) {

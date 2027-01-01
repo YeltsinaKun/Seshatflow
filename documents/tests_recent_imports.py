@@ -1,9 +1,10 @@
 from datetime import date, timedelta
 from io import BytesIO
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 from django.utils import timezone
 from openpyxl import Workbook
@@ -45,6 +46,27 @@ class RecentImportTests(TestCase):
             ImportBatch.objects.filter(pk=batch.pk).update(imported_at=imported_at)
         return batch
 
+    def add_batch_rows(self, batch, *, shipment_no, delivery_no, sheet_name="Demo sheet"):
+        sheet = ImportSheet.objects.create(
+            batch=batch,
+            name=sheet_name,
+            position=0,
+            line_count=1,
+            shipment_count=1,
+        )
+        shipment = Shipment.objects.create(batch=batch, shipment_no=shipment_no)
+        line = ShipmentLine.objects.create(
+            shipment=shipment,
+            source_sheet=sheet_name,
+            source_row=2,
+            truck_code="TRUCK-DEMO",
+            delivery_no=delivery_no,
+            customer_name="Demo Customer",
+            material_code="1030HDC",
+            pc=1,
+        )
+        return sheet, shipment, line
+
     def test_empty_state_is_shown(self):
         response = self.client.get(self.import_url)
 
@@ -76,8 +98,28 @@ class RecentImportTests(TestCase):
         self.assertContains(response, "View statement")
         self.assertContains(response, f"{self.statement_url}?date=2026-01-11")
         self.assertNotContains(response, f"{self.statement_url}?date=2026-01-12")
+        self.assertEqual(html.count('aria-label="Delete import '), 10)
+        self.assertContains(
+            response,
+            'hx-confirm="Delete demo-11.xlsx (delivery date: 12/01/2026, imported at:',
+        )
+        self.assertContains(response, "This cannot be undone.")
+        self.assertContains(response, 'name="csrfmiddlewaretoken"')
         self.assertContains(response, 'hx-confirm="Delete only your import history')
         self.assertContains(response, "This will not affect other users.")
+
+    def test_delete_confirmation_and_accessible_name_are_translated(self):
+        self.create_batch(0)
+
+        response = self.client.get(self.import_url, HTTP_ACCEPT_LANGUAGE="vi")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'aria-label="Xóa lần nhập demo-0.xlsx"')
+        self.assertContains(
+            response,
+            "Xóa demo-0.xlsx (ngày giao: 01/01/2026, nhập lúc:",
+        )
+        self.assertContains(response, "Thao tác này không thể hoàn tác.")
 
     def test_recent_list_only_shows_batches_owned_by_current_user(self):
         self.create_batch(0)
@@ -194,6 +236,160 @@ class RecentImportTests(TestCase):
         response = self.client.get(self.clear_history_url)
 
         self.assertEqual(response.status_code, 405)
+
+    def test_delete_single_import_removes_only_its_data_and_refreshes_recent_list(self):
+        batch = self.create_batch(0)
+        sheet, shipment, line = self.add_batch_rows(batch, shipment_no=88001, delivery_no=99001)
+        remaining_batch = self.create_batch(1, active=False)
+        remaining_sheet, remaining_shipment, remaining_line = self.add_batch_rows(
+            remaining_batch, shipment_no=88002, delivery_no=99002, sheet_name="Other sheet"
+        )
+        pending = PendingImport.objects.create(
+            user=self.user,
+            source_filename="pending-demo.xlsx",
+            file_sha256="d" * 64,
+            file_data=b"fake pending workbook",
+            statement_date=date(2026, 6, 10),
+        )
+
+        response = self.client.post(
+            reverse("documents:shipment_import_delete", args=[batch.pk]),
+            HTTP_HX_REQUEST="true",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'id="recent-imports"')
+        self.assertContains(response, remaining_batch.source_filename)
+        self.assertNotContains(response, batch.source_filename)
+        self.assertFalse(ImportBatch.objects.filter(pk=batch.pk).exists())
+        self.assertTrue(ImportBatch.objects.filter(pk=remaining_batch.pk).exists())
+        self.assertFalse(ImportSheet.objects.filter(pk=sheet.pk).exists())
+        self.assertFalse(Shipment.objects.filter(pk=shipment.pk).exists())
+        self.assertFalse(ShipmentLine.objects.filter(pk=line.pk).exists())
+        self.assertTrue(ImportSheet.objects.filter(pk=remaining_sheet.pk).exists())
+        self.assertTrue(Shipment.objects.filter(pk=remaining_shipment.pk).exists())
+        self.assertTrue(ShipmentLine.objects.filter(pk=remaining_line.pk).exists())
+        self.assertTrue(PendingImport.objects.filter(pk=pending.pk).exists())
+
+    def test_delete_active_import_keeps_replaced_batch_inactive_and_statement_loads(self):
+        replaced_batch = self.create_batch(0, active=False)
+        active_batch = self.create_batch(0)
+
+        response = self.client.post(
+            reverse("documents:shipment_import_delete", args=[active_batch.pk]),
+            HTTP_HX_REQUEST="true",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        replaced_batch.refresh_from_db()
+        self.assertFalse(replaced_batch.is_active)
+        self.assertFalse(ImportBatch.objects.filter(pk=active_batch.pk).exists())
+        statement = self.client.get(
+            self.statement_url,
+            {"date": active_batch.statement_date.isoformat()},
+        )
+        self.assertEqual(statement.status_code, 200)
+
+    def test_delete_last_import_shows_empty_state_and_disables_clear_all(self):
+        batch = self.create_batch(0)
+
+        response = self.client.post(
+            reverse("documents:shipment_import_delete", args=[batch.pk]),
+            HTTP_HX_REQUEST="true",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No imports yet")
+        self.assertContains(response, "Delete all imports")
+        self.assertContains(response, "disabled")
+
+    def test_delete_import_without_htmx_redirects_to_import_page(self):
+        batch = self.create_batch(0)
+
+        response = self.client.post(reverse("documents:shipment_import_delete", args=[batch.pk]))
+
+        self.assertRedirects(response, self.import_url)
+        self.assertFalse(ImportBatch.objects.filter(pk=batch.pk).exists())
+
+    def test_delete_other_users_import_returns_404_without_touching_its_data(self):
+        other_user = get_user_model().objects.create_user(username="other-delete-user")
+        other_batch = ImportBatch.objects.create(
+            statement_date=date(2026, 1, 1),
+            source_filename="private-other-user.xlsx",
+            file_sha256="f" * 64,
+            imported_by=other_user,
+            sheet_count=1,
+            line_count=1,
+            shipment_count=1,
+        )
+        sheet, shipment, line = self.add_batch_rows(
+            other_batch, shipment_no=88003, delivery_no=99003
+        )
+
+        response = self.client.post(
+            reverse("documents:shipment_import_delete", args=[other_batch.pk]),
+            HTTP_HX_REQUEST="true",
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(ImportBatch.objects.filter(pk=other_batch.pk).exists())
+        self.assertTrue(ImportSheet.objects.filter(pk=sheet.pk).exists())
+        self.assertTrue(Shipment.objects.filter(pk=shipment.pk).exists())
+        self.assertTrue(ShipmentLine.objects.filter(pk=line.pk).exists())
+
+    def test_delete_missing_import_requests_refresh_for_htmx(self):
+        response = self.client.post(
+            reverse("documents:shipment_import_delete", args=[999999]),
+            HTTP_HX_REQUEST="true",
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.headers["HX-Refresh"], "true")
+
+    def test_delete_import_requires_login_and_post(self):
+        batch = self.create_batch(0)
+        delete_url = reverse("documents:shipment_import_delete", args=[batch.pk])
+        self.client.logout()
+
+        response = self.client.post(delete_url)
+
+        self.assertEqual(response.status_code, 302)
+        self.client.force_login(self.user)
+
+        response = self.client.get(delete_url)
+
+        self.assertEqual(response.status_code, 405)
+
+    def test_delete_import_requires_csrf_token(self):
+        batch = self.create_batch(0)
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.user)
+
+        response = client.post(reverse("documents:shipment_import_delete", args=[batch.pk]))
+
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(ImportBatch.objects.filter(pk=batch.pk).exists())
+
+    def test_delete_import_rolls_back_all_rows_when_a_child_delete_fails(self):
+        batch = self.create_batch(0)
+        sheet, shipment, line = self.add_batch_rows(batch, shipment_no=88001, delivery_no=99001)
+
+        with (
+            patch(
+                "documents.import_views.Shipment.objects.filter",
+                side_effect=RuntimeError("simulated delete failure"),
+            ),
+            self.assertRaisesRegex(RuntimeError, "simulated delete failure"),
+        ):
+            self.client.post(
+                reverse("documents:shipment_import_delete", args=[batch.pk]),
+                HTTP_HX_REQUEST="true",
+            )
+
+        self.assertTrue(ImportBatch.objects.filter(pk=batch.pk).exists())
+        self.assertTrue(ImportSheet.objects.filter(pk=sheet.pk).exists())
+        self.assertTrue(Shipment.objects.filter(pk=shipment.pk).exists())
+        self.assertTrue(ShipmentLine.objects.filter(pk=line.pk).exists())
 
     def test_successful_import_returns_oob_recent_list_and_full_page_has_one_id(self):
         content = make_workbook()

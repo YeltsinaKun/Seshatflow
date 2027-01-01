@@ -46,3 +46,10 @@ Tên cột được nhận diện theo alias, không phân biệt hoa thường,
 
 ## Giới hạn
 - Tối đa 50.000 dòng dữ liệu mỗi sheet.
+
+## Xóa từng đợt nhập
+- Mỗi dòng Active hoặc Replaced trong Recent imports có nút xóa riêng. Xác nhận hiển thị tên file, ngày giao, giờ nhập và thông báo thao tác không thể hoàn tác.
+- Chỉ POST, yêu cầu đăng nhập và CSRF. Chỉ xóa đợt thuộc người dùng hiện tại; đợt không tồn tại hoặc của người khác trả 404.
+- Xóa trong một transaction theo thứ tự dòng hàng, shipment, sheet rồi đợt nhập. Dùng chung thao tác xóa dữ liệu với nút Delete all imports.
+- Xóa đợt Active không khôi phục đợt Replaced trước đó.
+- Sau khi xóa qua HTMX, cập nhật danh sách Recent imports tại chỗ; không có HTMX thì quay về trang Import. Nếu đợt đã bị xóa ở tab khác, trả 404 và yêu cầu tải lại trang.

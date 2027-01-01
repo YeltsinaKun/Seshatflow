@@ -5,6 +5,7 @@ from io import BytesIO
 
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.http import HttpResponseNotFound
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -336,17 +337,48 @@ def _recent_imports(user):
     )
 
 
+@transaction.atomic
+def _delete_import_batches(*, user, batch_ids=None):
+    batches = ImportBatch.objects.filter(imported_by=user)
+    if batch_ids is not None:
+        batches = batches.filter(pk__in=batch_ids)
+    owned_batch_ids = list(batches.values_list("pk", flat=True))
+
+    ShipmentLine.objects.filter(shipment__batch_id__in=owned_batch_ids).delete()
+    Shipment.objects.filter(batch_id__in=owned_batch_ids).delete()
+    ImportSheet.objects.filter(batch_id__in=owned_batch_ids).delete()
+    batches.filter(pk__in=owned_batch_ids).delete()
+
+
 @login_required
 @require_POST
 def shipment_import_clear_history(request):
-    with transaction.atomic():
-        batch_ids = list(
-            ImportBatch.objects.filter(imported_by=request.user).values_list("pk", flat=True)
+    _delete_import_batches(user=request.user)
+
+    if request.headers.get("HX-Request") == "true":
+        return render(
+            request,
+            "documents/partials/recent_imports.html",
+            {"recent_imports": _recent_imports(request.user)},
         )
-        ShipmentLine.objects.filter(shipment__batch_id__in=batch_ids).delete()
-        Shipment.objects.filter(batch_id__in=batch_ids).delete()
-        ImportSheet.objects.filter(batch_id__in=batch_ids).delete()
-        ImportBatch.objects.filter(imported_by=request.user, pk__in=batch_ids).delete()
+    return redirect("documents:shipment_import")
+
+
+@login_required
+@require_POST
+def shipment_import_delete(request, batch_id):
+    with transaction.atomic():
+        batch = (
+            ImportBatch.objects.select_for_update()
+            .filter(imported_by=request.user, pk=batch_id)
+            .first()
+        )
+        if batch is None:
+            response = HttpResponseNotFound(_("This import no longer exists."))
+            if request.headers.get("HX-Request") == "true":
+                response.headers["HX-Refresh"] = "true"
+            return response
+        _delete_import_batches(user=request.user, batch_ids=[batch.pk])
 
     if request.headers.get("HX-Request") == "true":
         return render(

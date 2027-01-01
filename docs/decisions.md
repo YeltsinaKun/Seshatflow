@@ -85,3 +85,7 @@ Lý do: thay nhận diện cam cũ bằng bảng màu đã chốt, đồng thờ
 ## D-024 (2026-12-31) Typography tự host và cỡ chữ theo viewport
 Be Vietnam Pro dùng cho UI; Lora 600 cho tiêu đề lớn; Inter chỉ cho ô số/mã có `tabular-nums`. Tự host các subset latin, latin-ext, vietnamese. Body/bảng dùng 13 px dưới 2200 px CSS và 14 px từ 2200 px; H1 lần lượt 24/28 px.
 Lý do: hiển thị tiếng Việt ổn định, số thẳng hàng, không phụ thuộc CDN và thích ứng với độ rộng CSS.
+
+## D-025 (2027-01-01) Xóa đợt Active không khôi phục đợt Replaced
+Khi xóa một đợt Active, các đợt Replaced trước đó vẫn giữ trạng thái Replaced; không tự kích hoạt lại.
+Lý do: lịch sử thay thế phản ánh trạng thái tại thời điểm nhập, và việc xóa không phải là thao tác hoàn tác.
