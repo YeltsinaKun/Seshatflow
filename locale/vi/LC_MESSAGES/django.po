@@ -488,6 +488,66 @@ msgstr "Tệp lớn hơn giới hạn 10 MB."
 msgid "The folder path is invalid (it cannot contain '..')."
 msgstr "Đường dẫn thư mục không hợp lệ (không được chứa '..')."
 
+msgid "By order file"
+msgstr "Theo thứ tự file đơn"
+
+msgid "Choose a file for each visible delivery before downloading."
+msgstr "Hãy chọn file cho từng Delivery đang lọc trước khi tải."
+
+msgid "Clear filters"
+msgstr "Xóa lọc"
+
+msgid "District"
+msgstr "Quận"
+
+msgid "Download PDF"
+msgstr "Tải PDF"
+
+msgid "Deliveries missing PO"
+msgstr "Delivery thiếu PO"
+
+msgid "Export PDF"
+msgstr "Xuất PDF"
+
+msgid "Filters"
+msgstr "Bộ lọc"
+
+msgid "Group by district"
+msgstr "Gom theo quận"
+
+msgid "Insert a divider page between districts"
+msgstr "Chèn trang ngăn giữa các quận"
+
+msgid "Invalid PDF order."
+msgstr "Kiểu thứ tự PDF không hợp lệ."
+
+msgid "Missing PO"
+msgstr "Delivery thiếu PO"
+
+msgid "No deliveries match these filters."
+msgstr "Không có Delivery khớp bộ lọc."
+
+msgid "No PO pages are available for the selected deliveries."
+msgstr "Không có trang PO để tải cho các Delivery đã chọn."
+
+msgid "Order"
+msgstr "Thứ tự"
+
+msgid "PDF order"
+msgstr "Thứ tự PDF"
+
+msgid "PO summary"
+msgstr "Tóm tắt PO"
+
+msgid "Search districts"
+msgstr "Tìm quận"
+
+msgid "Select all"
+msgstr "Chọn tất cả"
+
+msgid "Unclear district"
+msgstr "Chưa rõ quận"
+
 msgid "The selected file must use the .xlsx extension."
 msgstr "Tệp đã chọn phải có phần mở rộng .xlsx."
 

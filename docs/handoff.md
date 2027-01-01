@@ -3,6 +3,14 @@
 ## Cập nhật lần cuối
 2027-01-01.
 
+## Phiếu 022 (2027-01-01)
+- Trang Print Documents đọc District/Quận, chuẩn hóa theo hoa thường/khoảng trắng và nhóm giá trị thiếu thành Chưa rõ quận. Thêm bộ lọc District/Sheet chạy tại trình duyệt, cập nhật thống kê/trang in tức thời và giữ lựa chọn file.
+- PDF tải chỉ gồm Delivery đang lọc; server lọc mã không biết, tự xếp theo file đơn hoặc gom theo thứ tự quận của workbook, chèn trang ngăn tùy chọn và tính tên file theo bộ lọc quận. BB detail không đổi.
+- Chuyển duplex và trang đánh dấu thiếu PO sang khung Xuất PDF; giữ mặc định in hai mặt bật, marker và trang ngăn tắt, thứ tự theo file đơn. Lựa chọn được nhớ trong phiên.
+- Thêm test District/ordering/pages/naming/download filtering; `documents.tests_po_print` pass (44 tests). Playwright kiểm keyboard/Esc, filter counts, trạng thái rỗng/lỗi, giữ lựa chọn, trang in và không tràn ngang tại 911/1093/1366/1536/1920 px. `verify-ui` pass ở cùng năm cỡ.
+- Ảnh 1093 px đã mở xem: bộ lọc District mở ở `docs/screenshots/print-documents/1093-district-filter-open-022.png`, bảng đã lọc/gom quận ở `docs/screenshots/print-documents/1093-grouped-filtered-022.png`.
+- Dùng mặc định hiện hành cho mục chờ xác nhận về in hai mặt; không đổi quy tắc nghiệp vụ ngoài phiếu. Thêm `print_po.html` tuy file này thiếu trong danh sách ban đầu, vì cần chuyển các checkbox khỏi form tìm kiếm.
+
 ## Phiếu 021 (2027-01-01)
 - Thêm thao tác xóa từng đợt Active/Replaced từ Recent imports, có xác nhận tên file/ngày giao/giờ nhập, CSRF, đăng nhập, giới hạn theo chủ sở hữu và cập nhật qua HTMX; dùng chung hàm xóa với Delete all imports.
 - Xóa Active không kích hoạt lại Replaced (D-025); trường hợp tab khác đã xóa thì trả 404 kèm `HX-Refresh`. Thêm test transaction rollback và giữ nguyên draft.

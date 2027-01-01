@@ -28,6 +28,8 @@ from documents.services.po_print import (
     match_other_pdf_by_key,
     match_po_deliveries,
     merge_po_pdf,
+    order_po_rows,
+    po_page_count,
     read_colored_deliveries,
     scan_po_folder,
     validate_folder_path,
@@ -61,8 +63,7 @@ def _write_text_pdf(path: Path, page_texts: list[str]) -> None:
 
 
 def _build_order_xlsx(rows_by_sheet: dict[str, list[tuple]]) -> bytes:
-    """rows: (delivery, name_ship, street, po, shipment, style) or 5-tuple without street.
-    style in red/yellow/both/plain. Colors the Delivery cell only."""
+    """Build synthetic rows with optional Street and District columns; style colors Delivery."""
     wb = Workbook()
     first = True
     for sheet_name, rows in rows_by_sheet.items():
@@ -72,14 +73,24 @@ def _build_order_xlsx(rows_by_sheet: dict[str, list[tuple]]) -> bytes:
             first = False
         else:
             ws = wb.create_sheet(title=sheet_name)
-        ws.append(["Delivery", "Name ship", "Street", "PO", "Shipment"])
+        has_district = any(len(row) == 7 for row in rows)
+        ws.append(
+            ["Delivery", "Name ship", "Street", "District", "PO", "Shipment"]
+            if has_district
+            else ["Delivery", "Name ship", "Street", "PO", "Shipment"]
+        )
         for row_idx, row in enumerate(rows, start=2):
-            if len(row) == 6:
+            if len(row) == 7:
+                deliv, customer, street, district, po, shipment, style = row
+                values = [deliv, customer, street, district, po, shipment]
+            elif len(row) == 6:
                 deliv, customer, street, po, shipment, style = row
+                values = [deliv, customer, street, po, shipment]
             else:
                 deliv, customer, po, shipment, style = row
                 street = ""
-            ws.append([deliv, customer, street, po, shipment])
+                values = [deliv, customer, street, po, shipment]
+            ws.append(values)
             cell = ws.cell(row=row_idx, column=1)
             if style == "red":
                 cell.font = Font(color="FF0000")
@@ -220,6 +231,99 @@ class PrintPOServiceTests(TestCase):
             [(d.needs_po, d.needs_bb) for d in deliveries],
             [(True, False), (False, True)],
         )
+
+    def test_reads_and_normalizes_districts_and_keeps_unknown_group(self):
+        xlsx = _build_order_xlsx(
+            {
+                "HCM": [
+                    ("D0", "STORE", "", "  Quận   1 ", "PO-1000", "S1", "plain"),
+                    ("D1", "STORE", "", "quận 1", "PO-1111", "S1", "red"),
+                    ("D2", "STORE", "", "Quận 2", "PO-2222", "S1", "red"),
+                    ("D3", "STORE", "", "", "PO-3333", "S1", "red"),
+                    ("D4", "STORE", "", "QUẬN 1", "PO-4444", "S1", "red"),
+                ],
+            }
+        )
+        deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+        by_delivery = {delivery.delivery: delivery for delivery in deliveries}
+        self.assertEqual(by_delivery["D1"].district, "QUẬN 1")
+        self.assertEqual(by_delivery["D4"].district_key, by_delivery["D1"].district_key)
+        self.assertNotEqual(by_delivery["D2"].district_key, by_delivery["D1"].district_key)
+        self.assertEqual(by_delivery["D3"].district, "")
+        self.assertEqual(by_delivery["D3"].district_key, "__unknown_district__")
+        self.assertLess(by_delivery["D1"].district_order, by_delivery["D2"].district_order)
+
+        legacy_xlsx = _build_order_xlsx({"HCM": [("D5", "STORE", "", "PO-5555", "S1", "red")]})
+        legacy_delivery = read_colored_deliveries(io.BytesIO(legacy_xlsx))[0]
+        self.assertEqual(legacy_delivery.district, "")
+        self.assertEqual(legacy_delivery.district_key, "__unknown_district__")
+
+        workbook = Workbook()
+        sheet = workbook.active
+        sheet.append(["Delivery", "quẬn", "Name ship", "PO", "Shipment"])
+        sheet.append(["D6", "Q.1", "STORE", "PO-6666", "S1"])
+        sheet["A2"].font = Font(color="FF0000")
+        alias_data = io.BytesIO()
+        workbook.save(alias_data)
+        workbook.close()
+        alias_delivery = read_colored_deliveries(io.BytesIO(alias_data.getvalue()))[0]
+        self.assertEqual(alias_delivery.district, "Q.1")
+
+    def test_district_pdf_order_and_divider_pages(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for key in ("1111", "2222", "3333", "4444"):
+                _write_text_pdf(root / f"po_{key}.pdf", [f"PO {key}"])
+            xlsx = _build_order_xlsx(
+                {
+                    "HCM": [
+                        ("D1", "STORE", "", "Bình Chánh", "PO-1111", "S1", "red"),
+                        ("D2", "STORE", "", "Quận 1", "PO-2222", "S1", "red"),
+                        ("D3", "STORE", "", "Bình Chánh", "PO-3333", "S1", "red"),
+                        ("D4", "STORE", "", "", "PO-4444", "S1", "red"),
+                        ("D5", "STORE", "", "Quận 2", "notien", "S1", "red"),
+                    ]
+                }
+            )
+            deliveries = read_colored_deliveries(io.BytesIO(xlsx))
+            report = match_po_deliveries(deliveries, scan_po_folder(str(root)), duplex=True)
+
+            file_order = order_po_rows(report.rows)
+            district_order = order_po_rows(report.rows, order_mode="district")
+            self.assertEqual([row.delivery for row in file_order], ["D1", "D2", "D3", "D4", "D5"])
+            self.assertEqual(
+                [row.delivery for row in district_order],
+                ["D1", "D3", "D2", "D5", "D4"],
+            )
+            self.assertEqual(po_page_count(district_order, duplex=True), 8)
+            self.assertEqual(
+                po_page_count(
+                    district_order,
+                    duplex=True,
+                    insert_district_separators=True,
+                ),
+                14,
+            )
+            pdf_without_separators, pages_without_separators = merge_po_pdf(
+                district_order,
+                duplex=True,
+            )
+            self.assertEqual(pages_without_separators, 8)
+            self.assertEqual(len(PdfReader(io.BytesIO(pdf_without_separators)).pages), 8)
+
+            pdf, page_count = merge_po_pdf(
+                district_order,
+                duplex=True,
+                insert_district_separators=True,
+            )
+            self.assertEqual(page_count, 14)
+            pages = PdfReader(io.BytesIO(pdf)).pages
+            self.assertIn("BINH CHANH - 2 DELIVERY", pages[0].extract_text())
+            self.assertIn("PO 1111", pages[2].extract_text())
+            self.assertIn("QUAN 1 - 1 DELIVERY", pages[6].extract_text())
+            self.assertIn("PO 2222", pages[8].extract_text())
+            self.assertIn("UNCLEAR DISTRICT - 1 DELIVERY", pages[10].extract_text())
+            self.assertNotIn("QUAN 2", "\n".join(page.extract_text() for page in pages))
 
     def test_raises_when_no_sheet_has_delivery_column(self):
         wb = Workbook()
@@ -573,11 +677,13 @@ class PrintPOViewTests(TestCase):
             )
             resp = self.client.post(
                 reverse("documents:print_po"),
-                {"order_file": upload, "folder_path": str(root), "duplex": "on"},
+                {"order_file": upload, "folder_path": str(root)},
                 HTTP_HX_REQUEST="true",
             )
             self.assertEqual(resp.status_code, 200)
             self.assertIn("report_po", resp.context)
+            self.assertTrue(resp.context["duplex"])
+            self.assertEqual(resp.context["report_po"].total_pages, 2)
             self.assertContains(resp, "D1")
             self.assertNotIn("<html", resp.content.decode("utf-8"))
 
@@ -590,7 +696,6 @@ class PrintPOViewTests(TestCase):
                         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     ),
                     "folder_path": str(root),
-                    "duplex": "on",
                 },
             )
             self.assertEqual(full_response.status_code, 200)
@@ -889,6 +994,139 @@ class PrintPOViewTests(TestCase):
             self.assertEqual(dl["Content-Type"], "application/pdf")
             self.assertIn("PO_21.12.pdf", dl["Content-Disposition"])
             self.assertEqual(len(PdfReader(io.BytesIO(dl.content)).pages), 2)
+
+    def test_download_filters_then_sorts_and_ignores_unselected_choices(self):
+        self.client.force_login(self.user)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_text_pdf(root / "po_1111.pdf", ["PO 1111"])
+            _write_text_pdf(root / "po_2222.pdf", ["PO 2222"])
+            _write_text_pdf(root / "po_3333_a.pdf", ["PO 3333 A"])
+            _write_text_pdf(root / "po_3333_b.pdf", ["PO 3333 B"])
+            xlsx_bytes = _build_order_xlsx(
+                {
+                    "HCM": [
+                        ("D1", "STORE", "", "Quận 1", "PO-1111", "S1", "red"),
+                        ("D2", "STORE", "", "Bình Chánh", "PO-2222", "S1", "red"),
+                        ("D3", "STORE", "", "Quận 2", "PO-3333", "S1", "red"),
+                    ]
+                }
+            )
+            upload = SimpleUploadedFile(
+                "Don_21.12.xlsx",
+                xlsx_bytes,
+                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+            find_response = self.client.post(
+                reverse("documents:print_po"),
+                {"order_file": upload, "folder_path": str(root)},
+                HTTP_HX_REQUEST="true",
+            )
+            self.assertEqual(find_response.status_code, 200)
+            rows = {
+                item["row"].delivery: item["row"] for item in find_response.context["merged_rows"]
+            }
+            self.assertEqual(rows["D3"].status, "choose")
+
+            response = self.client.post(
+                reverse("documents:print_po_download"),
+                {
+                    "folder_path": str(root),
+                    "order_mode": "district",
+                    "insert_district_separators": ["off", "on"],
+                    "duplex": ["off", "on"],
+                    "delivery_filter_active": "on",
+                    "delivery_id": ["D2", "UNKNOWN", "D1"],
+                },
+            )
+            self.assertEqual(response.status_code, 200)
+            pages = PdfReader(io.BytesIO(response.content)).pages
+            self.assertEqual(len(pages), 8)
+            self.assertIn("QUAN 1 - 1 DELIVERY", pages[0].extract_text())
+            self.assertIn("PO 1111", pages[2].extract_text())
+            self.assertIn("BINH CHANH - 1 DELIVERY", pages[4].extract_text())
+            self.assertIn("PO 2222", pages[6].extract_text())
+
+    def test_filtered_download_uses_district_filename_only_for_district_filter(self):
+        self.client.force_login(self.user)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for key in ("1111", "2222", "3333"):
+                _write_text_pdf(root / f"po_{key}.pdf", [f"PO {key}"])
+            xlsx_bytes = _build_order_xlsx(
+                {
+                    "HCM": [
+                        ("D1", "STORE", "", "Bình Chánh", "PO-1111", "S1", "red"),
+                        ("D2", "STORE", "", "Quận 1", "PO-2222", "S1", "red"),
+                        ("D3", "STORE", "", "", "PO-3333", "S1", "red"),
+                    ]
+                }
+            )
+            upload = SimpleUploadedFile(
+                "Don_21.12.xlsx",
+                xlsx_bytes,
+                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+            self.client.post(
+                reverse("documents:print_po"),
+                {"order_file": upload, "folder_path": str(root)},
+                HTTP_HX_REQUEST="true",
+            )
+
+            base = {
+                "folder_path": str(root),
+                "delivery_filter_active": "on",
+                "district_filter_active": "on",
+            }
+            responses = [
+                self.client.post(
+                    reverse("documents:print_po_download"),
+                    {**base, "delivery_id": ["D1", "D2"], "district_filter_active": ""},
+                ),
+                self.client.post(
+                    reverse("documents:print_po_download"),
+                    {**base, "delivery_id": ["D1"]},
+                ),
+                self.client.post(
+                    reverse("documents:print_po_download"),
+                    {**base, "delivery_id": ["D1", "D2"]},
+                ),
+                self.client.post(
+                    reverse("documents:print_po_download"),
+                    {**base, "delivery_id": ["D3"]},
+                ),
+            ]
+            self.assertTrue(all(response.status_code == 200 for response in responses))
+            filenames = [response["Content-Disposition"] for response in responses]
+            self.assertIn("PO_21.12.pdf", filenames[0])
+            self.assertIn("PO_21.12_BINH-CHANH.pdf", filenames[1])
+            self.assertIn("PO_21.12_2-quan.pdf", filenames[2])
+            self.assertIn("PO_21.12_chua-ro-quan.pdf", filenames[3])
+
+    def test_export_preferences_remain_on_session_when_search_form_omits_checks(self):
+        self.client.force_login(self.user)
+        xlsx_bytes = _build_order_xlsx({"HCM": [("D1", "STORE", "", "PO-1111", "S1", "red")]})
+        upload = SimpleUploadedFile(
+            "Don_21.12.xlsx",
+            xlsx_bytes,
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        response = self.client.post(
+            reverse("documents:print_po"),
+            {
+                "order_file": upload,
+                "export_duplex": "off",
+                "export_placeholder": "on",
+                "export_order_mode": "district",
+                "export_district_separators": "on",
+            },
+            HTTP_HX_REQUEST="true",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.client.session["print_po_duplex"])
+        self.assertTrue(self.client.session["print_po_placeholder"])
+        self.assertEqual(self.client.session["print_po_order_mode"], "district")
+        self.assertTrue(self.client.session["print_po_district_separators"])
 
     def test_download_unchosen_returns_400_without_translate_crash(self):
         self.client.force_login(self.user)

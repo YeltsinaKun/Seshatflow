@@ -89,3 +89,7 @@ Lý do: hiển thị tiếng Việt ổn định, số thẳng hàng, không ph�
 ## D-025 (2027-01-01) Xóa đợt Active không khôi phục đợt Replaced
 Khi xóa một đợt Active, các đợt Replaced trước đó vẫn giữ trạng thái Replaced; không tự kích hoạt lại.
 Lý do: lịch sử thay thế phản ánh trạng thái tại thời điểm nhập, và việc xóa không phải là thao tác hoàn tác.
+
+## D-026 (2027-01-01) PDF PO có hai thứ tự
+PDF PO có hai thứ tự: theo file đơn (mặc định) hoặc gom theo quận. Thứ tự quận được xác định từ file đơn, không đổi theo bộ lọc; quận chưa rõ đứng cuối.
+Lý do: nhân viên có thể in theo luồng đơn hiện tại hoặc gom chứng từ theo tuyến quận.

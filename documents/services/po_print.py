@@ -27,6 +27,7 @@ VIN_NAME_ALIASES = ("vinmart", "winmart", "bong sen")
 TOTAL_ROW_RE = re.compile(r"^\d+\s+total$", re.IGNORECASE)
 VIN_KEY_RE = re.compile(r"(\d{10})$")
 DIGIT_GROUP_RE = re.compile(r"\d+")
+UNKNOWN_DISTRICT_KEY = "__unknown_district__"
 DATE_SEPARATED_RE = re.compile(r"\b\d{1,2}[_\-\.]\d{1,2}[_\-\.]\d{2,4}\b")
 YYYYMMDD_RE = re.compile(r"^20\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$")
 HHMMSS_RE = re.compile(r"^(?:[01]\d|2[0-3])[0-5]\d[0-5]\d$")
@@ -52,6 +53,9 @@ class OrderDelivery:
     lookup_key: str
     needs_po: bool
     needs_bb: bool
+    district: str = ""
+    district_key: str = UNKNOWN_DISTRICT_KEY
+    district_order: int = 0
     key_error: str = ""
 
 
@@ -82,6 +86,10 @@ class MatchRow:
     reason: str = ""
     warning: str = ""
     candidates: list[CandidateFile] = field(default_factory=list)
+    district: str = ""
+    district_key: str = UNKNOWN_DISTRICT_KEY
+    district_order: int = 0
+    needs_po: bool = True
 
 
 @dataclass
@@ -321,7 +329,16 @@ def _resolve_headers(ws: Any) -> dict[str, int]:
             headers["shipment"] = col_idx
         elif norm in ("street", "dia chi", "địa chỉ"):
             headers["street"] = col_idx
+        elif norm in ("district", "quan"):
+            headers["district"] = col_idx
     return headers
+
+
+def _district_identity(value: Any) -> tuple[str, str]:
+    label = re.sub(r"\s+", " ", str(value or "")).strip()
+    if not label:
+        return "", UNKNOWN_DISTRICT_KEY
+    return label.upper(), label.casefold()
 
 
 def read_colored_deliveries(file_obj: Any) -> list[OrderDelivery]:
@@ -334,6 +351,8 @@ def read_colored_deliveries(file_obj: Any) -> list[OrderDelivery]:
     seen_deliveries: set[str] = set()
     deliveries: list[OrderDelivery] = []
     sheets_with_delivery = False
+    district_labels: dict[str, str] = {}
+    district_order: dict[str, int] = {}
 
     try:
         for ws in wb.worksheets:
@@ -348,6 +367,7 @@ def read_colored_deliveries(file_obj: Any) -> list[OrderDelivery]:
             street_col = headers.get("street")
             po_col = headers.get("po")
             ship_col = headers.get("shipment")
+            district_col = headers.get("district")
 
             for row_idx in range(2, ws.max_row + 1):
                 deliv_cell = ws.cell(row=row_idx, column=deliv_col)
@@ -356,6 +376,14 @@ def read_colored_deliveries(file_obj: Any) -> list[OrderDelivery]:
                     continue
                 if _is_total_row(raw_deliv):
                     continue
+
+                raw_district = (
+                    ws.cell(row=row_idx, column=district_col).value if district_col else ""
+                )
+                district, district_key = _district_identity(raw_district)
+                if district_key not in district_order:
+                    district_order[district_key] = len(district_order)
+                    district_labels[district_key] = district
 
                 is_red = _is_red_font(deliv_cell)
                 is_yellow = _is_yellow_fill(deliv_cell)
@@ -405,6 +433,9 @@ def read_colored_deliveries(file_obj: Any) -> list[OrderDelivery]:
                         lookup_key=key,
                         needs_po=needs_po,
                         needs_bb=needs_bb,
+                        district=district_labels[district_key],
+                        district_key=district_key,
+                        district_order=district_order[district_key],
                         key_error=key_error,
                     )
                 )
@@ -910,26 +941,71 @@ def match_po_deliveries(
                 )
             )
 
-    total_pages = 0
-    for r in rows:
-        if r.status == "found" and r.page_count > 0:
-            total_pages += r.page_count
-            if duplex and r.page_count % 2 == 1:
-                total_pages += 1
+    delivery_by_id = {d.delivery: d for d in deliveries}
+    for row in rows:
+        delivery = delivery_by_id[row.delivery]
+        row.district = delivery.district
+        row.district_key = delivery.district_key
+        row.district_order = delivery.district_order
+        row.needs_po = delivery.needs_po
 
     return PrintPOReport(
         rows=rows,
         other_files=scan.other_files,
         scanned_pdfs=scanned_pdfs,
-        total_red=len(rows),
+        total_red=sum(row.needs_po for row in rows),
         found_count=sum(1 for r in rows if r.status == "found"),
         choose_count=sum(1 for r in rows if r.status == "choose"),
         manual_count=sum(1 for r in rows if r.status == "manual"),
         pgh_count=sum(1 for r in rows if r.status == "pgh"),
-        total_pages=total_pages,
+        total_pages=po_page_count(rows, duplex=duplex),
         duplex=duplex,
         read_errors=read_errors,
     )
+
+
+def order_po_rows(
+    rows: list[MatchRow],
+    delivery_ids: list[str] | None = None,
+    order_mode: str = "file",
+) -> list[MatchRow]:
+    """Filter by Delivery IDs and order rows for the requested PDF sequence."""
+    selected_ids = None if delivery_ids is None else set(delivery_ids)
+    filtered = [row for row in rows if selected_ids is None or row.delivery in selected_ids]
+    if order_mode == "district":
+        return sorted(
+            filtered,
+            key=lambda row: (
+                row.district_key == UNKNOWN_DISTRICT_KEY,
+                row.district_order,
+                row.index,
+            ),
+        )
+    return sorted(filtered, key=lambda row: row.index)
+
+
+def po_page_count(
+    rows: list[MatchRow],
+    *,
+    duplex: bool = True,
+    include_missing_placeholder: bool = False,
+    insert_district_separators: bool = False,
+) -> int:
+    page_count = 0
+    districts_with_po: dict[str, int] = {}
+    for row in rows:
+        if row.status == "found" and row.page_count > 0:
+            page_count += row.page_count
+            if duplex and row.page_count % 2 == 1:
+                page_count += 1
+            if insert_district_separators:
+                districts_with_po[row.district_key] = districts_with_po.get(row.district_key, 0) + 1
+        elif include_missing_placeholder and row.status == "manual" and row.needs_po:
+            page_count += 1 + int(duplex)
+
+    if insert_district_separators:
+        page_count += len(districts_with_po) * (1 + int(duplex))
+    return page_count
 
 
 def _add_placeholder_page(writer: PdfWriter, delivery: str) -> None:
@@ -955,17 +1031,61 @@ def _add_placeholder_page(writer: PdfWriter, delivery: str) -> None:
     page[NameObject("/Contents")] = writer._add_object(ContentStream(stream, writer))
 
 
+def _add_district_separator_page(writer: PdfWriter, district: str, delivery_count: int) -> None:
+    page = writer.add_blank_page(width=595, height=842)
+    label = district or _("Unclear district")
+    text = _normalize_text(f"{label} - {delivery_count} {_('Delivery')}").upper()
+    text = text.replace("(", "").replace(")", "").replace("\\", "")
+    font_dict = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        }
+    )
+    font_ref = writer._add_object(font_dict)
+    page[NameObject("/Resources")] = DictionaryObject(
+        {NameObject("/Font"): DictionaryObject({NameObject("/F1"): font_ref})}
+    )
+    stream = DecodedStreamObject()
+    stream.set_data(f"BT /F1 18 Tf 72 720 Td ({text}) Tj ET".encode("latin-1", errors="replace"))
+    page[NameObject("/Contents")] = writer._add_object(ContentStream(stream, writer))
+
+
 def merge_po_pdf(
     rows: list[MatchRow],
     duplex: bool = True,
     include_missing_placeholder: bool = False,
+    insert_district_separators: bool = False,
 ) -> tuple[bytes, int]:
     """Merge matched PO pages in order. Inserts a blank page after odd-page POs when duplex=True."""
     writer = PdfWriter()
     reader_cache: dict[str, PdfReader] = {}
+    district_counts: dict[str, int] = {}
+    district_names: dict[str, str] = {}
+    if insert_district_separators:
+        for row in rows:
+            if row.status == "found" and row.page_count > 0:
+                district_counts[row.district_key] = district_counts.get(row.district_key, 0) + 1
+                district_names[row.district_key] = row.district
+    printed_districts: set[str] = set()
 
     for row in rows:
         if row.status == "found" and row.file_path and row.pages:
+            if (
+                insert_district_separators
+                and row.district_key not in printed_districts
+                and district_counts.get(row.district_key, 0)
+            ):
+                _add_district_separator_page(
+                    writer,
+                    district_names[row.district_key],
+                    district_counts[row.district_key],
+                )
+                if duplex:
+                    writer.add_blank_page(width=595, height=842)
+                printed_districts.add(row.district_key)
+
             reader = reader_cache.get(row.file_path)
             if reader is None:
                 try:

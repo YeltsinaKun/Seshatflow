@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unicodedata
 from datetime import datetime
 from pathlib import Path
 
@@ -18,10 +19,12 @@ from django.views.decorators.http import require_http_methods
 
 from documents.services.bb_print import BBDelivery, match_bb_deliveries, scan_bb_folder
 from documents.services.po_print import (
+    UNKNOWN_DISTRICT_KEY,
     MatchRow,
     PrintPOReport,
     match_po_deliveries,
     merge_po_pdf,
+    order_po_rows,
     read_colored_deliveries,
     scan_po_folder,
 )
@@ -34,6 +37,8 @@ SESSION_BB_FOLDER_KEY = "print_po_bb_folder_path"
 SESSION_BB_ENABLED_KEY = "print_po_bb_enabled"
 SESSION_DUPLEX_KEY = "print_po_duplex"
 SESSION_PLACEHOLDER_KEY = "print_po_placeholder"
+SESSION_ORDER_MODE_KEY = "print_po_order_mode"
+SESSION_DISTRICT_SEPARATORS_KEY = "print_po_district_separators"
 DATE_IN_NAME_RE = re.compile(r"(\d{2}[.\-_]\d{2})")
 EINVOICE_URL_TEMPLATE = "https://einvoice.coca-cola.com.vn/tra-cuu-hoa-don/#delivery={}"
 
@@ -60,12 +65,34 @@ def _extract_selected_choices(post_data) -> dict[str, str]:
     return choices
 
 
-def _output_filename(excel_name: str) -> str:
+def _output_filename(
+    excel_name: str,
+    rows: list[MatchRow] | None = None,
+    district_filter_active: bool = False,
+) -> str:
     match = DATE_IN_NAME_RE.search(excel_name or "")
     if match:
         date_part = match.group(1).replace("-", ".").replace("_", ".")
-        return f"PO_{date_part}.pdf"
-    return f"PO_{datetime.now().strftime('%d.%m')}.pdf"
+    else:
+        date_part = datetime.now().strftime("%d.%m")
+
+    if district_filter_active and rows:
+        districts = {row.district_key: row.district for row in rows}
+        if len(districts) == 1:
+            district_key, label = next(iter(districts.items()))
+            if district_key == UNKNOWN_DISTRICT_KEY:
+                return f"PO_{date_part}_chua-ro-quan.pdf"
+            normalized = unicodedata.normalize("NFKD", label)
+            ascii_label = (
+                "".join(char for char in normalized if not unicodedata.combining(char))
+                .replace("Đ", "D")
+                .replace("đ", "d")
+            )
+            slug = re.sub(r"[^A-Za-z0-9]+", "-", ascii_label).strip("-")
+            return f"PO_{date_part}_{slug}.pdf"
+        if len(districts) > 1:
+            return f"PO_{date_part}_{len(districts)}-quan.pdf"
+    return f"PO_{date_part}.pdf"
 
 
 def _deliveries_to_bb(deliveries):
@@ -101,6 +128,10 @@ def _pending_match_rows(deliveries):
                 street=d.street,
                 po_raw=d.po_raw,
                 shipment=d.shipment,
+                district=d.district,
+                district_key=d.district_key,
+                district_order=d.district_order,
+                needs_po=d.needs_po,
                 lookup_key=d.lookup_key,
                 status="pending",
                 source_label="",
@@ -112,6 +143,7 @@ def _pending_match_rows(deliveries):
 def _pending_report(deliveries):
     return PrintPOReport(
         rows=_pending_match_rows(deliveries),
+        total_red=sum(d.needs_po for d in deliveries),
     )
 
 
@@ -182,6 +214,8 @@ def print_po(request: HttpRequest) -> HttpResponse:
         "bb_enabled": request.session.get(SESSION_BB_ENABLED_KEY, False),
         "duplex": request.session.get(SESSION_DUPLEX_KEY, True),
         "include_placeholder": request.session.get(SESSION_PLACEHOLDER_KEY, False),
+        "order_mode": request.session.get(SESSION_ORDER_MODE_KEY, "file"),
+        "insert_district_separators": request.session.get(SESSION_DISTRICT_SEPARATORS_KEY, False),
         "report_po": None,
         "report_bb": None,
         "error": None,
@@ -191,8 +225,26 @@ def print_po(request: HttpRequest) -> HttpResponse:
         folder_path = request.POST.get("folder_path", "").strip()
         bb_folder_path = request.POST.get("bb_folder_path", "").strip()
         bb_enabled = request.POST.get("bb_enabled") == "on"
-        duplex = request.POST.get("duplex") == "on"
-        include_placeholder = request.POST.get("include_placeholder") == "on"
+        duplex = (
+            request.POST.get("export_duplex") == "on"
+            if "export_duplex" in request.POST
+            else context["duplex"]
+        )
+        include_placeholder = (
+            request.POST.get("export_placeholder") == "on"
+            if "export_placeholder" in request.POST
+            else context["include_placeholder"]
+        )
+        order_mode = request.POST.get("export_order_mode", context["order_mode"])
+        insert_district_separators = (
+            request.POST.get("export_district_separators") == "on"
+            if "export_district_separators" in request.POST
+            else context["insert_district_separators"]
+        )
+        if order_mode not in {"file", "district"}:
+            context["error"] = _("Invalid PDF order.")
+        if order_mode != "district":
+            insert_district_separators = False
         selected_choices = _extract_selected_choices(request.POST)
 
         context["folder_path"] = folder_path
@@ -200,6 +252,8 @@ def print_po(request: HttpRequest) -> HttpResponse:
         context["bb_enabled"] = bb_enabled
         context["duplex"] = duplex
         context["include_placeholder"] = include_placeholder
+        context["order_mode"] = order_mode
+        context["insert_district_separators"] = insert_district_separators
 
         uploaded = request.FILES.get("order_file")
         excel_path = request.session.get(SESSION_EXCEL_KEY, "")
@@ -232,6 +286,8 @@ def print_po(request: HttpRequest) -> HttpResponse:
                 request.session[SESSION_BB_ENABLED_KEY] = bb_enabled
                 request.session[SESSION_DUPLEX_KEY] = duplex
                 request.session[SESSION_PLACEHOLDER_KEY] = include_placeholder
+                request.session[SESSION_ORDER_MODE_KEY] = order_mode
+                request.session[SESSION_DISTRICT_SEPARATORS_KEY] = insert_district_separators
                 report_po, report_bb, err = _build_reports_from_inputs(
                     excel_path=excel_path,
                     folder_path=folder_path,
@@ -283,8 +339,30 @@ def print_po_download(request: HttpRequest) -> HttpResponse:
     bb_enabled = request.POST.get("bb_enabled") == "on" or request.session.get(
         SESSION_BB_ENABLED_KEY, False
     )
-    duplex = request.POST.get("duplex") == "on"
-    include_placeholder = request.POST.get("include_placeholder") == "on"
+    duplex = (
+        request.POST.get("duplex") == "on"
+        if "duplex" in request.POST
+        else request.session.get(SESSION_DUPLEX_KEY, True)
+    )
+    include_placeholder = (
+        request.POST.get("include_placeholder") == "on"
+        if "include_placeholder" in request.POST
+        else request.session.get(SESSION_PLACEHOLDER_KEY, False)
+    )
+    order_mode = request.POST.get("order_mode", request.session.get(SESSION_ORDER_MODE_KEY, "file"))
+    insert_district_separators = (
+        request.POST.get("insert_district_separators") == "on"
+        if "insert_district_separators" in request.POST
+        else request.session.get(SESSION_DISTRICT_SEPARATORS_KEY, False)
+    )
+    if order_mode not in {"file", "district"}:
+        return HttpResponse(_("Invalid PDF order."), status=400, content_type="text/plain")
+    if order_mode != "district":
+        insert_district_separators = False
+    request.session[SESSION_DUPLEX_KEY] = duplex
+    request.session[SESSION_PLACEHOLDER_KEY] = include_placeholder
+    request.session[SESSION_ORDER_MODE_KEY] = order_mode
+    request.session[SESSION_DISTRICT_SEPARATORS_KEY] = insert_district_separators
     selected_choices = _extract_selected_choices(request.POST)
 
     report_po, _report_bb, err = _build_reports_from_inputs(
@@ -302,7 +380,15 @@ def print_po_download(request: HttpRequest) -> HttpResponse:
             content_type="text/plain; charset=utf-8",
         )
 
-    unchosen = [row.delivery for row in report_po.rows if row.status == "choose"]
+    delivery_filter_active = request.POST.get("delivery_filter_active") == "on"
+    delivery_ids = request.POST.getlist("delivery_id") if delivery_filter_active else None
+    filtered_rows = order_po_rows(
+        report_po.rows,
+        delivery_ids=delivery_ids,
+        order_mode=order_mode,
+    )
+
+    unchosen = [row.delivery for row in filtered_rows if row.status == "choose"]
     if unchosen:
         return HttpResponse(
             _("Choose a file for these deliveries first: %(deliveries)s")
@@ -311,12 +397,27 @@ def print_po_download(request: HttpRequest) -> HttpResponse:
             content_type="text/plain; charset=utf-8",
         )
 
+    if not any(row.status == "found" for row in filtered_rows) and not (
+        include_placeholder
+        and any(row.status == "manual" and row.needs_po for row in filtered_rows)
+    ):
+        return HttpResponse(
+            _("No PO pages are available for the selected deliveries."),
+            status=400,
+            content_type="text/plain; charset=utf-8",
+        )
+
     pdf_bytes, _page_count = merge_po_pdf(
-        rows=report_po.rows,
+        rows=filtered_rows,
         duplex=duplex,
         include_missing_placeholder=include_placeholder,
+        insert_district_separators=(insert_district_separators and order_mode == "district"),
     )
-    filename = _output_filename(excel_name)
+    filename = _output_filename(
+        excel_name,
+        rows=filtered_rows,
+        district_filter_active=request.POST.get("district_filter_active") == "on",
+    )
     response = HttpResponse(pdf_bytes, content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
     return response

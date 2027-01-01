@@ -14,11 +14,12 @@ Delivery không tô đỏ (kể cả chỉ tô vàng) **không thuộc phạm vi
 ## 3. Đầu vào
 | Đầu vào | Mô tả |
 |---|---|
-| Đơn chuẩn đã tô màu (.xlsx) | Mọi sheet đang hiển thị có cột Delivery, header ở dòng 1. Cột dùng: Delivery, Name ship, PO, Shipment. Dòng `<số> Total` bỏ qua |
+| Đơn chuẩn đã tô màu (.xlsx) | Mọi sheet đang hiển thị có cột Delivery, header ở dòng 1. Cột dùng: Delivery, Name ship, Street, District (tùy chọn), PO, Shipment. Dòng `<số> Total` bỏ qua |
 | Folder PO của ngày | Người dùng nhập đường dẫn. App đọc **đệ quy** mọi thư mục con, chỉ đọc, không ghi |
 
 - Delivery đỏ nhận diện bằng **màu chữ ô Delivery** (`#FF0000`), không tính lại bằng quy tắc, vì người dùng có thể sửa tay file sau khi tô. Mỗi Delivery chỉ có một ô được tô (dòng đầu tiên); dòng trùng mã bên dưới bỏ qua.
 - Thứ tự duyệt: mọi sheet đang hiển thị có cột Delivery, theo thứ tự trong file, trong sheet từ trên xuống. **(chờ xác nhận)**
+- Đọc cột `District` hoặc `Quận`, không phân biệt hoa thường. Giá trị chỉ khác hoa thường hoặc khoảng trắng thừa được gộp thành một quận; nhãn là chữ hoa theo giá trị gặp đầu tiên. Không suy đoán alias (`Q.1` khác `QUAN 1`). Giá trị trống hoặc thiếu cột là **Chưa rõ quận**; thiếu cột không làm file lỗi.
 - Cấu trúc folder PO thực tế (mẫu ngày 19.12) gồm nhiều thư mục con từ các đợt tải mail, nên **không giả định tên thư mục**:
   - `19.12\19.12\` tên file dạng `<số PO>_<ngày>_<giờ>_<mã>.pdf` (có cả PO Mega)
   - `19.12 (1)\` tên file chứa số PO và tên cửa hàng (Satra...)
@@ -57,13 +58,18 @@ Delivery không tô đỏ (kể cả chỉ tô vàng) **không thuộc phạm vi
 - Mỗi Delivery đỏ cho **một bản PO tại vị trí của nó** trong thứ tự đơn. Nhiều Delivery dùng chung một PO thì PO đó xuất hiện nhiều lần, mỗi lần ở vị trí của Delivery tương ứng. Ví dụ Big C An Lạc `1226258389` và `1226258388` cùng PO `...3764` cho ra 2 bản.
 - In 2 mặt: sau PO có số trang lẻ chèn **một trang trắng**, để PO kế tiếp bắt đầu ở tờ mới. Mặc định bật, tắt được. **(chờ xác nhận)**
 - Trang đánh dấu "THIẾU PO - <Delivery>" cho Delivery không dò được: tùy chọn, mặc định tắt. PO luôn về đủ, nên thiếu nghĩa là lỗi dữ liệu và nằm trong danh sách Xử lý tay.
+- Thứ tự PDF: **Theo file đơn** (mặc định) hoặc **Gom theo quận**. Kiểu gom lấy thứ tự quận xuất hiện đầu tiên trong toàn bộ file đơn, không đổi theo bộ lọc; Chưa rõ quận luôn cuối. Trong mỗi quận giữ thứ tự file đơn. Server nhận danh sách Delivery đang lọc, bỏ qua mã lạ và tự sắp lại; không gửi danh sách thì lấy tất cả.
+- Trang ngăn giữa các quận mặc định tắt, chỉ dùng khi gom theo quận. Chèn trước mỗi quận có PO trong PDF; ghi tên quận không dấu và số Delivery có PO. Quận không có PO trong PDF không có trang ngăn. Khi bật in 2 mặt, sau trang ngăn thêm một trang trắng. Trang ngăn và trang trắng được tính vào tổng trang.
 
 ## 8. Màn hình
-1. Chọn file đơn chuẩn và nhập đường dẫn folder PO.
-2. Bảng theo thứ tự đơn, mỗi Delivery đỏ một dòng: STT, sheet, Delivery, khách, ô PO gốc, khóa dò, nguồn (tên file hoặc "file, trang"), số trang, trạng thái (Tìm thấy, Cần chọn, Xử lý tay).
-3. Thanh tóm tắt: tổng Delivery đỏ, đã tìm thấy, cần chọn, xử lý tay, số trang sẽ in.
-4. Nút tải **một file PDF** ghép theo thứ tự đơn: `PO_dd.mm.pdf`. Chỉ xuất PDF ghép PO, không xuất PDF ghép BB.
-5. Mục "Xử lý tay" liệt kê riêng, kèm lý do.
+1. Chọn file đơn chuẩn và nhập đường dẫn folder PO. Các tùy chọn in hai mặt và trang đánh dấu thiếu PO nằm trong khung xuất PDF, giữ nguyên giá trị mặc định hiện tại và ghi nhớ lựa chọn trong phiên.
+2. Bảng có mỗi Delivery đỏ/vàng một dòng: STT gốc, sheet, Delivery, khách, Street, District, ô PO gốc, khóa dò, nguồn (tên file hoặc "file, trang"), số trang, trạng thái (Tìm thấy, Cần chọn, Xử lý tay). Cột District đứng sau Street.
+3. Bộ lọc District kiểu Excel gồm ô tìm, Chọn tất cả có trạng thái chọn một phần, tick từng quận và số Delivery. Bộ lọc Sheet có kiểu tick tương tự nhưng không có ô tìm. Tick lọc ngay trên trình duyệt; không tick ô nào nghĩa là lấy tất cả. Kết hợp theo điều kiện quận VÀ sheet. Số Delivery cạnh mỗi quận phụ thuộc bộ lọc Sheet.
+4. Các thẻ Red deliveries, Found, Needs selection, Manual review và Pages to print tính theo các dòng đang lọc; đổi tùy chọn in hai mặt/trang đánh dấu cũng cập nhật Pages to print ngay, không dò folder lại. Lọc giữ nguyên file đã chọn.
+5. Bảng hiển thị theo kiểu thứ tự đang chọn; lọc không đổi STT. Không có dòng khớp thì hiện dòng trống và khóa nút tải. Bộ lọc trở về mặc định sau lần Find PO and BB tiếp theo.
+6. Khung Xuất PDF gồm thứ tự, trang ngăn giữa các quận, in hai mặt, trang đánh dấu thiếu PO, số Delivery thiếu PO và nút tải. Nút là `Tải PDF (N Delivery)` với N là Found + Needs selection đang lọc; M Delivery thiếu PO (Manual review) hiện cạnh nút nếu M > 0. Khi N = 0, chỉ bật nút nếu có M > 0 và tùy chọn trang đánh dấu đang bật. Chỉ bắt chọn file cho các dòng đang lọc.
+7. Chỉ xuất PDF PO, không xuất PDF ghép BB. Tên mặc định `PO_dd.mm.pdf`; lọc một quận thành `PO_dd.mm_<TEN-QUAN>.pdf`, nhiều quận thành `PO_dd.mm_<so>-quan.pdf`, chỉ Chưa rõ quận thành `PO_dd.mm_chua-ro-quan.pdf`. Không lọc quận hoặc tick tất cả giữ tên mặc định; lọc Sheet không đổi tên.
+8. Thẻ BB files và bảng BB detail không bị lọc.
 - Giao diện theo `ui-spec.md` (HTMX, không cuộn ngang, kiểm tra 911/1093/1366/1536/1920 px).
 
 ## 9. Ngoài phạm vi
@@ -78,5 +84,11 @@ Delivery không tô đỏ (kể cả chỉ tô vàng) **không thuộc phạm vi
 - Khớp tên file: `12367150_20261219_070021_105616.pdf` khớp khóa `7150`, **không** khớp khóa `1219` hay `0700`. `102_ANLAC_O00_0350007_2651061133764.pdf` khớp `3764`.
 - PDF Vin giả: PO 1 trang, PO 2 trang (trang 2 chỉ lặp số PO), PO thiếu trang 2, số PO nằm ở file thứ hai trong thư mục `WINMART`.
 - Hai Delivery cùng một PO ra 2 bản; PO 1 trang chèn trang trắng khi bật in 2 mặt.
+- District đọc đúng; ô trống/thiếu cột là Chưa rõ quận; giá trị khác hoa thường/khoảng trắng được gộp, alias như `Q.1` không tự gộp.
+- PDF giữ thứ tự file hoặc gom quận khi các quận xen kẽ; request không có danh sách lấy tất cả, mã lạ bị bỏ qua, thứ tự danh sách gửi không ảnh hưởng.
+- Tìm PO khi form tìm không gửi `duplex` vẫn mặc định in 2 mặt; thay đổi lựa chọn vẫn được nhớ trong phiên.
+- Chỉ cần chọn file cho các Delivery đang lọc; một dòng Cần chọn ngoài bộ lọc không chặn tải.
+- Trang ngăn bật/tắt, in hai mặt bật/tắt, và quận không có trang PO không được chèn.
+- Bốn dạng tên file: mặc định, một quận, nhiều quận, chỉ Chưa rõ quận.
 - Delivery xuất hiện hai lần chỉ tính một dòng; dòng Total và Delivery không đỏ bị bỏ qua.
 - Đường dẫn folder chứa `..` bị từ chối.

@@ -30,6 +30,10 @@
       class="grid grid-cols-1 gap-4 md:grid-cols-2"
     >
       {% csrf_token %}
+      <input type="hidden" name="export_duplex" value="{% if duplex %}on{% else %}off{% endif %}" data-export-state="duplex">
+      <input type="hidden" name="export_placeholder" value="{% if include_placeholder %}on{% else %}off{% endif %}" data-export-state="placeholder">
+      <input type="hidden" name="export_order_mode" value="{{ order_mode }}" data-export-state="order-mode">
+      <input type="hidden" name="export_district_separators" value="{% if insert_district_separators %}on{% else %}off{% endif %}" data-export-state="district-separators">
       <div id="print-po-htmx-error" class="hidden mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert" data-error-msg="{% trans "Không kết nối được máy chủ hoặc mất kết nối. Vui lòng thử lại." %}"></div>
       <div class="flex flex-col gap-1.5">
         <span class="text-sm font-medium text-slate-700">
@@ -104,26 +108,6 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-6 md:col-span-2">
-        <label class="inline-flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            name="duplex"
-            {% if duplex %}checked{% endif %}
-            class="checkbox"
-          >
-          {% trans "Print double-sided (insert a blank page after odd-page POs)" %}
-        </label>
-
-        <label class="inline-flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            name="include_placeholder"
-            {% if include_placeholder %}checked{% endif %}
-            class="checkbox"
-          >
-          {% trans "Insert a MISSING PO marker page" %}
-        </label>
-
         <button
           id="find-po-btn"
           type="submit"
