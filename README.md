@@ -1,3 +1,7 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/seshatflow-banner-A-readme-dem.png">
+  <img alt="Seshatflow" src="docs/images/seshatflow-banner-B-readme-sang.png">
+</picture>
 # Seshatflow
 
 Seshatflow là công cụ nội bộ hỗ trợ nhân viên chứng từ kho vận xử lý file đơn Excel, chứng từ PO/BB và bảng kê giao hàng. Ứng dụng chạy local trên Windows, dùng Django, SQLite, HTMX và Tailwind CSS.
