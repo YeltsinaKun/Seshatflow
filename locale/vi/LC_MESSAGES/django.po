@@ -68,6 +68,12 @@ msgstr "Xác nhận lần nhập mới"
 msgid "Could not create the PDF file."
 msgstr "Không thể tạo tệp PDF."
 
+msgid "Could not copy PO number"
+msgstr "Không thể sao chép số PO"
+
+msgid "Could not save downloaded district markers."
+msgstr "Không thể lưu dấu quận đã tải."
+
 msgid "Could not find a digit group of at least 4 digits in the PO cell"
 msgstr "Không tìm thấy nhóm số có ít nhất 4 chữ số trong ô PO"
 
@@ -82,6 +88,9 @@ msgstr "Không đọc được tệp Excel: %(error)s"
 
 msgid "Create Statement"
 msgstr "Tạo bảng kê"
+
+msgid "Copy PO number"
+msgstr "Sao chép số PO"
 
 msgid "Customer"
 msgstr "Khách hàng"
@@ -503,6 +512,9 @@ msgstr "Quận"
 msgid "Download PDF"
 msgstr "Tải PDF"
 
+msgid "Download failed; please try again."
+msgstr "Tải xuống thất bại; vui lòng thử lại."
+
 msgid "Deliveries missing PO"
 msgstr "Delivery thiếu PO"
 
@@ -541,6 +553,33 @@ msgstr "Tóm tắt PO"
 
 msgid "Search districts"
 msgstr "Tìm quận"
+
+msgid "Search by Delivery or PO digits"
+msgstr "Tìm theo Delivery hoặc số PO"
+
+msgid "Delivery or PO digits"
+msgstr "Delivery hoặc số PO"
+
+msgid "Viewing %(visible)s of %(total)s deliveries; PDF still includes %(pdf)s."
+msgstr "Đang xem %(visible)s/%(total)s Delivery; PDF vẫn gồm %(pdf)s."
+
+msgid "__COUNT__ Delivery"
+msgstr "Delivery: __COUNT__"
+
+msgid "__COUNT__ Deliveries"
+msgstr "Delivery: __COUNT__"
+
+msgid "Choose a PO file for Delivery %(delivery)s"
+msgstr "Chọn file PO cho Delivery %(delivery)s"
+
+msgid "Copied"
+msgstr "Đã sao chép"
+
+msgid "Downloaded"
+msgstr "Đã tải"
+
+msgid "Downloaded %(time)s"
+msgstr "Đã tải lúc %(time)s"
 
 msgid "Select all"
 msgstr "Chọn tất cả"

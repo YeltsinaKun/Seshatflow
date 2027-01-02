@@ -90,8 +90,61 @@
     const emptyRow = tbody.querySelector("[data-empty-row]");
     const districtOptions = new Map();
     const sheetOptions = new Map();
+    const districtHeadings = new Map();
     const unknownLabel =
       filterPanel.querySelector("[data-unknown-district-label]")?.textContent.trim() ?? "";
+    const uiError = downloadForm.querySelector("[data-po-ui-error]");
+    const downloadError = downloadForm.querySelector("[data-download-error]");
+    const viewingSummary = downloadForm.querySelector("[data-viewing-summary]");
+    const viewingTemplate = viewingSummary?.textContent.trim() ?? "";
+    const downloadButton = downloadForm.querySelector("[data-download-button]");
+    const labels = downloadForm.querySelector("[data-copy-label]")?.dataset ?? {};
+    const districtHeaderLabels =
+      downloadForm.querySelector("[data-district-header-template]")?.dataset ?? {};
+    const downloadedTimeTemplate =
+      downloadForm.querySelector("[data-downloaded-time-template]")?.dataset
+        .downloadedTimeTemplate ?? "";
+    const folderPath = downloadForm.querySelector('[name="folder_path"]')?.value ?? "";
+    const storageKey = `po-downloaded-districts:${folderPath}`;
+    let downloadedDistricts = {};
+
+    const showUiError = (message) => {
+      if (!uiError) return;
+      uiError.textContent = message;
+      uiError.classList.remove("hidden");
+    };
+    const clearUiError = () => {
+      if (!uiError) return;
+      uiError.textContent = "";
+      uiError.classList.add("hidden");
+    };
+    const replaceTemplate = (template, replacements) =>
+      Object.entries(replacements).reduce(
+        (value, [key, replacement]) => value.replaceAll(`__${key}__`, replacement),
+        template,
+      );
+
+    try {
+      const stored = sessionStorage.getItem(storageKey);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new TypeError("Downloaded district markers are not an object.");
+        }
+        downloadedDistricts = parsed;
+      }
+    } catch {
+      showUiError(downloadForm.querySelector("[data-storage-error-label]")?.textContent.trim() ?? "");
+    }
+
+    const downloadedLabel = (districtKey) => {
+      const savedAt = downloadedDistricts[districtKey];
+      if (!savedAt) return "";
+      const date = new Date(savedAt);
+      if (Number.isNaN(date.getTime())) return "";
+      const time = date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+      return replaceTemplate(downloadedTimeTemplate, { TIME: time });
+    };
 
     rows.forEach((row) => {
       const districtKey = row.dataset.districtKey;
@@ -108,6 +161,23 @@
         sheetOptions.set(row.dataset.sheet, { key: row.dataset.sheet, count: 0 });
       }
       sheetOptions.get(row.dataset.sheet).count += 1;
+
+      const poCell = row.querySelector("[data-po-raw]");
+      const poOriginal = poCell?.querySelector("[data-po-original]");
+      const copyButton = poCell?.querySelector("[data-copy-po]");
+      if (poCell && poOriginal && copyButton) {
+        const groups = poCell.dataset.poRaw.match(/\d+/g);
+        const lastNumberGroup = groups?.[groups.length - 1];
+        if (lastNumberGroup) {
+          copyButton.classList.remove("hidden");
+          poOriginal.hidden = true;
+          copyButton.dataset.copyValue = lastNumberGroup;
+          copyButton.setAttribute("aria-label", `${labels.copyLabel ?? ""}: ${lastNumberGroup}`);
+        } else {
+          copyButton.classList.add("hidden");
+          poOriginal.hidden = false;
+        }
+      }
     });
 
     const makeOption = (type, option) => {
@@ -129,7 +199,14 @@
       const count = document.createElement("span");
       count.className = "font-data tabular-nums text-xs text-slate-500";
       count.dataset.optionCount = "";
-      label.append(checkbox, text, count);
+      label.append(checkbox, text);
+      if (type === "district") {
+        const downloaded = document.createElement("span");
+        downloaded.className = "hidden text-xs text-emerald-700";
+        downloaded.dataset.downloadedMarker = "";
+        label.append(downloaded);
+      }
+      label.append(count);
       return label;
     };
 
@@ -152,6 +229,7 @@
       return { options, selected, filtered };
     };
     let downloadAttempted = false;
+    let statusFilter = null;
 
     const updateAllState = (type, selection) => {
       const all = filterPanel.querySelector(`[data-filter-all="${type}"]`);
@@ -180,11 +258,11 @@
       });
     };
 
-    const updateSummary = (visibleRows, districtSelection, sheetSelection) => {
-      const red = visibleRows.filter((row) => row.dataset.needsPo === "true").length;
-      const found = visibleRows.filter((row) => row.dataset.status === "found").length;
-      const chooseRows = visibleRows.filter((row) => row.dataset.status === "choose");
-      const manual = visibleRows.filter((row) => row.dataset.status === "manual").length;
+    const updateSummary = (baseRows, viewRows, districtSelection, sheetSelection) => {
+      const red = baseRows.filter((row) => row.dataset.needsPo === "true").length;
+      const found = baseRows.filter((row) => row.dataset.status === "found").length;
+      const chooseRows = baseRows.filter((row) => row.dataset.status === "choose");
+      const manual = baseRows.filter((row) => row.dataset.status === "manual").length;
       const duplex = downloadForm.querySelector('[data-export-toggle="duplex"]')?.checked ?? false;
       const includePlaceholder =
         downloadForm.querySelector('[data-export-toggle="placeholder"]')?.checked ?? false;
@@ -196,7 +274,7 @@
       let pages = 0;
       const districtsWithPages = new Set();
 
-      visibleRows.forEach((row) => {
+      baseRows.forEach((row) => {
         let pageCount = 0;
         if (row.dataset.status === "found") {
           pageCount = Number(row.dataset.pageCount);
@@ -231,10 +309,9 @@
       if (missingCount) missingCount.classList.toggle("hidden", manual === 0);
 
       const placeholderAllowed =
-        includePlaceholder && visibleRows.some(
+        includePlaceholder && baseRows.some(
           (row) => row.dataset.status === "manual" && row.dataset.needsPo === "true",
         );
-      const downloadButton = downloadForm.querySelector("[data-download-button]");
       if (downloadButton) downloadButton.disabled = found + chooseRows.length === 0 && !placeholderAllowed;
 
       const districtFilter = downloadForm.querySelector("[data-district-filter-active]");
@@ -242,7 +319,7 @@
       const idContainer = downloadForm.querySelector("[data-delivery-filter-fields]");
       if (idContainer) {
         idContainer.replaceChildren();
-        visibleRows.forEach((row) => {
+        baseRows.forEach((row) => {
           const input = document.createElement("input");
           input.type = "hidden";
           input.name = "delivery_id";
@@ -266,23 +343,52 @@
       updateAllState("district", districtSelection);
       updateAllState("sheet", sheetSelection);
       syncSearchSettings();
+
+      const searchQuery = filterPanel.querySelector("[data-po-search]")?.value.trim();
+      const isViewingFiltered = Boolean(statusFilter || searchQuery);
+      if (viewingSummary) {
+        viewingSummary.classList.toggle("hidden", !isViewingFiltered);
+        if (isViewingFiltered) {
+          viewingSummary.textContent = replaceTemplate(viewingTemplate, {
+            VISIBLE: String(viewRows.length),
+            TOTAL: String(baseRows.length),
+            PDF: String(found + chooseRows.length),
+          });
+        }
+      }
     };
 
     const applyFilters = () => {
       const districtSelection = getSelection("district");
       const sheetSelection = getSelection("sheet");
-      const visibleRows = rows.filter((row) => {
+      const baseRows = rows.filter((row) => {
         const districtMatch =
           !districtSelection.filtered || districtSelection.selected.has(row.dataset.districtKey);
         const sheetMatch =
           !sheetSelection.filtered || sheetSelection.selected.has(row.dataset.sheet);
-        const visible = districtMatch && sheetMatch;
-        row.classList.toggle("hidden", !visible);
-        return visible;
+        return districtMatch && sheetMatch;
       });
 
       const groupByDistrict =
         downloadForm.querySelector("[data-order-mode-value]")?.value === "district";
+      const search = filterPanel.querySelector("[data-po-search]");
+      const query = search?.value.trim().toLocaleLowerCase() ?? "";
+      const isNumericQuery = /^\d+$/.test(query);
+      const viewRows = baseRows.filter((row) => {
+        const matchesStatus = !statusFilter || row.dataset.status === statusFilter;
+        const delivery = row.dataset.delivery.toLocaleLowerCase();
+        const poRaw = row.querySelector("[data-po-raw]")?.dataset.poRaw ?? "";
+        const numberGroups = poRaw.match(/\d+/g) ?? [];
+        const poSuffix = numberGroups[numberGroups.length - 1] ?? "";
+        const matchesQuery =
+          !query ||
+          delivery.includes(query) ||
+          (isNumericQuery && poSuffix.includes(query));
+        return matchesStatus && matchesQuery;
+      });
+      const viewSet = new Set(viewRows);
+      rows.forEach((row) => row.classList.toggle("hidden", !viewSet.has(row)));
+
       const orderedRows = [...rows].sort((left, right) => {
         if (!groupByDistrict) return Number(left.dataset.index) - Number(right.dataset.index);
         const leftUnknown = left.dataset.districtKey === "__unknown_district__";
@@ -293,8 +399,60 @@
           Number(left.dataset.index) - Number(right.dataset.index)
         );
       });
-      orderedRows.forEach((row) => tbody.insertBefore(row, emptyRow));
-      if (emptyRow) emptyRow.classList.toggle("hidden", visibleRows.length > 0);
+      const visibleByDistrict = new Map();
+      viewRows.forEach((row) => {
+        visibleByDistrict.set(
+          row.dataset.districtKey,
+          (visibleByDistrict.get(row.dataset.districtKey) ?? 0) + 1,
+        );
+      });
+      downloadForm.querySelectorAll("[data-district-col]").forEach((column) => {
+        column.classList.toggle("hidden", groupByDistrict);
+      });
+      const headingFor = (districtKey, label) => {
+        if (!districtHeadings.has(districtKey)) {
+          const heading = document.createElement("tr");
+          heading.className = "bg-slate-50 text-xs font-semibold text-slate-700";
+          heading.dataset.districtHeading = districtKey;
+          const cell = document.createElement("th");
+          cell.colSpan =
+            Number(emptyRow?.firstElementChild?.colSpan ?? 7) - Number(groupByDistrict);
+          cell.scope = "rowgroup";
+          cell.className = "px-3 py-2 text-left";
+          heading.append(cell);
+          districtHeadings.set(districtKey, heading);
+        }
+        const heading = districtHeadings.get(districtKey);
+        const count = visibleByDistrict.get(districtKey) ?? 0;
+        const countTemplate =
+          count === 1
+            ? districtHeaderLabels.headerCountOne
+            : districtHeaderLabels.headerCountMany;
+        const countLabel = replaceTemplate(countTemplate ?? "", { COUNT: String(count) });
+        const downloaded = downloadedLabel(districtKey);
+        const marker = downloaded ? ` · ${downloaded}` : "";
+        heading.firstElementChild.textContent = `${label} · ${countLabel}${marker}`;
+        return heading;
+      };
+      districtHeadings.forEach((heading) => heading.remove());
+      orderedRows
+        .filter((row) => viewSet.has(row))
+        .forEach((row, index, orderedViewRows) => {
+          if (groupByDistrict) {
+            const previous = orderedViewRows[index - 1];
+            if (!previous || previous.dataset.districtKey !== row.dataset.districtKey) {
+              tbody.insertBefore(
+                headingFor(row.dataset.districtKey, row.dataset.districtLabel || unknownLabel),
+                emptyRow,
+              );
+            }
+          }
+          tbody.insertBefore(row, emptyRow);
+        });
+      orderedRows
+        .filter((row) => !viewSet.has(row))
+        .forEach((row) => tbody.insertBefore(row, emptyRow));
+      if (emptyRow) emptyRow.classList.toggle("hidden", viewRows.length > 0);
 
       const sheetCounts = new Map();
       rows
@@ -308,25 +466,35 @@
             (sheetCounts.get(row.dataset.districtKey) ?? 0) + 1,
           );
         });
+      const districtSearch = filterPanel.querySelector("[data-district-search]");
       districtTarget.querySelectorAll("[data-filter-option-row]").forEach((item) => {
         const count = item.querySelector("[data-option-count]");
         if (count) count.textContent = String(sheetCounts.get(item.dataset.filterOptionKey) ?? 0);
+        const optionText = item.querySelector("[data-option-text]");
+        const text = optionText?.textContent.toLocaleLowerCase() ?? "";
+        item.classList.toggle("hidden", !text.includes(districtSearch?.value.trim().toLocaleLowerCase() ?? ""));
+        const marker = item.querySelector("[data-downloaded-marker]");
+        const downloaded = downloadedLabel(item.dataset.filterOptionKey);
+        if (marker) {
+          marker.textContent = downloaded;
+          marker.classList.toggle("hidden", !downloaded);
+        }
       });
-
-      const search = filterPanel.querySelector("[data-district-search]");
-      const query = search?.value.trim().toLocaleLowerCase() ?? "";
-      districtTarget.querySelectorAll("[data-filter-option-row]").forEach((item) => {
-        const text = item.querySelector("[data-option-text]")?.textContent.toLocaleLowerCase() ?? "";
-        item.classList.toggle("hidden", !text.includes(query));
+      document.querySelectorAll("[data-status-filter]").forEach((button) => {
+        const selected = statusFilter
+          ? button.dataset.statusFilter === statusFilter
+          : button.dataset.statusFilter === "all";
+        button.setAttribute("aria-pressed", String(selected));
+        button.classList.toggle("border-slate-500", selected);
+        button.classList.toggle("font-semibold", selected);
       });
-      updateSummary(visibleRows, districtSelection, sheetSelection);
-      const missingChoice = visibleRows.some(
+      updateSummary(baseRows, viewRows, districtSelection, sheetSelection);
+      const missingChoice = baseRows.some(
         (row) =>
           row.dataset.status === "choose" &&
           !row.querySelector("select[name^='choice_']")?.value,
       );
-      const error = downloadForm.querySelector("[data-download-error]");
-      if (error) error.classList.toggle("hidden", !downloadAttempted || !missingChoice);
+      if (downloadError) downloadError.classList.toggle("hidden", !downloadAttempted || !missingChoice);
     };
 
     filterPanel.querySelectorAll("[data-filter-option]").forEach((checkbox) => {
@@ -341,12 +509,23 @@
       });
     });
     filterPanel.querySelector("[data-district-search]")?.addEventListener("input", applyFilters);
+    filterPanel.querySelector("[data-po-search]")?.addEventListener("input", applyFilters);
+    document.querySelectorAll("[data-status-filter]").forEach((button) => {
+      button.addEventListener("click", () => {
+        const nextFilter = button.dataset.statusFilter;
+        statusFilter = nextFilter === "all" || statusFilter === nextFilter ? null : nextFilter;
+        applyFilters();
+      });
+    });
     filterPanel.querySelector("[data-clear-filters]")?.addEventListener("click", () => {
       filterPanel.querySelectorAll("[data-filter-option]").forEach((option) => {
         option.checked = true;
       });
-      const search = filterPanel.querySelector("[data-district-search]");
-      if (search) search.value = "";
+      const districtSearch = filterPanel.querySelector("[data-district-search]");
+      const poSearch = filterPanel.querySelector("[data-po-search]");
+      if (districtSearch) districtSearch.value = "";
+      if (poSearch) poSearch.value = "";
+      statusFilter = null;
       applyFilters();
     });
 
@@ -374,23 +553,160 @@
       (input) => input.addEventListener("change", applyFilters),
     );
     downloadForm.querySelectorAll("select[name^='choice_']").forEach((select) => {
-      select.addEventListener("change", applyFilters);
+      select.addEventListener("change", () => {
+        if (select.value) {
+          const signature = Array.from(select.options)
+            .slice(1)
+            .map((option) => option.value)
+            .join("\u0000");
+          downloadForm.querySelectorAll("select[name^='choice_']").forEach((other) => {
+            if (other === select || other.value) return;
+            const otherSignature = Array.from(other.options)
+              .slice(1)
+              .map((option) => option.value)
+              .join("\u0000");
+            if (signature === otherSignature) {
+              other.value = select.value;
+              other.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+          });
+        }
+        applyFilters();
+      });
     });
+    rows.forEach((row) => {
+      const copyButton = row.querySelector("[data-copy-po]");
+      const feedback = row.querySelector("[data-copy-feedback]");
+      if (!copyButton || !feedback) return;
+      let feedbackTimer = 0;
+      copyButton.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(copyButton.dataset.copyValue);
+          feedback.textContent = labels.copiedLabel ?? "";
+          feedback.classList.remove("hidden");
+        } catch {
+          feedback.textContent = labels.copyErrorLabel ?? "";
+          feedback.classList.remove("hidden");
+        }
+        window.clearTimeout(feedbackTimer);
+        feedbackTimer = window.setTimeout(() => {
+          feedback.textContent = "";
+          feedback.classList.add("hidden");
+        }, 2000);
+      });
+    });
+
+    const markDownloadedDistricts = (includedRows) => {
+      const included = new Set(
+        includedRows
+          .filter((row) => row.dataset.status === "found" || row.dataset.status === "choose")
+          .map((row) => row.dataset.delivery),
+      );
+      const printableByDistrict = new Map();
+      rows.forEach((row) => {
+        if (row.dataset.status !== "found" && row.dataset.status !== "choose") return;
+        const deliveries = printableByDistrict.get(row.dataset.districtKey) ?? [];
+        deliveries.push(row.dataset.delivery);
+        printableByDistrict.set(row.dataset.districtKey, deliveries);
+      });
+      const next = { ...downloadedDistricts };
+      let marked = false;
+      printableByDistrict.forEach((deliveries, districtKey) => {
+        if (deliveries.length && deliveries.every((delivery) => included.has(delivery))) {
+          next[districtKey] = new Date().toISOString();
+          marked = true;
+        }
+      });
+      if (!marked) return;
+      try {
+        sessionStorage.setItem(storageKey, JSON.stringify(next));
+        downloadedDistricts = next;
+        applyFilters();
+      } catch {
+        showUiError(downloadForm.querySelector("[data-storage-error-label]")?.textContent.trim() ?? "");
+      }
+    };
+
     downloadForm.addEventListener("submit", (event) => {
+      event.preventDefault();
       downloadAttempted = true;
-      const missingChoice = rows.some(
+      const districtSelection = getSelection("district");
+      const sheetSelection = getSelection("sheet");
+      const baseRows = rows.filter((row) => {
+        const districtMatch =
+          !districtSelection.filtered || districtSelection.selected.has(row.dataset.districtKey);
+        const sheetMatch =
+          !sheetSelection.filtered || sheetSelection.selected.has(row.dataset.sheet);
+        return districtMatch && sheetMatch;
+      });
+      const missingChoice = baseRows.some(
         (row) =>
-          !row.classList.contains("hidden") &&
           row.dataset.status === "choose" &&
           !row.querySelector("select[name^='choice_']")?.value,
       );
-      const error = downloadForm.querySelector("[data-download-error]");
       if (missingChoice) {
-        event.preventDefault();
-        if (error) error.classList.remove("hidden");
-      } else if (error) {
-        error.classList.add("hidden");
+        const poSearch = filterPanel.querySelector("[data-po-search]");
+        if (statusFilter || poSearch?.value.trim()) {
+          statusFilter = null;
+          if (poSearch) poSearch.value = "";
+          applyFilters();
+        }
+        if (downloadError) {
+          downloadError.textContent = downloadError.dataset.defaultMessage;
+          downloadError.classList.remove("hidden");
+        }
+        return;
       }
+      if (downloadError) downloadError.classList.add("hidden");
+      if (downloadButton) {
+        downloadButton.disabled = true;
+        downloadButton.setAttribute("aria-busy", "true");
+      }
+      clearUiError();
+      const formData = new FormData(downloadForm);
+      fetch(downloadForm.action, {
+        method: "POST",
+        body: formData,
+        credentials: "same-origin",
+        headers: { Accept: "application/pdf" },
+      })
+        .then(async (response) => {
+          if (!response.ok) {
+            const detail = (await response.text()).trim();
+            throw new Error(detail || downloadError?.dataset.defaultMessage || "");
+          }
+          const blob = await response.blob();
+          if (!blob.type.includes("application/pdf")) {
+            throw new Error(downloadForm.querySelector("[data-download-error-label]")?.textContent.trim() ?? "");
+          }
+          const disposition = response.headers.get("Content-Disposition") ?? "";
+          const filename = disposition.match(/filename="([^"]+)"/i)?.[1];
+          if (!filename) {
+            throw new Error(downloadForm.querySelector("[data-download-error-label]")?.textContent.trim() ?? "");
+          }
+          const objectUrl = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = objectUrl;
+          link.download = filename;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+          markDownloadedDistricts(baseRows);
+        })
+        .catch((error) => {
+          showUiError(
+            error instanceof Error && error.message
+              ? error.message
+              : downloadForm.querySelector("[data-download-error-label]")?.textContent.trim() ?? "",
+          );
+        })
+        .finally(() => {
+          if (downloadButton) {
+            downloadButton.disabled = false;
+            downloadButton.removeAttribute("aria-busy");
+          }
+        });
     });
 
     applyFilters();
