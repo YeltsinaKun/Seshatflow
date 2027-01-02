@@ -92,6 +92,15 @@ msgstr "Tối"
 msgid "Delete all imports"
 msgstr "Xóa toàn bộ lần nhập"
 
+msgid "Delete import %(filename)s"
+msgstr "Xóa lần nhập %(filename)s"
+
+msgid "Delete %(filename)s (delivery date: %(delivery_date)s, imported at: %(imported_at)s)? This cannot be undone."
+msgstr "Xóa %(filename)s (ngày giao: %(delivery_date)s, nhập lúc: %(imported_at)s)? Thao tác này không thể hoàn tác."
+
+msgid "Actions"
+msgstr "Thao tác"
+
 msgid "Delivery"
 msgstr "Delivery"
 
@@ -272,6 +281,9 @@ msgstr "Không có dòng dữ liệu để xem trước."
 msgid "No imports yet"
 msgstr "Chưa có lần nhập nào"
 
+msgid "This import no longer exists."
+msgstr "Lần nhập này không còn tồn tại."
+
 msgid "No shipment rows in this batch"
 msgstr "Lần nhập này không có dòng đơn hàng"
 
@@ -370,6 +382,9 @@ msgstr "Xem lại các đơn hàng mẫu và cập nhật trong không gian vậ
 
 msgid "Review saved shipment data by delivery date."
 msgstr "Xem dữ liệu đơn hàng đã lưu theo ngày giao."
+
+msgid "Review saved shipment data by delivery date"
+msgstr "Xem lại dữ liệu đơn đã lưu theo ngày giao"
 
 msgid "Row %(row)s:"
 msgstr "Dòng %(row)s:"
@@ -473,6 +488,66 @@ msgstr "Tệp lớn hơn giới hạn 10 MB."
 msgid "The folder path is invalid (it cannot contain '..')."
 msgstr "Đường dẫn thư mục không hợp lệ (không được chứa '..')."
 
+msgid "By order file"
+msgstr "Theo thứ tự file đơn"
+
+msgid "Choose a file for each visible delivery before downloading."
+msgstr "Hãy chọn file cho từng Delivery đang lọc trước khi tải."
+
+msgid "Clear filters"
+msgstr "Xóa lọc"
+
+msgid "District"
+msgstr "Quận"
+
+msgid "Download PDF"
+msgstr "Tải PDF"
+
+msgid "Deliveries missing PO"
+msgstr "Delivery thiếu PO"
+
+msgid "Export PDF"
+msgstr "Xuất PDF"
+
+msgid "Filters"
+msgstr "Bộ lọc"
+
+msgid "Group by district"
+msgstr "Gom theo quận"
+
+msgid "Insert a divider page between districts"
+msgstr "Chèn trang ngăn giữa các quận"
+
+msgid "Invalid PDF order."
+msgstr "Kiểu thứ tự PDF không hợp lệ."
+
+msgid "Missing PO"
+msgstr "Delivery thiếu PO"
+
+msgid "No deliveries match these filters."
+msgstr "Không có Delivery khớp bộ lọc."
+
+msgid "No PO pages are available for the selected deliveries."
+msgstr "Không có trang PO để tải cho các Delivery đã chọn."
+
+msgid "Order"
+msgstr "Thứ tự"
+
+msgid "PDF order"
+msgstr "Thứ tự PDF"
+
+msgid "PO summary"
+msgstr "Tóm tắt PO"
+
+msgid "Search districts"
+msgstr "Tìm quận"
+
+msgid "Select all"
+msgstr "Chọn tất cả"
+
+msgid "Unclear district"
+msgstr "Chưa rõ quận"
+
 msgid "The selected file must use the .xlsx extension."
 msgstr "Tệp đã chọn phải có phần mở rộng .xlsx."
 
@@ -548,6 +623,9 @@ msgstr "Dòng hợp lệ"
 msgid "Validate and preview a warehouse shipment workbook before processing."
 msgstr "Kiểm tra và xem trước workbook đơn hàng kho trước khi xử lý."
 
+msgid "Validate and preview a warehouse shipment workbook before processing"
+msgstr "Kiểm tra và xem trước tệp đơn kho trước khi xử lý"
+
 msgid "Validating workbook…"
 msgstr "Đang kiểm tra workbook…"
 
@@ -559,6 +637,9 @@ msgstr "Kết quả kiểm tra"
 
 msgid "Validation results will appear here."
 msgstr "Kết quả kiểm tra sẽ hiển thị tại đây."
+
+msgid "Validation results will appear here"
+msgstr "Kết quả kiểm tra sẽ hiện ở đây"
 
 msgid "Vietnamese"
 msgstr "Tiếng Việt"
@@ -596,6 +677,12 @@ msgstr "và %(count)s mục khác"
 msgid "— Choose a file —"
 msgstr "— Chọn tệp —"
 
+msgid "Choose file"
+msgstr "Chọn tệp"
+
+msgid "No file selected"
+msgstr "Không có tệp nào được chọn"
+
 msgid "The username or password is incorrect. Please try again."
 msgstr "Tên đăng nhập hoặc mật khẩu không đúng. Vui lòng thử lại."
 
@@ -613,3 +700,78 @@ msgstr "Giao diện sáng"
 
 msgid "Dark theme"
 msgstr "Giao diện tối"
+
+msgid "Xin sale"
+msgstr "Xin sale"
+
+msgid "Xử lý tay"
+msgstr "Xử lý tay"
+
+msgid "Chỉ lấy %(matched)s của %(total)s trang"
+msgstr "Chỉ lấy %(matched)s của %(total)s trang"
+
+msgid "Print Documents"
+msgstr "In chứng từ"
+
+msgid "Upload the processed shipment workbook, enter the PO and BB folders, then find and merge PO and BB documents in shipment order."
+msgstr "Tải lên tệp đơn đã xử lý, nhập thư mục PO và BB, sau đó tìm và gộp PO và BB theo thứ tự đơn hàng."
+
+msgid "Upload the processed shipment workbook, enter the PO and BB folders, then find and merge PO and BB documents in shipment order"
+msgstr "Tải lên tệp đơn đã xử lý, nhập thư mục PO và BB, sau đó tìm và gộp PO và BB theo thứ tự đơn hàng"
+
+msgid "BB folder path for this delivery date"
+msgstr "Đường dẫn thư mục BB cho ngày giao này"
+
+msgid "Example: D:\BB\19.12"
+msgstr "Ví dụ: D:\BB\19.12"
+
+msgid "Find PO and BB"
+msgstr "Tìm PO và BB"
+
+msgid "Rescan BB folder"
+msgstr "Quét lại thư mục BB"
+
+msgid "BB detail"
+msgstr "Chi tiết BB"
+
+msgid "BB files"
+msgstr "Tệp BB"
+
+msgid "BB file"
+msgstr "Tệp BB"
+
+msgid "Warning"
+msgstr "Cảnh báo"
+
+msgid "Not scanned"
+msgstr "Chưa quét"
+
+msgid "Unrecognized"
+msgstr "Không nhận ra"
+
+msgid "Street"
+msgstr "Đường"
+
+msgid "BB"
+msgstr "BB"
+
+msgid "Missing"
+msgstr "Thiếu"
+
+msgid "Duplicate"
+msgstr "Trùng"
+
+msgid "Not yet"
+msgstr "Chưa dò"
+
+msgid "Đã có BB? Tìm local"
+msgstr "Đã có BB? Tìm local"
+
+msgid "Duyệt…"
+msgstr "Duyệt…"
+
+msgid "Đang đọc PDF, lần đầu có thể lâu…"
+msgstr "Đang đọc PDF, lần đầu có thể lâu…"
+
+msgid "Không kết nối được máy chủ hoặc mất kết nối. Vui lòng thử lại."
+msgstr "Không kết nối được máy chủ hoặc mất kết nối. Vui lòng thử lại."

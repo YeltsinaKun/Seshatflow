@@ -1,93 +1,143 @@
 {% extends "base.html" %}
 {% load i18n static %}
-{% block title %}{% trans "Print PO" %} — Docs Hub{% endblock %}
+{% block title %}{% trans "Print Documents" %} · {% trans "Documents" %} · Seshatflow{% endblock %}
+{% block page_interface_header %}{% endblock %}
 
 {% block content %}
-<main class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-  <header class="mb-6 flex flex-col gap-1">
-    <img src="{% static 'images/docshub-03-mono-black.svg' %}" alt="Docs Hub" class="mb-3 h-10 w-auto self-start object-contain">
-    <h1 class="text-xl font-semibold text-slate-900">{% trans "Print PO" %}</h1>
-    <p class="text-sm text-slate-600">
-      {% trans "Find and merge red PO deliveries from the processed shipment workbook into one PDF in shipment order." %}
-    </p>
+<main class="mx-auto w-full max-w-none px-4 py-6 sm:px-6 lg:px-8" aria-labelledby="page-title">
+  <header class="mb-6 flex items-start justify-between gap-4">
+    <div class="min-w-0">
+      <h1 id="page-title" class="text-2xl font-semibold text-slate-900">{% trans "Print Documents" %}</h1>
+      <p class="mt-2 text-sm text-slate-600" data-fluid-readable>
+        {% trans "Upload the processed shipment workbook, enter the PO and BB folders, then find and merge PO and BB documents in shipment order" %}
+      </p>
+    </div>
+    <div class="shrink-0">
+      {% include "partials/interface_preferences.html" %}
+    </div>
   </header>
 
-  <section class="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+  <section class="mb-6 rounded-xl border border-slate-200 bg-white p-5">
     <form
       method="post"
       enctype="multipart/form-data"
       action="{% url 'documents:print_po' %}"
       hx-post="{% url 'documents:print_po' %}"
-      hx-target="#print-po-results"
+      hx-target="#print-documents-results"
       hx-swap="innerHTML"
       hx-encoding="multipart/form-data"
+      hx-disabled-elt="#find-po-btn, #rescan-bb-btn"
       class="grid grid-cols-1 gap-4 md:grid-cols-2"
     >
       {% csrf_token %}
+      <input type="hidden" name="export_duplex" value="{% if duplex %}on{% else %}off{% endif %}" data-export-state="duplex">
+      <input type="hidden" name="export_placeholder" value="{% if include_placeholder %}on{% else %}off{% endif %}" data-export-state="placeholder">
+      <input type="hidden" name="export_order_mode" value="{{ order_mode }}" data-export-state="order-mode">
+      <input type="hidden" name="export_district_separators" value="{% if insert_district_separators %}on{% else %}off{% endif %}" data-export-state="district-separators">
+      <div id="print-po-htmx-error" class="hidden mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800" role="alert" data-error-msg="{% trans "Không kết nối được máy chủ hoặc mất kết nối. Vui lòng thử lại." %}"></div>
       <div class="flex flex-col gap-1.5">
-        <label for="order_file" class="text-sm font-medium text-slate-700">
+        <span class="text-sm font-medium text-slate-700">
           {% trans "Processed shipment workbook (.xlsx)" %}
-        </label>
-        <input
-          id="order_file"
-          name="order_file"
-          type="file"
-          accept=".xlsx"
-          class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-xs file:font-medium file:text-slate-700 hover:file:bg-slate-200"
-        >
+        </span>
+        {% include "documents/partials/file_picker.html" with field_id="order_file" field_name="order_file" accept=".xlsx" %}
         {% if excel_name %}
           <p class="text-xs text-slate-500">{% trans "Using:" %} <span class="font-medium text-slate-700">{{ excel_name }}</span></p>
         {% endif %}
       </div>
 
-      <div class="flex flex-col gap-1.5">
+      <div class="flex flex-col gap-2">
         <label for="folder_path" class="text-sm font-medium text-slate-700">
           {% trans "PO folder path for this delivery date" %}
         </label>
-        <input
-          id="folder_path"
-          name="folder_path"
-          type="text"
-          value="{{ folder_path }}"
-          placeholder="{% trans 'Example: D:\PO\19.12' %}"
-          required
-          class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-light"
-        >
+        <div class="flex items-center gap-2">
+          <input
+            id="folder_path"
+            name="folder_path"
+            type="text"
+            value="{{ folder_path }}"
+            placeholder="{% trans 'Example: D:\PO\19.12' %}"
+            required
+            class="field min-w-0 flex-1"
+          >
+          <button
+            type="button"
+            data-browse-folder="folder_path"
+            data-browse-url="{% url 'documents:print_po_browse_folder' %}"
+            class="btn btn-secondary shrink-0"
+          >
+            {% trans "Duyệt…" %}
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2 md:col-span-2 lg:col-span-1 {% if not bb_enabled %}hidden{% endif %}" id="bb-folder-row">
+        <label for="bb_folder_path" class="text-sm font-medium text-slate-700">
+          {% trans "BB folder path for this delivery date" %}
+        </label>
+        <div class="flex items-center gap-2">
+          <input
+            id="bb_folder_path"
+            name="bb_folder_path"
+            type="text"
+            value="{{ bb_folder_path }}"
+            placeholder="{% trans 'Example: D:\BB\19.12' %}"
+            class="field min-w-0 flex-1"
+          >
+          <button
+            type="button"
+            data-browse-folder="bb_folder_path"
+            data-browse-url="{% url 'documents:print_po_browse_folder' %}"
+            class="btn btn-secondary shrink-0"
+          >
+            {% trans "Duyệt…" %}
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2 md:col-span-2 lg:col-span-1">
+        <label class="inline-flex items-center gap-2 text-sm text-slate-700">
+          <input
+            id="bb-toggle"
+            type="checkbox"
+            name="bb_enabled"
+            {% if bb_enabled %}checked{% endif %}
+            class="checkbox"
+          >
+          {% trans "Đã có BB? Tìm local" %}
+        </label>
       </div>
 
       <div class="flex flex-wrap items-center gap-6 md:col-span-2">
-        <label class="inline-flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            name="duplex"
-            {% if duplex %}checked{% endif %}
-            class="size-4 rounded border-slate-300 text-primary focus:ring-primary-light"
-          >
-          {% trans "Print double-sided (insert a blank page after odd-page POs)" %}
-        </label>
-
-        <label class="inline-flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            name="include_placeholder"
-            {% if include_placeholder %}checked{% endif %}
-            class="size-4 rounded border-slate-300 text-primary focus:ring-primary-light"
-          >
-          {% trans "Insert a MISSING PO marker page" %}
-        </label>
+        <button
+          id="find-po-btn"
+          type="submit"
+          name="action"
+          value="find"
+          class="btn {% if report_po %}btn-secondary{% else %}btn-primary{% endif %} ml-auto"
+        >
+          {% trans "Find PO and BB" %}
+        </button>
 
         <button
+          id="rescan-bb-btn"
           type="submit"
-          class="ml-auto inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-light"
+          name="action"
+          value="rescan_bb"
+          class="btn btn-secondary {% if not bb_enabled %}hidden{% endif %}"
         >
-          {% trans "Find POs" %}
+          {% trans "Rescan BB folder" %}
         </button>
       </div>
     </form>
   </section>
 
-  <div id="print-po-results">
+  <div id="print-po-skeleton" class="hidden" aria-hidden="true">
+    {% include "documents/partials/po_print_skeleton.html" %}
+  </div>
+  <div id="print-documents-results">
     {% include "documents/partials/po_print_results.html" %}
   </div>
+  <script src="{% static 'js/file-picker.js' %}" defer></script>
+  <script src="{% static 'js/print-documents.js' %}" defer></script>
 </main>
 {% endblock %}

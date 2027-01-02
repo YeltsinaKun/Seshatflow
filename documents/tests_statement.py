@@ -339,7 +339,8 @@ class ShipmentStatementViewTests(ShipmentStatementTestData, TestCase):
             {"date": "2026-05-12"},
             HTTP_HX_REQUEST="true",
         )
-        self.assertContains(no_files, 'id="statement-batch-control" hx-swap-oob="outerHTML"')
+        self.assertContains(no_files, 'id="statement-batch-control"')
+        self.assertContains(no_files, 'hx-swap-oob="outerHTML"')
         self.assertNotContains(no_files, "View recent file import")
         self.assertNotContains(no_files, '<select id="statement-batch"')
 
@@ -364,9 +365,14 @@ class ShipmentStatementViewTests(ShipmentStatementTestData, TestCase):
 
         page = self.client.get(self.url, {"date": self.statement_date.isoformat()})
         self.assertContains(page, '<select id="statement-batch" name="batch"')
+        self.assertContains(page, 'class="field select')
+        self.assertNotContains(page, 'class="field select block')
         self.assertContains(page, "Latest import")
         self.assertContains(page, "first-file.xlsx")
         self.assertContains(page, "second-file.xlsx")
+        self.assertContains(page, "data-export-sheet-name")
+        self.assertContains(page, "Export this sheet")
+        self.assertContains(page, "&amp;sheet=0")
         self.assertNotContains(page, "private-file.xlsx")
 
         selected = self.client.get(
@@ -444,6 +450,11 @@ class ShipmentStatementViewTests(ShipmentStatementTestData, TestCase):
             [820010, 820009],
         )
         self.assertContains(response, 'id="statement-sort-control" hx-swap-oob="outerHTML"')
+        self.assertContains(
+            response,
+            '<select id="statement-sort" name="sort" form="statement-filter-form" '
+            'class="field select w-full">',
+        )
         self.assertContains(response, 'value="desc" selected')
         self.assertNotContains(response, "M12 5v14m-7-7 7 7 7-7")
         self.assertNotContains(response, "M12 19V5m-7 7 7-7 7 7")

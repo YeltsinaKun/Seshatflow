@@ -11,11 +11,11 @@ Các mục đánh dấu **(chờ xác nhận)** là mặc định tạm thời, 
 - Mọi view yêu cầu đăng nhập.
 - Không dùng `|safe` hay `mark_safe` với dữ liệu người dùng.
 - Xuất Excel: ô văn bản bắt đầu bằng `=`, `+`, `-`, `@` phải được vô hiệu hóa công thức.
-- Giữ bảng màu và font Inter của prototype; dùng class Tailwind tương đương.
+- Dùng font Be Vietnam Pro cho UI; Lora 600 cho H1 và tiêu đề khối lớn; Inter chỉ cho ô số/mã với `tabular-nums`. Chi tiết và cỡ chữ responsive ở `docs/design-system.md`.
 
 ## 2. Responsive và kiểm tra giao diện
 
-- Cỡ màn hình cần kiểm tra: 1920, 1366, 1280, 1024 và 390 px. Tại 1366 px, kiểm tra thêm Windows scaling 125% và 150%.
+- Cỡ màn hình cần kiểm tra: 911, 1093, 1366, 1536, 1920 px. Chụp một ảnh ở 1093 px.
 - Trang không được cuộn ngang. Bảng rộng đặt trong khung có cuộn ngang riêng.
 - Dưới 1024 px, sidebar ẩn hoặc thu gọn. Dưới 768 px, drawer chiếm toàn bộ chiều rộng.
 - Cột bảng có chiều rộng tối thiểu. Số tiền, mã đơn, ngày và badge không xuống dòng (`whitespace-nowrap`). Tên khách hàng và địa điểm có thể cắt bằng dấu ba chấm, kèm tooltip đầy đủ.
@@ -70,5 +70,5 @@ Các mục đánh dấu **(chờ xác nhận)** là mặc định tạm thời, 
 
 **Kiểm tra khi sửa sidebar**
 - Test: nhãn có mặt, mục đang mở có aria-current, nhóm cha mở sẵn ở trang con, mục "Sắp có" không còn trùng với tính năng thật.
-- Kiểm tra bằng mắt ở 1366 và 390 px, lưu ảnh 1920/1366/390 vào docs/screenshots/<tên-màn>/ như quy định ở mục responsive.
+- Kiểm tra bằng mắt ở 911/1093/1366/1536/1920 px, lưu ảnh 1093 px vào `docs/screenshots/<tên-màn>/` như quy định ở mục responsive.
 - Không thêm thư viện JS cho việc mở/thu gọn.

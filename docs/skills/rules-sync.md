@@ -9,7 +9,7 @@ File Excel quy tắc mà chủ dự án tải lên chat (hiện là `QUY_TRÌNH_
 1. Xem cấu trúc trước (tên sheet, tiêu đề, ô gộp). Chỉ đọc đủ để hiểu.
 2. Với mỗi dòng khách: tách tên thành alias theo dấu `=` (ví dụ `MESA=TXC=TEXAS`). Từ cột CHỨNG TỪ MANG ĐI chỉ lấy **có hay không** PO và BB, không lấy số lượng.
 3. Ghi `rules/customers.yml` theo định dạng trong `rules/README.md`. Tên đầu tiên là tên chuẩn; các tên còn lại là alias.
-4. Giữ các alias bổ sung đã chốt trong `documents-po-bb-spec.md` §3 và các quyết định đặc biệt §5 (Hachiban chỉ BB, Mega không tô).
+4. Giữ các alias bổ sung đã chốt trong `documents-po-bb-spec.md` §3 và các quyết định đặc biệt §5 (Hachiban chỉ BB, Mega tô chữ đỏ như PO: `color_as: po`).
 5. Không đoán. Dòng nào không hiểu thì **không đưa vào YAML**, liệt kê ở mục "Dòng không hiểu".
 6. So với `rules/customers.yml` hiện có (nếu có) để ra thay đổi.
 

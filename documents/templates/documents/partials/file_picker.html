@@ -1,0 +1,18 @@
+{% load i18n %}
+<div class="file-picker" data-file-picker>
+  <input
+    id="{{ field_id }}"
+    name="{{ field_name }}"
+    type="file"
+    accept="{{ accept }}"
+    class="sr-only file-picker__input"
+    data-file-picker-input
+  >
+  <label class="btn btn-primary file-picker__button px-3" for="{{ field_id }}">{% trans "Choose file" %}</label>
+  <span
+    class="file-picker__name"
+    data-file-picker-name
+    data-empty-text="{% trans 'No file selected' %}"
+    title=""
+  >{% trans "No file selected" %}</span>
+</div>

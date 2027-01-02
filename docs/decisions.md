@@ -53,3 +53,43 @@ Ngoại lệ do chủ dự án chốt: tên có chữ `SATRA` là Satra, kể c�
 ## D-015 (2026-12-22) Ngày giao theo giờ Saigon, tên dùng đúng ngày giao
 Ngày mặc định khi mở Import tính theo giờ `Asia/Ho_Chi_Minh`: trước 12:00 là ngày lịch hiện tại, từ 12:00 trở đi là ngày kế tiếp. Người dùng vẫn được sửa tay. Sau khi lưu, `statement_date` là ngày giao duy nhất cho web, ô NGÀY, tên sheet và tên file; không cộng ngày thêm khi export. Thay quy tắc ngày đặt tên trong `documents-statement-spec.md` §Ngày.
 Lý do: các đơn nhập tối trước ngày giao và sau nửa đêm cùng buổi sáng cần cùng `statement_date`; cộng thêm ngày ở export khiến tên HCM/MK dễ lệch.
+
+## D-016 (2026-12-29) Trang In chứng từ gộp PO + BB (phiếu 011)
+Giữ URL cũ `/documents/shipment/print-po/`. Thêm ô nhập folder BB và nút "Quét lại BB". Bảng hiển thị gộp PO và BB theo từng Delivery (cột STT, sheet, Delivery, khách, Street, số PO, PO, BB) với thanh tóm tắt. Delivery là link e-invoice `https://einvoice.coca-cola.com.vn/tra-cuu-hoa-don/#delivery=<số>`, mở tab mới và copy số. BB hiển thị tên file, thiếu để trống, trùng cảnh báo, liệt kê file không đọc được. Chỉ xuất PDF ghép PO (không xuất PDF ghép BB), không đổi schema, không thêm thư viện, không đụng extension hay captcha. Bỏ số 0 đầu và so trọn cụm số chỉ áp dụng khi tìm trong nội dung PDF, không đổi cách dò tên file. File không có Delivery đỏ hoặc vàng thì từ chối. Giữ chức năng tải PDF PO ghép và chọn khi nhiều ứng viên.
+Quy tắc PO: AEON dò nội dung từng trang (chỉ lấy trang khớp + cảnh báo); khách khác dò tên file rồi mới dò nội dung; toàn bộ cụm số, bỏ số 0 đầu, so trọn cụm, không khớp một phần; Vin giữ nguyên; Vin/JMart/Pizza 4P's/San Hà không thấy → "Xin sale"; khác → "Xử lý tay"; Mega → "PGH"; dòng chỉ vàng không dò PO, không vào PDF PO ghép. Dùng chung module đọc text PDF có cache theo (đường dẫn, thời điểm sửa file) tại documents/services/pdf_text.py.
+
+## D-017 (2026-12-30) Đọc Delivery từ mọi sheet visible (phiếu 011)
+`read_colored_deliveries` không lọc theo tên sheet HCM/MK nữa. Đọc mọi sheet đang hiện (`sheet_state == "visible"`) có cột Delivery ở dòng 1, theo thứ tự sheet trong file, deduplicate mã Delivery. Tên sheet có thể bất kỳ (ví dụ "29.12", "29.12MK"). Không sheet nào có cột Delivery → báo "Không tìm thấy cột Delivery". Có cột Delivery nhưng không ô nào tô màu đỏ/vàng → báo "File chưa tô màu". Thay cho quy tắc trước chỉ đọc sheet HCM và MK.
+
+## D-018 (2026-12-30) Nút gạt "Đã có BB? Tìm local" mặc định TẮT (phiếu 011)
+Thêm checkbox "Đã có BB? Tìm local" trên trang In chứng từ, mặc định tắt, nhớ lựa chọn vào session. Tắt: ẩn ô nhập folder BB, không đọc PDF BB, cột BB để trống ("—"), trạng thái hàng là "Chưa dò". Bật: hiện ô folder BB và quét BB như trước. Chỉ có một trong hai folder PO/BB thì dò phần đó. Thay cho quy tắc trước luôn đọc BB khi có folder BB.
+
+## D-019 (2026-12-30) Bỏ luật ưu tiên cụm từ 7 số khi dò PO
+Trong `documents-po-print-spec.md` §6, bỏ luật "ưu tiên ứng viên có cụm khớp dài từ 7 số". Nếu nhiều file cùng khớp khóa PO → status "Cần chọn", hiện danh sách để người dùng chọn.
+Lý do: code `match_other_pdf_by_key` trong `documents/services/po_print.py` không có luật ưu tiên cụm từ 7 số, chỉ lấy cluster dài nhất; spec phải khớp code.
+
+## D-020 (2026-12-30) Quản lý công việc bằng docs/tasks/, không dùng GitHub Issues
+Công việc cho repo này quản lý bằng `docs/tasks/NNN-*.md`, theo `docs/skills/task-brief.md`. Không dùng GitHub Issues, không dùng nhãn triage. Xem `docs/agents/issue-tracker.md`.
+
+## D-021 (2026-12-30) Nút giao diện trên hàng tiêu đề trang In chứng từ
+Trang In chứng từ (`/documents/shipment/print-po/`) bỏ dải trên cùng `data-interface-header` (nút ngôn ngữ + sáng/tối) và đưa hai nút đó vào cùng hàng với tiêu đề "Print Documents", canh phải thẳng mép khung nội dung. Áp dụng qua block `page_interface_header` trong `templates/base.html`; trang print-po override block bằng rỗng và include `partials/interface_preferences.html` trong hàng tiêu đề. Các trang khác giữ nguyên. Không chép lại component nút. Menu ngôn ngữ (`absolute right-0`) mở sang trái, không bị che hay tràn màn hình.
+
+## D-022 (2026-12-31) Gọn trang In chứng từ, không chiếm diện tích cho cảnh báo đọc file
+Bỏ cảnh báo danh sách file PDF đọc lỗi và danh sách `.zip` khỏi trang In chứng từ. Thay phần "liệt kê file không đọc được" của D-016: PDF không đọc được hoặc trang đọc lỗi không tạo cảnh báo/danh sách riêng; phần kết quả và trạng thái dòng vẫn xử lý bình thường. `.zip` trong folder PO/BB bị bỏ qua, không liệt kê để giải nén trên trang.
+Lý do: danh sách cảnh báo chiếm diện tích, làm giao diện dài và che khuất các thao tác chính.
+
+## D-023 (2026-12-31) Theme Lapis và Giấy cói thay D-010
+Light dùng nền giấy cói và primary Lapis; Dark và System tối dùng bảng màu Lapis tối đã chốt trong phiếu 012. Primary-light làm nền hover/mục đang chọn; focus dùng primary để giữ tương phản. Vàng kim chỉ dành cho viền trang trí mảnh và logo; màu trạng thái nghiệp vụ giữ nguyên. Chữ trên nút primary Dark dùng `#0F1420`.
+Lý do: thay nhận diện cam cũ bằng bảng màu đã chốt, đồng thời giữ màu theo vai trò và bảo đảm tương phản cho thao tác.
+
+## D-024 (2026-12-31) Typography tự host và cỡ chữ theo viewport
+Be Vietnam Pro dùng cho UI; Lora 600 cho tiêu đề lớn; Inter chỉ cho ô số/mã có `tabular-nums`. Tự host các subset latin, latin-ext, vietnamese. Body/bảng dùng 13 px dưới 2200 px CSS và 14 px từ 2200 px; H1 lần lượt 24/28 px.
+Lý do: hiển thị tiếng Việt ổn định, số thẳng hàng, không phụ thuộc CDN và thích ứng với độ rộng CSS.
+
+## D-025 (2027-01-01) Xóa đợt Active không khôi phục đợt Replaced
+Khi xóa một đợt Active, các đợt Replaced trước đó vẫn giữ trạng thái Replaced; không tự kích hoạt lại.
+Lý do: lịch sử thay thế phản ánh trạng thái tại thời điểm nhập, và việc xóa không phải là thao tác hoàn tác.
+
+## D-026 (2027-01-01) PDF PO có hai thứ tự
+PDF PO có hai thứ tự: theo file đơn (mặc định) hoặc gom theo quận. Thứ tự quận được xác định từ file đơn, không đổi theo bộ lọc; quận chưa rõ đứng cuối.
+Lý do: nhân viên có thể in theo luồng đơn hiện tại hoặc gom chứng từ theo tuyến quận.

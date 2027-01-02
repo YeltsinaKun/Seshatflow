@@ -3,7 +3,7 @@
 Trạng thái: nháp
 Người viết: Claude, ngày: 2026-12-22
 
-Điều kiện trước: chủ dự án đã sửa `documents-po-bb-spec.md` §3, §5, §8 theo `APPLY.md`. Coder không tự sửa các mục đó.
+Điều kiện trước: chủ dự án đã sửa `documents-po-bb-spec.md` §3, §5, §8. Coder không tự sửa các mục đó.
 
 ## Mục tiêu
 Nhận file đơn thô, tô màu cột Delivery theo PO/BB của từng khách, xuất file đã tô và báo cáo. Quy tắc theo khách đọc từ `rules/customers.yml`, không viết cứng trong code và không gọi AI lúc xử lý.

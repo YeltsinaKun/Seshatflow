@@ -1,9 +1,10 @@
+from django.conf import settings
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 from django.views.i18n import JavaScriptCatalog
 
-from core.views import LoginView
+from core.views import LoginView, components_showcase
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -21,3 +22,6 @@ urlpatterns = [
     path("documents/", include("documents.urls")),
     path("", include("core.urls")),
 ]
+
+if settings.DEBUG:
+    urlpatterns.append(path("dev/components/", components_showcase, name="dev_components"))

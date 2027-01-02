@@ -24,6 +24,9 @@
 
   root.dataset.theme = themeMode;
   updateThemeToggle();
+  if (themeGroup) {
+    requestAnimationFrame(() => themeGroup.classList.add("is-ready"));
+  }
 
   themeButtons.forEach((button) => {
     button.addEventListener("click", () => {

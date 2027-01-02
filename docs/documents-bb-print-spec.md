@@ -6,7 +6,7 @@ Trạng thái: bản nháp. Các mục đánh dấu **(chờ xác nhận)** dùn
 Với mọi Delivery **nền vàng** trong đơn chuẩn đã tô màu (gồm cả chữ đỏ nền vàng), giúp người dùng lấy đủ BB và xuất một file PDF theo đúng thứ tự từ trên xuống của file đơn, mỗi BB **3 bản**, để in 1 mặt.
 
 ## 2. Giới hạn bắt buộc
-- App **không tự tra cổng e-invoice** (`einvoice.coca-cola.com.vn`). Cổng có mã bảo mật, và `AGENTS.md` cấm đưa thông tin đăng nhập vào repo.
+- App **không tự tra cổng e-invoice** (`einvoice.coca-cola.com.vn`). Cổng có captcha, nên chưa tự động tra trong phiên này; `AGENTS.md` cấm đưa thông tin đăng nhập vào repo.
 - Người dùng tự tra cứu, nhập mã bảo mật và tải BB về folder `BB`. App chỉ **đọc** folder này, không đổi tên, không di chuyển, không ghi.
 
 ## 3. Đầu vào
@@ -42,6 +42,7 @@ Mẫu thật: `168185_1_K26TGA_BBGH.pdf`, một trang A4, tạo bởi HiQPdf, **
 ## 7. Ngoài phạm vi
 - Tự tra cổng, tự tải BB, đổi tên hoặc di chuyển file BB.
 - OCR cho BB quét ảnh.
+- **Làm sau:** xuất PDF BB 3 bản. Chưa làm trong phiên này.
 
 ## 8. Kiểm thử tối thiểu (PDF tạo trong test case, không dùng BB thật)
 - PDF giả có dòng `Số giao nhận: <10 số>`: nhận đúng Delivery dù tên file chứa số khác.

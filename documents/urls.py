@@ -16,8 +16,18 @@ urlpatterns = [
         import_views.shipment_import_clear_history,
         name="shipment_import_clear_history",
     ),
+    path(
+        "shipment/import/<int:batch_id>/delete/",
+        import_views.shipment_import_delete,
+        name="shipment_import_delete",
+    ),
     path("shipment/print-po/", po_print_views.print_po, name="print_po"),
     path("shipment/print-po/download/", po_print_views.print_po_download, name="print_po_download"),
+    path(
+        "shipment/print-po/browse-folder/",
+        po_print_views.print_po_browse_folder,
+        name="print_po_browse_folder",
+    ),
     path("shipment/statement/", statement_views.shipment_statement, name="shipment_statement"),
     path(
         "shipment/statement/export/",

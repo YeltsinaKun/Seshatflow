@@ -32,10 +32,10 @@ body::-webkit-scrollbar-corner { background: transparent; }
 #app-main { transition: padding-left 200ms ease; }
 @media (min-width: 1921px) {
   [data-fluid-content="import"] {
-    max-width: min(90rem, calc(25vw + 72rem - 480px));
+    max-width: none;
   }
   [data-fluid-content="statement"] {
-    max-width: min(110rem, calc(100vw - 2rem));
+    max-width: none;
   }
   [data-fluid-content="placeholder"] {
     max-width: min(82rem, calc(25vw + 64rem - 480px));
@@ -78,7 +78,7 @@ html.sidebar-collapsed .sidebar-logo-icon { display: block; }
 .sidebar-section-title { margin-bottom: 0.5rem; padding-inline: 0.75rem; color: var(--color-slate-500); font-size: 0.625rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
 .sidebar-icon { width: 1rem; height: 1rem; flex: none; }
 .sidebar-focusable:focus { outline: none; }
-.sidebar-focusable:focus-visible { border-radius: 0.5rem; outline: 0.125rem solid color-mix(in srgb, var(--color-primary) 35%, white); outline-offset: 0.125rem; }
+.sidebar-focusable:focus-visible { border-radius: 0.5rem; outline: 0.125rem solid var(--color-primary); outline-offset: 0.125rem; }
 .sidebar-avatar-wrap { position: relative; display: inline-flex; flex: none; }
 .sidebar-avatar-tooltip {
   position: fixed;

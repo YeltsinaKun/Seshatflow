@@ -13,6 +13,11 @@ from documents.services.shipment_statement_export import build_statement_workboo
 
 
 class InterfaceLanguagePreferenceTests(TestCase):
+    def _inner_page(self):
+        user = get_user_model().objects.create_user(username="demo-user")
+        self.client.force_login(user)
+        return self.client.get(reverse("documents:shipment_import"))
+
     def test_language_cookie_keeps_choice_after_page_reload(self):
         response = self.client.post(
             reverse("set_language"),
@@ -37,8 +42,9 @@ class InterfaceLanguagePreferenceTests(TestCase):
             page.index('localStorage.getItem("tms-theme-mode")'), page.index("css/app.css")
         )
         self.assertIn("theme-preferences.js", page)
-        self.assertIn('data-theme-toggle="light"', page)
-        self.assertIn('data-theme-toggle="dark"', page)
+        inner = self._inner_page()
+        self.assertContains(inner, 'data-theme-toggle="light"')
+        self.assertContains(inner, 'data-theme-toggle="dark"')
         self.assertNotIn("System</option>", page)
 
         script_path = Path(__file__).resolve().parent.parent / "static/js/theme-preferences.js"
@@ -50,22 +56,12 @@ class InterfaceLanguagePreferenceTests(TestCase):
 
     def test_language_menu_has_two_flagged_options_and_marks_current_locale(self):
         self.client.cookies["django_language"] = "vi"
-        page = self.client.get(reverse("login"))
+        page = self._inner_page()
         self.assertContains(page, 'aria-haspopup="menu"')
         self.assertContains(page, 'aria-checked="false"')
         self.assertContains(page, 'aria-checked="true"')
         self.assertContains(page, "English")
         self.assertContains(page, "Tiếng Việt")
-
-    def test_transportation_workspace_sidebar_label_stays_english_in_vietnamese(self):
-        user = get_user_model().objects.create_user(username="demo-user")
-        self.client.force_login(user)
-        self.client.cookies["django_language"] = "vi"
-
-        page = self.client.get(reverse("documents:shipment_import"))
-
-        self.assertContains(page, "Transportation workspace")
-        self.assertNotContains(page, "Không gian vận tải")
 
     def test_javascript_catalog_translates_labels_for_dynamic_controls(self):
         self.client.cookies["django_language"] = "vi"

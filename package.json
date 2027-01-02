@@ -5,6 +5,9 @@
     "assets:build": "npm run css:build && node scripts/copy-htmx.mjs"
   },
   "devDependencies": {
+    "@fontsource/be-vietnam-pro": "^6.0.2",
+    "@fontsource/inter": "^6.0.2",
+    "@fontsource/lora": "^6.0.2",
     "@tailwindcss/cli": "^4.3.0",
     "htmx.org": "2.0.11",
     "tailwindcss": "^4.3.0"

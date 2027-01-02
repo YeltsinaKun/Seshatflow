@@ -15,8 +15,8 @@
       collapsed ? gettext("Expand sidebar") : gettext("Collapse sidebar"),
     );
     logoToggle.disabled = !collapsed;
-    logoToggle.setAttribute("aria-label", collapsed ? gettext("Expand sidebar") : "Docs Hub");
-    logoToggle.dataset.sidebarTooltip = collapsed ? gettext("Expand sidebar") : "Docs Hub";
+    logoToggle.setAttribute("aria-label", collapsed ? gettext("Expand sidebar") : "Seshatflow");
+    logoToggle.dataset.sidebarTooltip = collapsed ? gettext("Expand sidebar") : "Seshatflow";
     if (persist) {
       try {
         localStorage.setItem(storageKey, String(collapsed));

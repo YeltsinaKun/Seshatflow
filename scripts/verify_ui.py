@@ -118,6 +118,83 @@ LAYOUT_CHECK_JS = """
 }
 """
 
+FORM_GEOMETRY_CHECK_JS = """
+() => {
+  const issues = [];
+  const push = (selector, message) => {
+    if (issues.length < 50) issues.push({ selector, message });
+  };
+  const visible = (el) => {
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    return style.display !== "none" && style.visibility !== "hidden"
+      && rect.width > 0 && rect.height > 0;
+  };
+  const labelTextRect = (el) => {
+    const label = el.labels && el.labels[0];
+    if (!label) return null;
+    const target = label.querySelector(".field-label") || label.querySelector("span") || label;
+    const range = document.createRange();
+    range.selectNodeContents(target);
+    return Array.from(range.getClientRects()).find((rect) => rect.width > 0 && rect.height > 0)
+      || target.getBoundingClientRect();
+  };
+  const rowContainer = (el) => {
+    let ancestor = el.parentElement;
+    let row = null;
+    while (ancestor && ancestor.tagName !== "FORM") {
+      const style = getComputedStyle(ancestor);
+      if (style.display === "flex" && style.flexDirection === "row"
+          && style.flexWrap === "nowrap") row = ancestor;
+      ancestor = ancestor.parentElement;
+    }
+    const form = el.closest("form");
+    if (form) {
+      const style = getComputedStyle(form);
+      if (style.display === "flex" && style.flexDirection === "row"
+          && style.flexWrap === "nowrap") row = form;
+    }
+    return row;
+  };
+  const controls = Array.from(document.querySelectorAll(
+    "form .field:not([type='hidden']):not([type='checkbox']):not([type='radio']), "
+      + "form .select, form .btn"
+  )).filter(visible);
+
+  for (let i = 0; i < controls.length; i += 1) {
+    const left = controls[i];
+    const leftRect = left.getBoundingClientRect();
+    const leftForm = left.closest("form");
+    for (let j = i + 1; j < controls.length; j += 1) {
+      const right = controls[j];
+      if (right.closest("form") !== leftForm) continue;
+      const rightRect = right.getBoundingClientRect();
+      const overlap = Math.min(leftRect.bottom, rightRect.bottom)
+        - Math.max(leftRect.top, rightRect.top);
+      const sameRow = rowContainer(left) && rowContainer(left) === rowContainer(right);
+      if (!sameRow && overlap < Math.min(leftRect.height, rightRect.height) * 0.5) continue;
+
+      const leftName = left.id || left.tagName.toLowerCase();
+      const rightName = right.id || right.tagName.toLowerCase();
+      const pair = `${leftName} / ${rightName}`;
+      if (Math.abs(leftRect.height - rightRect.height) > 1) {
+        push(pair, `field heights differ (${leftRect.height}px vs ${rightRect.height}px)`);
+      }
+      if (Math.abs(leftRect.top - rightRect.top) > 1) {
+        push(pair, `controls are not top-aligned (${leftRect.top}px vs ${rightRect.top}px)`);
+      }
+
+      const leftLabel = labelTextRect(left);
+      const rightLabel = labelTextRect(right);
+      if (leftLabel && rightLabel && Math.abs(leftLabel.top - rightLabel.top) > 1) {
+        push(pair, `labels are not top-aligned (${leftLabel.top}px vs ${rightLabel.top}px)`);
+      }
+    }
+  }
+  return issues;
+}
+"""
+
 
 def screen_name_for(target: str) -> str:
     parsed = urlparse(target)
@@ -283,6 +360,142 @@ def run_browser_checks(
 
         context.close()
         browser.close()
+
+    return issues
+
+
+def _bounds_from_quad(quad: list[float]) -> dict[str, float]:
+    xs = quad[0::2]
+    ys = quad[1::2]
+    left, right = min(xs), max(xs)
+    top, bottom = min(ys), max(ys)
+    return {
+        "left": left,
+        "right": right,
+        "top": top,
+        "bottom": bottom,
+        "width": right - left,
+        "height": bottom - top,
+    }
+
+
+def check_select_picker_geometry(page) -> list[str]:
+    if not page.evaluate("() => CSS.supports('appearance: base-select')"):
+        return []
+
+    from playwright.sync_api import Error as PlaywrightError
+
+    issues: list[str] = []
+    cdp = page.context.new_cdp_session(page)
+    try:
+        root_id = cdp.send("DOM.getDocument", {"depth": 1})["root"]["nodeId"]
+        node_ids = cdp.send(
+            "DOM.querySelectorAll",
+            {"nodeId": root_id, "selector": "select.select"},
+        )["nodeIds"]
+
+        for index, node_id in enumerate(node_ids):
+            locator = page.locator("select.select").nth(index)
+            if not locator.is_visible():
+                continue
+
+            element_id = locator.get_attribute("id")
+            selector = f"#{element_id}" if element_id else f"select.select:nth-match({index + 1})"
+            control = locator.bounding_box()
+            if control is None:
+                issues.append(f"{selector} — select has no measurable box")
+                continue
+
+            node = cdp.send(
+                "DOM.describeNode",
+                {"nodeId": node_id, "depth": 3, "pierce": True},
+            )["node"]
+            picker = next(
+                (
+                    pseudo
+                    for pseudo in node.get("pseudoElements", [])
+                    if pseudo.get("pseudoType") == "picker-icon"
+                ),
+                None,
+            )
+            if picker is None:
+                issues.append(f"{selector} — picker icon is missing")
+                continue
+
+            try:
+                picker_box = _bounds_from_quad(
+                    cdp.send("DOM.getBoxModel", {"nodeId": picker["nodeId"]})["model"]["content"]
+                )
+            except PlaywrightError as exc:
+                issues.append(f"{selector} — picker icon cannot be measured ({exc})")
+                continue
+
+            control_top = control["y"]
+            control_bottom = control_top + control["height"]
+            control_left = control["x"]
+            control_right = control_left + control["width"]
+            center_delta = abs(
+                (picker_box["top"] + picker_box["bottom"]) / 2 - (control_top + control_bottom) / 2
+            )
+            right_gap = control_right - picker_box["right"]
+            if (
+                picker_box["left"] < control_left
+                or picker_box["right"] > control_right
+                or center_delta > 1
+                or not 4 <= right_gap <= 16
+                or picker_box["width"] > control["width"] / 4
+            ):
+                issues.append(
+                    f"{selector} — picker icon geometry is not inline/right-aligned "
+                    f"(center delta {center_delta:.1f}px, right gap {right_gap:.1f}px, "
+                    f"icon width {picker_box['width']:.1f}px)"
+                )
+
+            value_backend_id = None
+            pending = list(node.get("children", []))
+            while pending:
+                child = pending.pop()
+                if child.get("nodeName") == "SELECTEDCONTENT":
+                    value_backend_id = child.get("backendNodeId")
+                    break
+                pending.extend(child.get("children", []))
+
+            if value_backend_id is None:
+                for shadow_root in node.get("shadowRoots", []):
+                    for child in shadow_root.get("children", []):
+                        if child.get(
+                            "nodeName"
+                        ) == "DIV" and "-internal-select-inner-element" in child.get(
+                            "attributes", []
+                        ):
+                            value_backend_id = child.get("backendNodeId")
+                            break
+                    if value_backend_id is not None:
+                        break
+
+            if value_backend_id is None:
+                issues.append(f"{selector} — selected value box is missing")
+                continue
+
+            try:
+                value_node_id = cdp.send(
+                    "DOM.pushNodesByBackendIdsToFrontend",
+                    {"backendNodeIds": [value_backend_id]},
+                )["nodeIds"][0]
+                value_box = _bounds_from_quad(
+                    cdp.send("DOM.getBoxModel", {"nodeId": value_node_id})["model"]["content"]
+                )
+            except PlaywrightError as exc:
+                issues.append(f"{selector} — selected value box cannot be measured ({exc})")
+                continue
+
+            value_center = (value_box["top"] + value_box["bottom"]) / 2
+            if abs(value_center - (control_top + control_bottom) / 2) > 1:
+                issues.append(f"{selector} — selected value is not vertically centered with picker")
+            if value_box["right"] > picker_box["left"] + 1:
+                issues.append(f"{selector} — selected value overlaps picker icon")
+    finally:
+        cdp.detach()
 
     return issues
 

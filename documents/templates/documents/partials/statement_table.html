@@ -1,8 +1,8 @@
 {% load i18n l10n %}
 {% if is_htmx %}
   <label id="statement-sort-control" hx-swap-oob="outerHTML" for="statement-sort" class="min-w-0 sm:w-48">
-    <span class="mb-1.5 block text-xs font-medium text-slate-700">{% trans "Sort by" %}</span>
-    <select id="statement-sort" name="sort" form="statement-filter-form" class="block min-h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary-light">
+    <span class="field-label mb-1 block">{% trans "Sort by" %}</span>
+    <select id="statement-sort" name="sort" form="statement-filter-form" class="field select w-full">
       <option value="asc" {% if sort_order == "asc" %}selected{% endif %}>{% trans "Ascending" %}</option>
       <option value="desc" {% if sort_order == "desc" %}selected{% endif %}>{% trans "Descending" %}</option>
     </select>
@@ -26,16 +26,24 @@
 {% else %}
   <div class="flex flex-wrap items-center justify-between gap-2">
     {% if export_sheet_name %}
-      <div class="mb-3 inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600" data-export-sheet-name>
-        <span>{% trans "Export sheet:" %}</span>
-        <span class="font-semibold text-slate-900 whitespace-nowrap">{{ export_sheet_name }}</span>
+      <div class="mb-3 flex flex-wrap items-center gap-2">
+        <div class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600" data-export-sheet-name>
+          <span>{% trans "Export sheet:" %}</span>
+          <span class="font-semibold text-slate-900 whitespace-nowrap">{{ export_sheet_name }}</span>
+        </div>
+        {% if can_export_sheet %}
+          <a href="{% url 'documents:shipment_statement_export' %}?date={{ selected_date|date:'Y-m-d' }}&amp;sort={{ sort_order }}&amp;batch={{ batch.pk }}&amp;sheet={{ sheet_index }}"
+             class="btn btn-secondary shrink-0">
+            {% trans "Export this sheet" %}
+          </a>
+        {% endif %}
       </div>
     {% endif %}
     {% if page_items %}
       <nav class="mb-3 ml-auto flex w-fit gap-1.5" aria-label="{% trans 'Statement pages' %}">
         {% if sheet_index > 0 %}
           <a href="{% url 'documents:shipment_statement' %}?date={{ selected_date|date:'Y-m-d' }}&amp;sort={{ sort_order }}&amp;batch={{ batch.pk }}&amp;sheet={{ sheet_index|add:'-1' }}" hx-get="{% url 'documents:shipment_statement' %}?date={{ selected_date|date:'Y-m-d' }}&amp;sort={{ sort_order }}&amp;batch={{ batch.pk }}&amp;sheet={{ sheet_index|add:'-1' }}" hx-target="#statement-results" hx-swap="innerHTML" hx-push-url="true" aria-label="{% trans 'Previous page' %}" class="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">
-            <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            {% include "components/icons/chevron-left.html" with class="size-4" only %}
           </a>
         {% endif %}
         {% for item in page_items %}
@@ -45,7 +53,7 @@
           {% endif %}
         {% endfor %}
         {% if sheet_index|add:1 < statement_sheets|length %}
-          <a href="{% url 'documents:shipment_statement' %}?date={{ selected_date|date:'Y-m-d' }}&amp;sort={{ sort_order }}&amp;batch={{ batch.pk }}&amp;sheet={{ sheet_index|add:'1' }}" hx-get="{% url 'documents:shipment_statement' %}?date={{ selected_date|date:'Y-m-d' }}&amp;sort={{ sort_order }}&amp;batch={{ batch.pk }}&amp;sheet={{ sheet_index|add:'1' }}" hx-target="#statement-results" hx-swap="innerHTML" hx-push-url="true" aria-label="{% trans 'Next page' %}" class="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></a>
+          <a href="{% url 'documents:shipment_statement' %}?date={{ selected_date|date:'Y-m-d' }}&amp;sort={{ sort_order }}&amp;batch={{ batch.pk }}&amp;sheet={{ sheet_index|add:'1' }}" hx-get="{% url 'documents:shipment_statement' %}?date={{ selected_date|date:'Y-m-d' }}&amp;sort={{ sort_order }}&amp;batch={{ batch.pk }}&amp;sheet={{ sheet_index|add:'1' }}" hx-target="#statement-results" hx-swap="innerHTML" hx-push-url="true" aria-label="{% trans 'Next page' %}" class="flex size-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50">{% include "components/icons/chevron-right.html" with class="size-4" only %}</a>
         {% endif %}
       </nav>
     {% endif %}
@@ -84,15 +92,15 @@
             <th scope="col" class="bg-slate-50 text-center text-xs text-slate-500">3</th>
             <th scope="col" class="bg-white"></th>
             <th scope="col" colspan="3" rowspan="2" class="bg-primary-light text-center font-bold text-primary">HCM</th>
-            <th scope="col" colspan="3" class="bg-primary-light text-center font-bold text-primary">NGÀY: {{ batch.statement_date|date:"d/m/Y" }}</th>
+            <th scope="col" colspan="3" class="bg-primary-light text-center font-bold font-data tabular-nums text-primary">NGÀY: {{ batch.statement_date|date:"d/m/Y" }}</th>
             <th scope="col" rowspan="2" class="bg-white"></th>
           </tr>
           <tr class="h-5">
             <th scope="col" class="bg-slate-50 text-center text-xs text-slate-500">4</th>
             <th scope="col" class="bg-white"></th>
-            <th scope="col" class="bg-primary-light text-center font-bold text-primary">1030HDC</th>
-            <th scope="col" class="bg-primary-light text-center font-bold text-primary">514</th>
-            <th scope="col" class="bg-primary-light text-center font-bold text-primary">0720F</th>
+            <th scope="col" class="bg-primary-light text-center font-bold font-data tabular-nums text-primary">1030HDC</th>
+            <th scope="col" class="bg-primary-light text-center font-bold font-data tabular-nums text-primary">514</th>
+            <th scope="col" class="bg-primary-light text-center font-bold font-data tabular-nums text-primary">0720F</th>
           </tr>
           <tr class="h-5">
             <th scope="col" class="bg-slate-50 text-center text-xs text-slate-500">5</th>
@@ -109,26 +117,26 @@
         <tbody class="text-slate-900">
           {% for row in statement.rows %}
             <tr class="h-5">
-              <th scope="row" class="bg-slate-50 text-center text-xs font-normal tabular-nums text-slate-500">{{ forloop.counter|add:5|unlocalize }}</th>
-              <td class="bg-white px-2 text-left font-semibold whitespace-nowrap">{{ row.truck_code }}</td>
-              <td class="bg-white px-2 text-left font-semibold whitespace-nowrap">{{ row.warehouse_label }}</td>
-              <td class="bg-white text-center font-semibold">{{ row.shipment_no|unlocalize }}</td>
-              <td class="bg-white text-center tabular-nums">{% if row.invoice_count %}{{ row.invoice_count|unlocalize }}{% endif %}</td>
-              <td class="bg-white text-center tabular-nums">{% if row.crate_count %}{{ row.crate_count|unlocalize }}{% endif %}</td>
-              <td class="bg-white text-center tabular-nums">{% if row.pallet_count %}{{ row.pallet_count|unlocalize }}{% endif %}</td>
-              <td class="bg-white text-center tabular-nums">{% if row.co2_count %}{{ row.co2_count|unlocalize }}{% endif %}</td>
+              <th scope="row" class="bg-slate-50 text-center text-xs font-data font-normal tabular-nums text-slate-500">{{ forloop.counter|add:5|unlocalize }}</th>
+              <td class="bg-white px-2 text-left font-data font-semibold tabular-nums whitespace-nowrap">{{ row.truck_code }}</td>
+              <td class="bg-white px-2 text-left font-data font-semibold tabular-nums whitespace-nowrap">{{ row.warehouse_label }}</td>
+              <td class="bg-white text-center font-data font-semibold tabular-nums">{{ row.shipment_no|unlocalize }}</td>
+              <td class="bg-white text-center font-data tabular-nums">{% if row.invoice_count %}{{ row.invoice_count|unlocalize }}{% endif %}</td>
+              <td class="bg-white text-center font-data tabular-nums">{% if row.crate_count %}{{ row.crate_count|unlocalize }}{% endif %}</td>
+              <td class="bg-white text-center font-data tabular-nums">{% if row.pallet_count %}{{ row.pallet_count|unlocalize }}{% endif %}</td>
+              <td class="bg-white text-center font-data tabular-nums">{% if row.co2_count %}{{ row.co2_count|unlocalize }}{% endif %}</td>
               <td class="max-w-64 truncate bg-white px-2 text-left text-xs" title="{{ row.customer_names }}">{{ row.customer_names }}</td>
             </tr>
           {% endfor %}
         </tbody>
         <tfoot class="bg-slate-100 font-bold text-slate-900 [&_th]:border-b-0 [&_td]:border-b-0">
           <tr class="h-5">
-            <th scope="row" class="bg-slate-100 text-center text-xs font-normal tabular-nums text-slate-500">{{ statement.rows|length|add:6|unlocalize }}</th>
+            <th scope="row" class="bg-slate-100 text-center text-xs font-data font-normal tabular-nums text-slate-500">{{ statement.rows|length|add:6|unlocalize }}</th>
             <th colspan="3" class="bg-slate-100 text-center font-bold">TỔNG:</th>
-            <td class="bg-slate-100 text-center tabular-nums">{% if statement.totals.invoice_count %}{{ statement.totals.invoice_count|unlocalize }}{% endif %}</td>
-            <td class="bg-slate-100 text-center tabular-nums">{% if statement.totals.crate_count %}{{ statement.totals.crate_count|unlocalize }}{% endif %}</td>
-            <td class="bg-slate-100 text-center tabular-nums">{% if statement.totals.pallet_count %}{{ statement.totals.pallet_count|unlocalize }}{% endif %}</td>
-            <td class="bg-slate-100 text-center tabular-nums">{% if statement.totals.co2_count %}{{ statement.totals.co2_count|unlocalize }}{% endif %}</td>
+            <td class="bg-slate-100 text-center font-data tabular-nums">{% if statement.totals.invoice_count %}{{ statement.totals.invoice_count|unlocalize }}{% endif %}</td>
+            <td class="bg-slate-100 text-center font-data tabular-nums">{% if statement.totals.crate_count %}{{ statement.totals.crate_count|unlocalize }}{% endif %}</td>
+            <td class="bg-slate-100 text-center font-data tabular-nums">{% if statement.totals.pallet_count %}{{ statement.totals.pallet_count|unlocalize }}{% endif %}</td>
+            <td class="bg-slate-100 text-center font-data tabular-nums">{% if statement.totals.co2_count %}{{ statement.totals.co2_count|unlocalize }}{% endif %}</td>
             <td class="bg-slate-100"></td>
           </tr>
         </tfoot>
