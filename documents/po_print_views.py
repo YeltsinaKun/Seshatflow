@@ -300,16 +300,12 @@ def print_po(request: HttpRequest) -> HttpResponse:
                 context["report_bb"] = report_bb
                 context["error"] = err
                 if report_po is not None:
-                    bb_by_delivery = {}
-                    bb_unrecognized = []
-                    if report_bb is not None:
-                        for r in report_bb.rows:
-                            if r.status == "unrecognized":
-                                bb_unrecognized.append(r)
-                            else:
-                                bb_by_delivery[r.delivery] = r
+                    bb_by_delivery = (
+                        {row.delivery: row for row in report_bb.rows}
+                        if report_bb is not None
+                        else {}
+                    )
                     context["bb_by_delivery"] = bb_by_delivery
-                    context["bb_unrecognized"] = bb_unrecognized
                     merged_rows = []
                     for row in report_po.rows:
                         bb_row = bb_by_delivery.get(row.delivery)

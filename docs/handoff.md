@@ -1,5 +1,14 @@
 # Bàn giao phiên
 
+## Phiếu 025 (2027-01-03)
+- Sắp xếp lại Print Documents thành thanh lọc/tùy chọn/tóm tắt/tab dính và partial riêng; lọc/tabs chỉ đổi vùng xem. Quận luôn hiện, PO cell copy suffix/tooltip, nút tải không bị khóa khi không khớp PO.
+- Tách controller kết quả sang `static/js/po-print-results.js`; BB detail chỉ có Delivery, file BB không nhận ra bị loại khỏi `BBReport.rows`. Giữ nguyên logic ghép PDF.
+- Cập nhật spec PO/BB, D-028/D-029, dịch và test. Không có thay đổi schema/dependency.
+- `npm run assets:build`, `.\check.ps1` và `verify-ui` tại 911/1093/1366/1536/1920 px đều qua; golden skip vì chưa có ca. Không cuộn ngang.
+- Playwright với dữ liệu giả: tìm Street, tab trạng thái, nhóm quận/cột Quận, copy/tooltip, menu 3 tùy chọn, tải PDF và ẩn BB không nhận ra. Ở 1093 px bảng `777/777`; ảnh populated đã mở xem tại `docs/screenshots/print-documents/1093-025-data.png`.
+- Ảnh 1093 px trạng thái form rỗng tại `docs/screenshots/print-po/1093-025.png`. GNU `msgfmt` thiếu; Babel xác thực catalog `.po` thành công (279 messages).
+- Không có mặc định chờ xác nhận mới; không lệch phiếu. Commit cục bộ trên `agent/Kilosection`, không push.
+
 ## Phiếu 024 (2027-01-02)
 - Chỉnh bảng Print Documents: bỏ cột PO riêng, đưa thao tác copy PO vào ô gốc; thêm lọc trạng thái/tìm kiếm chỉ ảnh hưởng phần xem, thanh lọc/tải dính, gom theo quận, tự điền lựa chọn file phù hợp và đánh dấu quận đã tải.
 - Sửa tìm PO lấy `data-po-raw` từ ô dữ liệu; sửa nhãn “Downloaded” đọc mẫu dịch từ data attribute. Thêm `.btn` cho các nút và cho thẻ thống kê tự giãn/ngắt dòng theo bản dịch.

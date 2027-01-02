@@ -848,6 +848,7 @@ class PrintPOViewTests(TestCase):
             _write_text_pdf(root / "po.pdf", ["PO 2651061133764"])
             _write_text_pdf(root / "bb.pdf", ["So giao nhan: 1226257683"])
             _write_text_pdf(root / "bb2.pdf", ["So giao nhan: 1226257684"])
+            _write_text_pdf(root / "unrecognized-bb.pdf", ["No delivery number"])
             xlsx_bytes = _build_order_xlsx(
                 {
                     "HCM": [
@@ -887,21 +888,47 @@ class PrintPOViewTests(TestCase):
             self.assertEqual(by_deliv["1226257683"]["bb_row"].bb_file, "bb.pdf")
             self.assertEqual(by_deliv["1226257684"]["row"].status, "bb_only")
             self.assertEqual(by_deliv["1226257684"]["bb_row"].bb_file, "bb2.pdf")
+            self.assertEqual(len(resp.context["report_bb"].rows), 2)
             html = resp.content.decode("utf-8")
             self.assertIn("data-po-toolbar", html)
+            self.assertIn("data-status-tabs", html)
             self.assertIn("data-po-search", html)
             self.assertIn('data-status-filter="found"', html)
             self.assertIn("data-copy-po", html)
             self.assertIn("data-status-cell", html)
-            self.assertIn("data-district-col", html)
-            self.assertIn('data-downloaded-time-template="Downloaded __TIME__"', html)
+            self.assertIn('<th class="px-2 py-2.5">District</th>', html)
+            self.assertIn('data-downloaded-time-template="true">Downloaded __TIME__', html)
             self.assertNotIn('<th class="px-2 py-2.5">PO</th>', html)
+            self.assertNotIn("unrecognized-bb.pdf", html)
             self.assertRegex(html, r'title="po\.pdf[^"]*1 page')
-            self.assertRegex(
-                html,
-                r"<span>Download PDF \("
-                r"<span data-stat=\"download-count\">1</span> Delivery\)</span>",
+            self.assertIn('data-stat="matched">1</span>', html)
+            self.assertIn("data-download-button", html)
+
+    def test_no_po_match_keeps_download_button_enabled_and_names_missing_file(self):
+        self.client.force_login(self.user)
+        with tempfile.TemporaryDirectory() as tmp:
+            xlsx_bytes = _build_order_xlsx(
+                {"HCM": [("D1", "BIG C AN LAC", "", "NOTIEN-2651061133764-ANLAC", "S1", "red")]}
             )
+            upload = SimpleUploadedFile(
+                "Don_21.12.xlsx",
+                xlsx_bytes,
+                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            )
+            response = self.client.post(
+                reverse("documents:print_po"),
+                {"order_file": upload, "folder_path": tmp, "export_order_mode": "district"},
+                HTTP_HX_REQUEST="true",
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["report_po"].manual_count, 1)
+        html = response.content.decode("utf-8")
+        self.assertIn("No PO file", html)
+        self.assertIn('data-order-mode="district" aria-pressed="true"', html)
+        self.assertIn('<th class="px-2 py-2.5">District</th>', html)
+        self.assertIn("data-download-button", html)
+        self.assertNotRegex(html, r"data-download-button[^>]*disabled")
 
     def test_upload_without_folder_shows_all_rows(self):
         self.client.force_login(self.user)

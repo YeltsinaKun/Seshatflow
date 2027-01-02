@@ -1,0 +1,103 @@
+{% load i18n l10n %}
+<div class="sticky top-0 z-20 mb-4 rounded-xl border border-slate-200 bg-white p-3 sm:p-4" data-po-toolbar>
+  <section class="flex flex-wrap items-center gap-2" aria-label="{% trans 'Filters' %}" data-po-filters>
+    <h2 class="mr-1 text-sm font-semibold uppercase tracking-wide text-slate-700">{% trans "Filters" %}</h2>
+    <details class="relative" data-filter-menu="district">
+      <summary class="btn btn-secondary list-none">
+        {% trans "District" %}
+        <span class="ml-1 text-xs" data-filter-selection="district"></span>
+      </summary>
+      <div class="absolute left-0 z-30 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+        <label class="mb-2 block text-xs font-medium text-slate-600" for="district-filter-search">{% trans "Search districts" %}</label>
+        <input id="district-filter-search" type="search" class="field mb-3 w-full" data-district-search>
+        <label class="mb-2 flex items-center gap-2 border-b border-slate-100 pb-2 text-sm font-medium text-slate-700">
+          <input type="checkbox" class="checkbox" data-filter-all="district" checked>
+          {% trans "Select all" %}
+        </label>
+        <div class="max-h-64 space-y-1 overflow-y-auto" data-filter-options="district"></div>
+      </div>
+    </details>
+    <details class="relative" data-filter-menu="sheet">
+      <summary class="btn btn-secondary list-none">
+        {% trans "Sheet" %}
+        <span class="ml-1 text-xs" data-filter-selection="sheet"></span>
+      </summary>
+      <div class="absolute left-0 z-30 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+        <label class="mb-2 flex items-center gap-2 border-b border-slate-100 pb-2 text-sm font-medium text-slate-700">
+          <input type="checkbox" class="checkbox" data-filter-all="sheet" checked>
+          {% trans "Select all" %}
+        </label>
+        <div class="max-h-64 space-y-1 overflow-y-auto" data-filter-options="sheet"></div>
+      </div>
+    </details>
+    <label class="sr-only" for="po-table-search">{% trans "Search by Delivery, PO or street" %}</label>
+    <input id="po-table-search" type="search" class="field min-w-40 flex-1" placeholder="{% trans 'Delivery, PO or street' %}" data-po-search>
+    <button type="button" class="btn btn-secondary" data-clear-filters>{% trans "Clear filters" %}</button>
+    <span class="ml-auto text-xs text-slate-600" data-visible-row-count
+      data-count-one="{% blocktrans with count='__COUNT__' %}Showing {{ count }} row{% endblocktrans %}"
+      data-count-many="{% blocktrans with count='__COUNT__' %}Showing {{ count }} rows{% endblocktrans %}"></span>
+    <span class="hidden" data-unknown-district-label>{% trans "Unclear district" %}</span>
+  </section>
+
+  <section class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-slate-100 pt-3" aria-label="{% trans 'PDF order and options' %}">
+    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="{% trans 'PDF order' %}">
+      <span class="text-sm font-medium text-slate-700">{% trans "Order" %}</span>
+      <button type="button" class="btn {% if order_mode == 'file' %}btn-primary{% else %}btn-secondary{% endif %}" data-order-mode="file" aria-pressed="{% if order_mode == 'file' %}true{% else %}false{% endif %}">{% trans "By order file" %}</button>
+      <button type="button" class="btn {% if order_mode == 'district' %}btn-primary{% else %}btn-secondary{% endif %}" data-order-mode="district" aria-pressed="{% if order_mode == 'district' %}true{% else %}false{% endif %}">{% trans "Group by district" %}</button>
+    </div>
+    <details class="relative" data-export-options>
+      <summary class="btn btn-secondary list-none">{% trans "Options" %}</summary>
+      <div class="absolute left-0 z-30 mt-2 grid w-80 gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+        <label class="inline-flex items-center gap-2 text-sm text-slate-700 {% if order_mode != 'district' %}opacity-50{% endif %}" data-separator-control>
+          <input type="hidden" name="insert_district_separators" value="off">
+          <input type="checkbox" class="checkbox" name="insert_district_separators" value="on" {% if insert_district_separators %}checked{% endif %} {% if order_mode != "district" %}disabled{% endif %} data-district-separators>
+          {% trans "Insert a divider page between districts" %}
+        </label>
+        <label class="inline-flex items-center gap-2 text-sm text-slate-700">
+          <input type="hidden" name="duplex" value="off">
+          <input type="checkbox" class="checkbox" name="duplex" value="on" {% if duplex %}checked{% endif %} data-export-toggle="duplex">
+          {% trans "Print double-sided (insert a blank page after odd-page POs)" %}
+        </label>
+        <label class="inline-flex items-center gap-2 text-sm text-slate-700">
+          <input type="hidden" name="include_placeholder" value="off">
+          <input type="checkbox" class="checkbox" name="include_placeholder" value="on" {% if include_placeholder %}checked{% endif %} data-export-toggle="placeholder">
+          {% trans "Insert a MISSING PO marker page" %}
+        </label>
+      </div>
+    </details>
+    <p class="flex flex-wrap items-center gap-x-2 text-sm font-medium text-slate-700" aria-live="polite" data-print-summary>
+      <span><span data-stat="matched">{{ report_po.found_count|add:report_po.choose_count|unlocalize }}</span> {% trans "PO matched" %}</span>
+      <span aria-hidden="true" class="text-slate-400">&middot;</span>
+      <span><span data-stat="missing-po">{{ report_po.manual_count|unlocalize }}</span> {% trans "Missing PO pages" %}</span>
+      <span aria-hidden="true" class="text-slate-400">&middot;</span>
+      <span><span data-stat="pages">{{ report_po.total_pages|unlocalize }}</span> {% trans "Pages to print" %}</span>
+    </p>
+    <button type="submit" class="btn btn-primary sm:ml-auto" data-download-button>
+      {% trans "Download PDF" %}
+    </button>
+  </section>
+
+  <nav class="mt-3 flex flex-wrap gap-1 border-t border-slate-100 pt-3" aria-label="{% trans 'Filter deliveries by status' %}" data-status-tabs>
+    <button type="button" class="btn btn-secondary btn-sm" data-status-filter="all" aria-pressed="true">
+      {% trans "All" %} <span class="font-data tabular-nums" data-stat="all">{{ report_po.rows|length|unlocalize }}</span>
+    </button>
+    <button type="button" class="btn btn-secondary btn-sm" data-status-filter="found" aria-pressed="false">
+      {% trans "Found" %} <span class="font-data tabular-nums" data-stat="found">{{ report_po.found_count|unlocalize }}</span>
+    </button>
+    <button type="button" class="btn btn-secondary btn-sm" data-status-filter="choose" aria-pressed="false">
+      {% trans "Needs selection" %} <span class="font-data tabular-nums" data-stat="choose">{{ report_po.choose_count|unlocalize }}</span>
+    </button>
+    <button type="button" class="btn btn-secondary btn-sm" data-status-filter="manual" aria-pressed="false">
+      {% trans "Manual review" %} <span class="font-data tabular-nums" data-stat="manual">{{ report_po.manual_count|unlocalize }}</span>
+    </button>
+  </nav>
+
+  <p class="hidden mt-3 text-sm text-slate-600" data-viewing-summary aria-live="polite">
+    {% blocktrans with visible="__VISIBLE__" total="__TOTAL__" pdf="__PDF__" %}Viewing {{ visible }} of {{ total }} deliveries; PDF still includes {{ pdf }}.{% endblocktrans %}
+  </p>
+  <p class="hidden mt-3 text-sm text-rose-700" role="alert" data-download-error data-default-message="{% trans 'Choose a file for each visible delivery before downloading.' %}">{% trans "Choose a file for each visible delivery before downloading." %}</p>
+  <p class="hidden mt-3 text-sm text-rose-700" role="alert" data-po-ui-error></p>
+  <span class="hidden" data-copy-label="{% trans 'Copy PO number' %}" data-copied-label="{% trans 'Copied' %}" data-copy-error-label="{% trans 'Could not copy PO number' %}" data-download-error-label="{% trans 'Download failed; please try again.' %}" data-storage-error-label="{% trans 'Could not save downloaded district markers.' %}"></span>
+  <span class="hidden" data-district-header-template data-header-count-one="{% trans '__COUNT__ Delivery' %}" data-header-count-many="{% trans '__COUNT__ Deliveries' %}"></span>
+  <span class="hidden" data-downloaded-time-template="true">{% blocktrans with time='__TIME__' %}Downloaded {{ time }}{% endblocktrans %}</span>
+</div>

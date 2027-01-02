@@ -119,17 +119,20 @@ class BBServiceTests(TestCase):
             self.assertEqual(report.rows[0].status, "duplicate")
             self.assertIn("Trùng", report.rows[0].warning)
 
-    def test_match_bb_deliveries_unrecognized(self):
+    def test_unrecognized_bb_files_do_not_add_rows(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _write_text_pdf(root / "bad.pdf", ["Khong co so giao nhan"])
+            _write_text_pdf(root / "matched.pdf", ["So giao nhan: 1226257683"])
             (root / "broken.pdf").write_bytes(b"not a pdf")
             files = scan_bb_folder(tmp)
 
-            deliveries = []
+            deliveries = [BBDelivery(1, "HCM", "1226257683", "VINMART+", "", "", "")]
             report = match_bb_deliveries(deliveries, files)
 
-            self.assertEqual(report.unrecognized_count, 2)
+            self.assertEqual(len(report.rows), 1)
+            self.assertEqual(report.rows[0].delivery, "1226257683")
+            self.assertEqual(report.rows[0].status, "found")
 
     def test_bb_text_cache_reused(self):
         with tempfile.TemporaryDirectory() as tmp:

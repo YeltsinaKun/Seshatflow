@@ -46,7 +46,7 @@ class BBRow:
     street: str
     po_raw: str
     shipment: str
-    status: str  # "found" | "missing" | "duplicate" | "unrecognized"
+    status: str  # "found" | "missing" | "duplicate"
     bb_file: str = ""
     warning: str = ""
 
@@ -58,7 +58,6 @@ class BBReport:
     found_count: int = 0
     missing_count: int = 0
     duplicate_count: int = 0
-    unrecognized_count: int = 0
     bb_error: str = ""
 
 
@@ -116,10 +115,8 @@ def clear_bb_cache() -> None:
 def match_bb_deliveries(deliveries: list[BBDelivery], bb_files: list[BBFile]) -> BBReport:
     """Match yellow deliveries against BB files by So giao nhan."""
     by_delivery: dict[str, list[BBFile]] = {}
-    unrecognized: list[BBFile] = []
     for bf in bb_files:
         if bf.error or bf.scanned_no_text or bf.delivery is None:
-            unrecognized.append(bf)
             continue
         by_delivery.setdefault(bf.delivery, []).append(bf)
 
@@ -127,7 +124,6 @@ def match_bb_deliveries(deliveries: list[BBDelivery], bb_files: list[BBFile]) ->
     found_count = 0
     missing_count = 0
     duplicate_count = 0
-    unrecognized_count = len(unrecognized)
 
     for d in deliveries:
         files = by_delivery.get(d.delivery, [])
@@ -177,27 +173,10 @@ def match_bb_deliveries(deliveries: list[BBDelivery], bb_files: list[BBFile]) ->
             )
             duplicate_count += 1
 
-    for bf in unrecognized:
-        rows.append(
-            BBRow(
-                index=0,
-                sheet="",
-                delivery=bf.name,
-                customer="",
-                street="",
-                po_raw="",
-                shipment="",
-                status="unrecognized",
-                bb_file=bf.name,
-                warning=bf.error or _("PDF khong co so giao nhan"),
-            )
-        )
-
     return BBReport(
         rows=rows,
         total_yellow=len(deliveries),
         found_count=found_count,
         missing_count=missing_count,
         duplicate_count=duplicate_count,
-        unrecognized_count=unrecognized_count,
     )

@@ -1,0 +1,45 @@
+{% load i18n l10n %}
+{% if report_bb %}
+  <section class="mt-6">
+    <h2 class="mb-3 text-sm font-semibold text-slate-800">{% trans "BB detail" %}</h2>
+    {% if report_bb.bb_error %}
+      <div class="mb-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ report_bb.bb_error }}</div>
+    {% endif %}
+    <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+      <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-600">
+          <tr>
+            <th class="whitespace-nowrap px-3 py-2.5">{% trans "#" %}</th>
+            <th class="whitespace-nowrap px-3 py-2.5">{% trans "Sheet" %}</th>
+            <th class="whitespace-nowrap px-3 py-2.5">{% trans "Delivery" %}</th>
+            <th class="px-3 py-2.5">{% trans "Customer" %}</th>
+            <th class="whitespace-nowrap px-3 py-2.5">{% trans "Status" %}</th>
+            <th class="px-3 py-2.5">{% trans "BB file" %}</th>
+            <th class="px-3 py-2.5">{% trans "Warning" %}</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for row in report_bb.rows %}
+            <tr class="hover:bg-slate-50/70">
+              <td class="whitespace-nowrap px-3 py-2 font-data tabular-nums text-slate-500">{{ row.index|unlocalize }}</td>
+              <td class="whitespace-nowrap px-3 py-2 text-slate-700">{{ row.sheet }}</td>
+              <td class="whitespace-nowrap px-3 py-2 font-data tabular-nums text-xs text-slate-900">{{ row.delivery }}</td>
+              <td class="max-w-xs truncate px-3 py-2 text-slate-700" title="{{ row.customer }}">{{ row.customer }}</td>
+              <td class="whitespace-nowrap px-3 py-2">
+                {% if row.status == "found" %}
+                  <span class="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">{% trans "Found" %}</span>
+                {% elif row.status == "missing" %}
+                  <span class="inline-flex rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-medium text-rose-800">{% trans "Missing" %}</span>
+                {% elif row.status == "duplicate" %}
+                  <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800">{% trans "Duplicate" %}</span>
+                {% endif %}
+              </td>
+              <td class="px-3 py-2 text-sm text-slate-700"><span class="font-data tabular-nums">{{ row.bb_file }}</span></td>
+              <td class="px-3 py-2 text-sm text-amber-700">{{ row.warning }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endif %}

@@ -97,3 +97,11 @@ Lý do: nhân viên có thể in theo luồng đơn hiện tại hoặc gom ch�
 ## D-027 (2027-01-02) Lọc trạng thái và tìm kiếm chỉ đổi phần xem
 Thẻ trạng thái và ô tìm trong bảng PO chỉ lọc các dòng đang xem; nội dung PDF, số lượng trên nút tải, thống kê và tên file chỉ chịu ảnh hưởng của bộ lọc District/Sheet.
 Lý do: cho phép tra nhanh theo trạng thái hoặc mã mà không vô tình thay đổi chứng từ người dùng đang chuẩn bị in.
+
+## D-028 (2027-01-03) Cột Quận luôn hiện khi gom quận
+Bảng In chứng từ không ẩn cột District ở chế độ gom theo quận; vẫn giữ dòng tiêu đề quận đậm để phân nhóm.
+Lý do: mỗi dòng cần có đủ thông tin quận, còn tiêu đề nhóm vẫn giúp nhận biết ranh giới nhóm.
+
+## D-029 (2027-01-03) BB detail chỉ có Delivery
+File BB không nhận ra bị bỏ qua trong bảng BB detail; `BBReport.rows` chỉ chứa Delivery cần BB.
+Lý do: bảng chi tiết là danh sách Delivery cần đối chiếu, không phải danh sách file BB không đọc được.

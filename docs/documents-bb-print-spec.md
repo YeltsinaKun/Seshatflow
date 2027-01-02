@@ -22,12 +22,12 @@ Mẫu thật: `168185_1_K26TGA_BBGH.pdf`, một trang A4, tạo bởi HiQPdf, **
 - Các trường khác có thể dùng để đối chiếu: `Số Shipment: 0005328972` (đệm số 0 phía trước, tức shipment 5328972), `Số xe`, và `Thông tin đơn hàng` (số PO của Vin bị ngắt xuống dòng sau `NOTIEN-2003817-`).
 - Đối chiếu thực tế: Delivery `1226257683` khớp dòng 284 sheet HCM của đơn 21.12: VINMART+, shipment 5328972, PO `NOTIEN-2003817-4204587044`, chữ đỏ nền vàng.
 - Một BB có thể nhiều trang (chân trang `Trang x/N`). Gắn cả file vào Delivery tìm được ở trang 1.
-- File không đọc được text hoặc không có `Số giao nhận`: trạng thái **Không nhận ra**, kèm tên file.
+- File không đọc được text hoặc không có `Số giao nhận` không được xem là một Delivery và không hiện thành dòng riêng trong BB detail.
 
 ## 5. Màn hình
 1. Chọn file đơn chuẩn, nhập đường dẫn folder BB.
 2. Bảng theo thứ tự đơn, mỗi Delivery nền vàng một dòng: STT, sheet, Delivery, khách, **nút Copy số Delivery**, trạng thái, tên file BB.
-3. Trạng thái: **Đã có**, **Thiếu**. Cảnh báo riêng: **Trùng** (hai file cùng Delivery), **Thừa** (BB của Delivery không nền vàng), **Không nhận ra**.
+3. Trạng thái trên từng Delivery: **Đã có**, **Thiếu**. Cảnh báo **Trùng** (hai file cùng Delivery); file BB thừa hoặc không nhận ra không tạo dòng trong BB detail.
 4. Nút **Quét lại** (người dùng tải thêm BB rồi bấm), nút "Copy Delivery thiếu kế tiếp", thanh tiến độ `đã có / cần`.
 5. Nút tải PDF `BB_dd.mm.pdf` (bật khi không còn Thiếu, hoặc cho phép xuất phần đã có kèm cảnh báo **(chờ xác nhận)**).
 - Copy dùng Clipboard API; chạy trên `localhost` nên hợp lệ. Có phương án dự phòng chọn sẵn văn bản.

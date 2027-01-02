@@ -198,7 +198,7 @@ msgid "Forgot password?"
 msgstr "Quên mật khẩu?"
 
 msgid "Found"
-msgstr "Đã tìm thấy"
+msgstr "Đã có"
 
 msgid "Found %(count)s candidate files; choose one"
 msgstr "Tìm thấy %(count)s tệp phù hợp; hãy chọn một tệp"
@@ -261,7 +261,7 @@ msgid "Main navigation"
 msgstr "Điều hướng chính"
 
 msgid "Manual review"
-msgstr "Cần kiểm tra thủ công"
+msgstr "Thiếu/kiểm tay"
 
 msgid "Manual review (%(count)s)"
 msgstr "Cần kiểm tra thủ công (%(count)s)"
@@ -273,13 +273,16 @@ msgid "Missing required column: %(column)s."
 msgstr "Thiếu cột bắt buộc: %(column)s."
 
 msgid "Needs selection"
-msgstr "Cần chọn tệp"
+msgstr "Cần chọn"
 
 msgid "Next page"
 msgstr "Trang sau"
 
 msgid "No PDF file matched the lookup key"
 msgstr "Không có tệp PDF khớp khóa dò"
+
+msgid "No PO file"
+msgstr "Chưa có file PO"
 
 msgid "No data for this date"
 msgstr "Không có dữ liệu cho ngày này"
@@ -548,17 +551,41 @@ msgstr "Thứ tự"
 msgid "PDF order"
 msgstr "Thứ tự PDF"
 
+msgid "PDF order and options"
+msgstr "Thứ tự và tùy chọn PDF"
+
+msgid "Filter deliveries by status"
+msgstr "Lọc đơn theo trạng thái"
+
+msgid "Options"
+msgstr "Tùy chọn"
+
+msgid "PO matched"
+msgstr "Có PO"
+
+msgid "Missing PO pages"
+msgstr "Trang thiếu PO"
+
+msgid "All"
+msgstr "Tất cả"
+
 msgid "PO summary"
 msgstr "Tóm tắt PO"
 
 msgid "Search districts"
 msgstr "Tìm quận"
 
-msgid "Search by Delivery or PO digits"
-msgstr "Tìm theo Delivery hoặc số PO"
+msgid "Search by Delivery, PO or street"
+msgstr "Tìm theo Delivery, PO hoặc tên đường"
 
-msgid "Delivery or PO digits"
-msgstr "Delivery hoặc số PO"
+msgid "Delivery, PO or street"
+msgstr "Delivery, số PO, tên đường"
+
+msgid "Showing __COUNT__ row"
+msgstr "Hiển thị: __COUNT__ dòng"
+
+msgid "Showing __COUNT__ rows"
+msgstr "Hiển thị: __COUNT__ dòng"
 
 msgid "Viewing %(visible)s of %(total)s deliveries; PDF still includes %(pdf)s."
 msgstr "Đang xem %(visible)s/%(total)s Delivery; PDF vẫn gồm %(pdf)s."
@@ -573,7 +600,7 @@ msgid "Choose a PO file for Delivery %(delivery)s"
 msgstr "Chọn file PO cho Delivery %(delivery)s"
 
 msgid "Copied"
-msgstr "Đã sao chép"
+msgstr "Đã copy"
 
 msgid "Downloaded"
 msgstr "Đã tải"
