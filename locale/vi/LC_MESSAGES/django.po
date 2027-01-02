@@ -14,6 +14,10 @@ msgstr "#"
 msgid "%(count)s pages"
 msgstr "%(count)s trang"
 
+msgid "%(file)s — %(page_count)s page"
+msgid_plural "%(file)s — %(page_count)s pages"
+msgstr[0] "%(file)s — %(page_count)s trang"
+
 msgid "%(file)s, page(s) %(pages)s"
 msgstr "%(file)s, trang %(pages)s"
 
@@ -111,16 +115,16 @@ msgid "Actions"
 msgstr "Thao tác"
 
 msgid "Delivery"
-msgstr "Delivery"
+msgstr "Mã giao"
 
 msgid "Delivery date"
 msgstr "Ngày giao"
 
 msgid "Delivery is required."
-msgstr "Delivery là bắt buộc."
+msgstr "Mã giao là bắt buộc."
 
 msgid "Delivery must be a positive whole number."
-msgstr "Delivery phải là số nguyên dương."
+msgstr "Mã giao phải là số nguyên dương."
 
 msgid "Descending"
 msgstr "Giảm dần"
@@ -282,7 +286,7 @@ msgid "No PDF file matched the lookup key"
 msgstr "Không có tệp PDF khớp khóa dò"
 
 msgid "No PO file"
-msgstr "Chưa có file PO"
+msgstr "Chưa có tệp PO"
 
 msgid "No data for this date"
 msgstr "Không có dữ liệu cho ngày này"
@@ -414,10 +418,10 @@ msgid "Select the standard order file (.xlsx)."
 msgstr "Chọn tệp đơn hàng chuẩn (.xlsx)."
 
 msgid "Sheet"
-msgstr "Sheet"
+msgstr "Trang tính"
 
 msgid "Sheet %(sheet_name)s"
-msgstr "Sheet %(sheet_name)s"
+msgstr "Trang tính %(sheet_name)s"
 
 msgid "Sheet exceeds the limit of %(limit)s data rows."
 msgstr "Sheet vượt giới hạn %(limit)s dòng dữ liệu."
@@ -501,7 +505,7 @@ msgid "The folder path is invalid (it cannot contain '..')."
 msgstr "Đường dẫn thư mục không hợp lệ (không được chứa '..')."
 
 msgid "By order file"
-msgstr "Theo thứ tự file đơn"
+msgstr "Theo thứ tự tệp đơn"
 
 msgid "Choose a file for each visible delivery before downloading."
 msgstr "Hãy chọn file cho từng Delivery đang lọc trước khi tải."
@@ -576,10 +580,10 @@ msgid "Search districts"
 msgstr "Tìm quận"
 
 msgid "Search by Delivery, PO or street"
-msgstr "Tìm theo Delivery, PO hoặc tên đường"
+msgstr "Tìm theo mã giao, PO hoặc tên đường"
 
 msgid "Delivery, PO or street"
-msgstr "Delivery, số PO, tên đường"
+msgstr "Mã giao, số PO, tên đường"
 
 msgid "Showing __COUNT__ row"
 msgstr "Hiển thị: __COUNT__ dòng"
@@ -587,20 +591,26 @@ msgstr "Hiển thị: __COUNT__ dòng"
 msgid "Showing __COUNT__ rows"
 msgstr "Hiển thị: __COUNT__ dòng"
 
+msgid "Showing %(count)s row"
+msgstr "Hiển thị: %(count)s dòng"
+
+msgid "Showing %(count)s rows"
+msgstr "Hiển thị: %(count)s dòng"
+
 msgid "Viewing %(visible)s of %(total)s deliveries; PDF still includes %(pdf)s."
-msgstr "Đang xem %(visible)s/%(total)s Delivery; PDF vẫn gồm %(pdf)s."
+msgstr "Đang xem %(visible)s/%(total)s mã giao; PDF vẫn gồm %(pdf)s."
 
 msgid "__COUNT__ Delivery"
-msgstr "Delivery: __COUNT__"
+msgstr "Mã giao: __COUNT__"
 
 msgid "__COUNT__ Deliveries"
-msgstr "Delivery: __COUNT__"
+msgstr "Mã giao: __COUNT__"
 
 msgid "Choose a PO file for Delivery %(delivery)s"
-msgstr "Chọn file PO cho Delivery %(delivery)s"
+msgstr "Chọn tệp PO cho mã giao %(delivery)s"
 
 msgid "Copied"
-msgstr "Đã copy"
+msgstr "Đã sao chép"
 
 msgid "Downloaded"
 msgstr "Đã tải"
@@ -831,7 +841,7 @@ msgid "Not yet"
 msgstr "Chưa dò"
 
 msgid "Đã có BB? Tìm local"
-msgstr "Đã có BB? Tìm local"
+msgstr "Đã có BB? Tìm tại máy"
 
 msgid "Duyệt…"
 msgstr "Duyệt…"

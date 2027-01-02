@@ -7,6 +7,9 @@
 - `npm run assets:build`, `.\check.ps1` và `verify-ui` tại 911/1093/1366/1536/1920 px đều qua; golden skip vì chưa có ca. Không cuộn ngang.
 - Playwright với dữ liệu giả: tìm Street, tab trạng thái, nhóm quận/cột Quận, copy/tooltip, menu 3 tùy chọn, tải PDF và ẩn BB không nhận ra. Ở 1093 px bảng `777/777`; ảnh populated đã mở xem tại `docs/screenshots/print-documents/1093-025-data.png`.
 - Ảnh 1093 px trạng thái form rỗng tại `docs/screenshots/print-po/1093-025.png`. GNU `msgfmt` thiếu; Babel xác thực catalog `.po` thành công (279 messages).
+- Hoàn tất bước i18n sau commit: dùng Babel trong `.venv` (`pofile.read_po` + `mofile.write_mo`) biên dịch `django.po` sang `django.mo` (282 messages), không thêm dependency. Bổ sung các msgid blocktrans đúng cho số dòng và tooltip số trang; dịch nhãn còn tiếng Anh sang tiếng Việt.
+- Mở trang có dữ liệu giả ở tiếng Việt: ảnh `docs/screenshots/print-documents/1093-025-data.png` đã chụp đè và xem lại, đúng 1093 px; trang 1093/1093, hai bảng 755/755, không cuộn ngang. Nội dung UI hiển thị tiếng Việt.
+- Xóa ảnh rỗng bị đặt nhầm thư mục `docs/screenshots/print-po/1093-025.png`.
 - Không có mặc định chờ xác nhận mới; không lệch phiếu. Commit cục bộ trên `agent/Kilosection`, không push.
 
 ## Phiếu 024 (2027-01-02)
@@ -21,7 +24,7 @@
 - Chụp và mở xem lại ảnh `1093-po-table-bb-on-024.png` và `1093-po-table-bb-off-024.png`; “BINH CHANH” và “Needs selection” hiện trọn. `npm run assets:build`, `.\check.ps1` và `verify-ui` tại 911/1093/1366/1536/1920 px đều qua; golden skip vì chưa có ca.
 
 ## Cập nhật lần cuối
-2027-01-02.
+2027-01-03.
 
 ## Phiếu 023 (2027-01-02)
 - Chuyển hai banner PNG README sang `docs/images/`; chuyển các file banner còn lại, gồm đủ các định dạng A/B và bản C, sang `docs/brand/`; thư mục `static/images/Seshatflow-banner/` đã được xoá.
