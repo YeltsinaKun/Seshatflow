@@ -7,6 +7,9 @@
 - Playwright đo trực tiếp khung bảng: scrollWidth/clientWidth ở 911/1093/1366/1536/1920 px lần lượt: English BB bật `598/598, 745/745, 1018/1018, 1188/1188, 1572/1572`; English BB tắt `639/639, 747/747, 1018/1018, 1188/1188, 1572/1572`; tiếng Việt BB bật/tắt `639/639, 747/747, 1018/1018, 1188/1188, 1572/1572`. Mép phải Status cách mép khung 1 px ở mọi phép đo.
 - Đã kiểm đủ 4 tổ hợp ngôn ngữ/BB, lọc và số liệu PDF, copy bằng bàn phím, điền lựa chọn file, tải PDF và marker quận. Đã mở xem cả ba ảnh 1093 px: `1093-po-table-bb-on-024.png`, `1093-po-table-bb-off-024.png`, `1093-po-table-grouped-024.png`; Status hiện trọn.
 - Không dùng mặc định cho mục “chờ xác nhận” mới; không lệch phạm vi phiếu. Commit cục bộ trên `agent/Kilosection`, không push.
+- Tiếp tục từ `ba764ba`: tăng cột District lên 16%, Status lên 18% khi BB bật (29% khi tắt), lấy chỗ từ Customer/Street và giữ nguyên cỡ chữ District. Ở 1093 px, Playwright đo từng ô District `119/119`, nhãn “Needs selection” `114/114`, khung bảng `745/745`; cả BB bật/tắt đều đạt.
+- Chỉ hiển thị nội dung phản hồi tải lỗi khi `Content-Type` là `text/plain` (có hỗ trợ charset); JSON và loại khác dùng câu lỗi chung đã dịch. Đã kiểm bằng Playwright: JSON không lộ body và plain text hiện body.
+- Chụp và mở xem lại ảnh `1093-po-table-bb-on-024.png` và `1093-po-table-bb-off-024.png`; “BINH CHANH” và “Needs selection” hiện trọn. `npm run assets:build`, `.\check.ps1` và `verify-ui` tại 911/1093/1366/1536/1920 px đều qua; golden skip vì chưa có ca.
 
 ## Cập nhật lần cuối
 2027-01-02.

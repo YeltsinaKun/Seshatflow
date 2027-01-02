@@ -98,6 +98,8 @@
     const viewingSummary = downloadForm.querySelector("[data-viewing-summary]");
     const viewingTemplate = viewingSummary?.textContent.trim() ?? "";
     const downloadButton = downloadForm.querySelector("[data-download-button]");
+    const downloadFailureMessage =
+      downloadForm.querySelector("[data-download-error-label]")?.dataset.downloadErrorLabel ?? "";
     const labels = downloadForm.querySelector("[data-copy-label]")?.dataset ?? {};
     const districtHeaderLabels =
       downloadForm.querySelector("[data-district-header-template]")?.dataset ?? {};
@@ -664,6 +666,7 @@
       }
       clearUiError();
       const formData = new FormData(downloadForm);
+      let failureMessage = downloadFailureMessage;
       fetch(downloadForm.action, {
         method: "POST",
         body: formData,
@@ -672,17 +675,23 @@
       })
         .then(async (response) => {
           if (!response.ok) {
-            const detail = (await response.text()).trim();
-            throw new Error(detail || downloadError?.dataset.defaultMessage || "");
+            const contentType = (response.headers.get("Content-Type") ?? "")
+              .split(";", 1)[0]
+              .trim()
+              .toLowerCase();
+            if (contentType === "text/plain") {
+              failureMessage = (await response.text()).trim() || failureMessage;
+            }
+            throw new Error(failureMessage);
           }
           const blob = await response.blob();
           if (!blob.type.includes("application/pdf")) {
-            throw new Error(downloadForm.querySelector("[data-download-error-label]")?.textContent.trim() ?? "");
+            throw new Error(downloadFailureMessage);
           }
           const disposition = response.headers.get("Content-Disposition") ?? "";
           const filename = disposition.match(/filename="([^"]+)"/i)?.[1];
           if (!filename) {
-            throw new Error(downloadForm.querySelector("[data-download-error-label]")?.textContent.trim() ?? "");
+            throw new Error(downloadFailureMessage);
           }
           const objectUrl = URL.createObjectURL(blob);
           const link = document.createElement("a");
@@ -694,13 +703,7 @@
           window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
           markDownloadedDistricts(baseRows);
         })
-        .catch((error) => {
-          showUiError(
-            error instanceof Error && error.message
-              ? error.message
-              : downloadForm.querySelector("[data-download-error-label]")?.textContent.trim() ?? "",
-          );
-        })
+        .catch(() => showUiError(failureMessage))
         .finally(() => {
           if (downloadButton) {
             downloadButton.disabled = false;
