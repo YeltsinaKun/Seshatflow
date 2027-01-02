@@ -63,13 +63,14 @@ Delivery không tô đỏ (kể cả chỉ tô vàng) **không thuộc phạm vi
 
 ## 8. Màn hình
 1. Chọn file đơn chuẩn và nhập đường dẫn folder PO. Các tùy chọn in hai mặt và trang đánh dấu thiếu PO nằm trong khung xuất PDF, giữ nguyên giá trị mặc định hiện tại và ghi nhớ lựa chọn trong phiên.
-2. Bảng có mỗi Delivery đỏ/vàng một dòng: STT gốc, Delivery, khách, Street, District, ô PO gốc, PO (tên file/trang hoặc ô chọn), trạng thái (Tìm thấy, Cần chọn, Xử lý tay). Không hiện cột Sheet (bộ lọc Sheet vẫn giữ); cột District đứng sau Street. Cột BB chỉ hiện khi bật dò BB. Street cắt bằng dấu ba chấm; cột Status và ô chọn file phải luôn nhìn thấy, không cuộn ngang ở 911/1093/1366/1536/1920 px.
+2. Bảng có mỗi Delivery đỏ/vàng một dòng: STT gốc, Delivery, khách, Street, District, ô PO gốc, BB (chỉ khi bật dò BB) và Status. Không hiện cột Sheet (bộ lọc Sheet vẫn giữ) hoặc PO riêng. Cột District đứng sau Street. Street dùng chữ nhỏ, cắt bằng dấu ba chấm và có tooltip đầy đủ. Ô PO gốc là nút sao chép cụm số cuối cùng; nếu không có số thì chỉ hiện chữ thường. Status chứa nhãn, ô chọn file/lý do xử lý tay và cảnh báo; nhãn Found có tooltip tên file và số trang. Cột Status và ô chọn file phải luôn nhìn thấy, không cuộn ngang ở 911/1093/1366/1536/1920 px.
 3. Bộ lọc District kiểu Excel gồm ô tìm, Chọn tất cả có trạng thái chọn một phần, tick từng quận và số Delivery. Bộ lọc Sheet có kiểu tick tương tự nhưng không có ô tìm. Tick lọc ngay trên trình duyệt; không tick ô nào nghĩa là lấy tất cả. Kết hợp theo điều kiện quận VÀ sheet. Số Delivery cạnh mỗi quận phụ thuộc bộ lọc Sheet.
-4. Các thẻ Red deliveries, Found, Needs selection, Manual review và Pages to print tính theo các dòng đang lọc; đổi tùy chọn in hai mặt/trang đánh dấu cũng cập nhật Pages to print ngay, không dò folder lại. Lọc giữ nguyên file đã chọn.
-5. Bảng hiển thị theo kiểu thứ tự đang chọn; lọc không đổi STT. Không có dòng khớp thì hiện dòng trống và khóa nút tải. Bộ lọc trở về mặc định sau lần Find PO and BB tiếp theo.
+4. Các thẻ Red deliveries, Found, Needs selection và Manual review bấm được để chỉ lọc phần đang xem; bấm lại hoặc bấm Red deliveries để bỏ lọc trạng thái. Ô tìm khớp Delivery hoặc cụm số cuối của PO. Hai bộ lọc này không đổi PDF, số trên nút, số thẻ hoặc tên file. Khi dùng một trong hai, hiện số Delivery đang xem/tổng đang lọc và số Delivery PDF vẫn gồm. Nếu tải mà có dòng Cần chọn chưa chọn file bị ẩn bởi trạng thái hoặc tìm kiếm, bỏ hai bộ lọc phần xem và hiện lỗi chọn file. Clear filters xóa District, Sheet, trạng thái và tìm kiếm. Đổi tùy chọn in hai mặt/trang đánh dấu cũng cập nhật Pages to print ngay, không dò folder lại. Lọc giữ nguyên file đã chọn.
+5. Bảng hiển thị theo kiểu thứ tự đang chọn; lọc không đổi STT. Ở kiểu Gom theo quận, ẩn cột District và hiện dòng tiêu đề quận cùng số Delivery đang xem. Ở kiểu Theo file đơn, cột District đủ rộng để đọc tên quận thường gặp. Không có dòng khớp thì hiện dòng trống và khóa nút tải. Bộ lọc trở về mặc định sau lần Find PO and BB tiếp theo.
 6. Khung Xuất PDF gồm thứ tự, trang ngăn giữa các quận, in hai mặt, trang đánh dấu thiếu PO, số Delivery thiếu PO và nút tải. Nút ghi chính xác `Tải PDF (N Delivery)` / `Download PDF (N Delivery)`; N là Found + Needs selection đang lọc. M Delivery thiếu PO (Manual review) hiện cạnh nút nếu M > 0. Khi N = 0, chỉ bật nút nếu có M > 0 và tùy chọn trang đánh dấu đang bật. Chỉ bắt chọn file cho các dòng đang lọc.
 7. Chỉ xuất PDF PO, không xuất PDF ghép BB. Tên mặc định `PO_dd.mm.pdf`; lọc một quận thành `PO_dd.mm_<TEN-QUAN>.pdf`, nhiều quận thành `PO_dd.mm_<so>-quan.pdf`, chỉ Chưa rõ quận thành `PO_dd.mm_chua-ro-quan.pdf`. Không lọc quận hoặc tick tất cả giữ tên mặc định; lọc Sheet không đổi tên.
 8. Thẻ BB files và bảng BB detail không bị lọc.
+9. Thanh dính đầu bảng gồm bộ lọc, ô tìm và nút tải; khung Xuất PDF không dính. Sau khi tải PDF có toàn bộ Delivery in được của một quận, đánh dấu quận kèm giờ ở bộ lọc District và dòng tiêu đề; lưu trong `sessionStorage` theo folder PO.
 - Giao diện theo `ui-spec.md` (HTMX, không cuộn ngang, kiểm tra 911/1093/1366/1536/1920 px).
 
 ## 9. Ngoài phạm vi
@@ -90,6 +91,7 @@ Delivery không tô đỏ (kể cả chỉ tô vàng) **không thuộc phạm vi
 - Chỉ cần chọn file cho các Delivery đang lọc; một dòng Cần chọn ngoài bộ lọc không chặn tải.
 - Trang ngăn bật/tắt, in hai mặt bật/tắt; khi dòng đầu của quận thứ hai thiếu PO, trang ngăn của quận phải đứng trước trang THIẾU PO và số Delivery trên trang ngăn vẫn chỉ đếm Delivery có PO.
 - Bảng có dòng `choose` và tên file dài: đo `scrollWidth <= clientWidth` tại năm cỡ màn hình, cả khi BB bật và tắt.
+- Đo `scrollWidth <= clientWidth` trực tiếp trên khung bảng ở năm cỡ màn hình; cột Status hiện trọn với BB bật/tắt và tên file dài. Kiểm tra copy PO, lọc trạng thái/tìm kiếm không đổi thông tin PDF, điền lựa chọn theo danh sách file giống nhau, tiêu đề quận và đánh dấu sau khi tải.
 - Bốn dạng tên file: mặc định, một quận, nhiều quận, chỉ Chưa rõ quận.
 - Delivery xuất hiện hai lần chỉ tính một dòng; dòng Total và Delivery không đỏ bị bỏ qua.
 - Đường dẫn folder chứa `..` bị từ chối.

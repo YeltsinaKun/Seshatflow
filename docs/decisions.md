@@ -93,3 +93,7 @@ Lý do: lịch sử thay thế phản ánh trạng thái tại thời điểm nh
 ## D-026 (2027-01-01) PDF PO có hai thứ tự
 PDF PO có hai thứ tự: theo file đơn (mặc định) hoặc gom theo quận. Thứ tự quận được xác định từ file đơn, không đổi theo bộ lọc; quận chưa rõ đứng cuối.
 Lý do: nhân viên có thể in theo luồng đơn hiện tại hoặc gom chứng từ theo tuyến quận.
+
+## D-027 (2027-01-02) Lọc trạng thái và tìm kiếm chỉ đổi phần xem
+Thẻ trạng thái và ô tìm trong bảng PO chỉ lọc các dòng đang xem; nội dung PDF, số lượng trên nút tải, thống kê và tên file chỉ chịu ảnh hưởng của bộ lọc District/Sheet.
+Lý do: cho phép tra nhanh theo trạng thái hoặc mã mà không vô tình thay đổi chứng từ người dùng đang chuẩn bị in.

@@ -887,8 +887,18 @@ class PrintPOViewTests(TestCase):
             self.assertEqual(by_deliv["1226257683"]["bb_row"].bb_file, "bb.pdf")
             self.assertEqual(by_deliv["1226257684"]["row"].status, "bb_only")
             self.assertEqual(by_deliv["1226257684"]["bb_row"].bb_file, "bb2.pdf")
+            html = resp.content.decode("utf-8")
+            self.assertIn("data-po-toolbar", html)
+            self.assertIn("data-po-search", html)
+            self.assertIn('data-status-filter="found"', html)
+            self.assertIn("data-copy-po", html)
+            self.assertIn("data-status-cell", html)
+            self.assertIn("data-district-col", html)
+            self.assertIn('data-downloaded-time-template="Downloaded __TIME__"', html)
+            self.assertNotIn('<th class="px-2 py-2.5">PO</th>', html)
+            self.assertRegex(html, r'title="po\.pdf[^"]*1 page')
             self.assertRegex(
-                resp.content.decode("utf-8"),
+                html,
                 r"<span>Download PDF \("
                 r"<span data-stat=\"download-count\">1</span> Delivery\)</span>",
             )
